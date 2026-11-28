@@ -2,6 +2,18 @@
 
 This document explains how to configure custom volume mounts (e.g., NAS storage) for Docker containers without modifying git-tracked files.
 
+> **Network shares can now be set up in the admin.** A superuser enters the
+> share under *Speicherorte -> Verbindung* (address, user, password); the
+> storage agent on the server mounts it under `/srv/oktools/volumes/<name>`,
+> checks it every minute and reports its state back. Nothing in `fstab` or
+> `.env`, no container restart. One-time server setup:
+> `sudo deployment/scripts/install-storage-agent.sh` (update.sh runs it when
+> passwordless sudo is available). See `media_files/storage_mounts.py` and
+> `deployment/storage/oktools-storage.py`.
+>
+> This document describes the old way, mounting by hand. It keeps working
+> for storages already mounted like this (NAS_MOUNT_PATH, CUSTOM_MOUNT_*).
+
 ## Overview
 
 The base `docker-compose.yml` files (`docker-compose.production.yml` and `docker-compose.production.no-nginx.yml`) are universal and stored in git. Individual server-specific volume mounts are configured via `docker-compose.override.yml`, which is **not** tracked in git.
@@ -94,15 +106,31 @@ Or use the update script:
 
 ### Server Setup (One-Time)
 
-1. **Mount NAS on host** (if not already mounted):
+1. **Keep the password out of `/etc/fstab`** (that file is readable by every
+   user) - put it in a file only root can read:
    ```bash
-   sudo mkdir -p /mnt/nas
-   sudo mount -t cifs //nas-server/share /mnt/nas -o username=user,password=pass,uid=$(id -u),gid=$(id -g)
+   sudo install -d -m 700 /etc/oktools-mounts
+   sudo tee /etc/oktools-mounts/nas.cred >/dev/null <<'EOF'
+   username=user
+   password=pass
+   EOF
+   sudo chmod 600 /etc/oktools-mounts/nas.cred
    ```
 
-2. **Make mount persistent** (add to `/etc/fstab`):
+2. **Make the mount persistent** (add to `/etc/fstab`, one line):
    ```
-   //nas-server/share /mnt/nas cifs username=user,password=pass,uid=1000,gid=1000 0 0
+   //nas-server/share /mnt/nas cifs credentials=/etc/oktools-mounts/nas.cred,uid=1000,gid=1000,file_mode=0664,dir_mode=0775,iocharset=utf8,soft,echo_interval=15,_netdev,nofail 0 0
+   ```
+   - `uid`/`gid`: `USER_UID`/`USER_GID` of the `.env` (the user the containers run as).
+   - `soft,echo_interval=15`: when the NAS is gone, reads fail after about half
+     a minute instead of hanging copies and scans for ever.
+   - `_netdev,nofail`: wait for the network at boot, and do not hold up the
+     boot when the NAS is off.
+   - For NFS: `nas:/export /mnt/nas nfs soft,timeo=100,retrans=3,_netdev,nofail 0 0`.
+
+3. **Mount it now**:
+   ```bash
+   sudo mkdir -p /mnt/nas && sudo mount /mnt/nas
    ```
 
 ### Application Configuration

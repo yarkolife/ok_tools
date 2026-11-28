@@ -1829,3 +1829,33 @@ msgstr "Eine freigebende Person hat einen veröffentlichten Post von einer oder 
 #, python-brace-format
 msgid "{titel}: {plattformen}"
 msgstr "{titel}: {plattformen}"
+
+#: event_types.py:456
+msgid "Network share lost"
+msgstr "Netzwerkfreigabe verloren"
+
+#: event_types.py:458
+msgid ""
+"A storage the server mounts itself (network share or other disk) stopped "
+"answering."
+msgstr ""
+"Ein Speicher, den der Server selbst einbindet (Netzwerkfreigabe oder andere "
+"Festplatte), antwortet nicht mehr."
+
+#: event_types.py:461
+#, python-brace-format
+msgid "{name}: {error}"
+msgstr "{name}: {error}"
+
+#: event_types.py:471
+msgid "Network share back"
+msgstr "Netzwerkfreigabe wieder da"
+
+#: event_types.py:473
+msgid "A storage that had stopped answering is reachable again."
+msgstr "Ein Speicher, der nicht mehr geantwortet hat, ist wieder erreichbar."
+
+#: event_types.py:475
+#, python-brace-format
+msgid "{name}"
+msgstr "{name}"

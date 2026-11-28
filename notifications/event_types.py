@@ -450,6 +450,33 @@ MEDIA_STORAGE_UNAVAILABLE = register(EventType(
     settings_flag='MEDIA_FILES_ENABLED',
 ))
 
+MEDIA_STORAGE_DOWN = register(EventType(
+    code='media_files.storage_down',
+    module='media_files',
+    label=_('Network share lost'),
+    description=_(
+        'A storage the server mounts itself (network share or other disk) '
+        'stopped answering.'),
+    message=_('{name}: {error}'),
+    category=CATEGORY_PROBLEM,
+    source=SOURCE_SIGNAL,
+    model='media_files.StorageLocation',
+    settings_flag='MEDIA_FILES_ENABLED',
+))
+
+MEDIA_STORAGE_BACK = register(EventType(
+    code='media_files.storage_back',
+    module='media_files',
+    label=_('Network share back'),
+    description=_(
+        'A storage that had stopped answering is reachable again.'),
+    message=_('{name}'),
+    category=CATEGORY_INFO,
+    source=SOURCE_SIGNAL,
+    model='media_files.StorageLocation',
+    settings_flag='MEDIA_FILES_ENABLED',
+))
+
 MEDIA_REEL_POST_TODAY = register(EventType(
     code='media_files.reel_post_today',
     module='media_files',

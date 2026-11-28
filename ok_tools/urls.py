@@ -128,8 +128,15 @@ if getattr(settings, 'PLANUNG_ENABLED', False):
 
 # Media Files URLs
 if getattr(settings, 'MEDIA_FILES_ENABLED', False):
+    from media_files import storage_agent_api
+
     urlpatterns.append(
         path('media-files/', include('media_files.urls', namespace='media_files')),
+    )
+    # Storage host agent (server only, token; see media_files/storage_agent_api.py).
+    urlpatterns.append(
+        path('internal/storage/host-sync/', storage_agent_api.host_sync,
+             name='storage_agent_host_sync'),
     )
 
 # Add Austausch URLs if module is enabled

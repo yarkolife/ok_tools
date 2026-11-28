@@ -4,6 +4,8 @@ beautifulsoup4==4.15.0
 bidict==0.22.0
 coverage==7.14.1
 crispy-bootstrap4==2026.2
+# Encrypts the passwords of network shares (media_files storage mounts).
+cryptography==50.0.2
 defusedxml==0.7.1
 diff-match-patch==20241021
 Django==6.0.6

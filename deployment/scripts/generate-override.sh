@@ -190,6 +190,20 @@ for i in {1..10}; do
     fi
 done
 
+# Storages the server mounts itself (admin: Speicherorte -> Verbindung). Once
+# the storage agent is installed (install-storage-agent.sh adds the token),
+# its volumes root goes into web and every worker under the same path. rslave:
+# shares mounted later appear in the running containers. Only here, not in
+# docker-compose.yml: an existing compose file is not replaced by update.sh,
+# and the agent installer checks mount propagation before adding the token.
+if [ -n "${STORAGE_AGENT_TOKEN:-}" ]; then
+    STORAGE_ROOT="${STORAGE_VOLUMES_ROOT:-/srv/oktools/volumes}"
+    print_info "Adding storage volumes: ${STORAGE_ROOT} (rslave)"
+    for service in "${MEDIA_SERVICES[@]}"; do
+        add_volume_to_service "$service" "$STORAGE_ROOT" "$STORAGE_ROOT" "rslave"
+    done
+fi
+
 if [ $MOUNT_COUNT -eq 0 ] && [ -z "${NAS_MOUNT_PATH:-}" ]; then
     print_info "No custom mounts configured"
 fi

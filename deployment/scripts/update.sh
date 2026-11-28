@@ -254,6 +254,29 @@ apply_required_compose_service_update() {
     print_success "Applied updated docker-compose.yml with required service: $service_name"
 }
 
+# Storage agent: the server mounts the network shares set up in the admin
+# (Speicherorte -> Verbindung). It needs root; without root or passwordless
+# sudo it is skipped with a hint, and shares mounted by hand keep working.
+run_storage_agent_install() {
+    local script="$PROJECT_DIR/deployment/scripts/install-storage-agent.sh"
+    [ -f "$script" ] || return 0
+    if [ "${OKTOOLS_SKIP_STORAGE_AGENT:-0}" = "1" ]; then
+        print_info "OKTOOLS_SKIP_STORAGE_AGENT=1 - storage agent not installed"
+        return 0
+    fi
+    if [ "$(id -u)" -eq 0 ]; then
+        PRODUCTION_DIR="$PRODUCTION_DIR" bash "$script" \
+            || print_warning "Storage agent not installed - see the output above"
+    elif command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+        sudo -n env PRODUCTION_DIR="$PRODUCTION_DIR" bash "$script" \
+            || print_warning "Storage agent not installed - see the output above"
+    else
+        print_warning "Storage agent not installed or updated (needs root)."
+        print_info "Network shares set up in the admin are mounted only after:"
+        echo "   sudo PRODUCTION_DIR=$PRODUCTION_DIR $script"
+    fi
+}
+
 # Variable names an .env line may legitimately start with: those in the file
 # and in the templates, as an alternation for grep -E / [[ =~ ]].
 env_var_names() {
@@ -1065,6 +1088,10 @@ apply_required_compose_service_update "celery_anchor_render_worker"
 
 cp -f deployment/production.Dockerfile "$PRODUCTION_DIR/"
 cp -f deployment/entrypoint.production.sh "$PRODUCTION_DIR/"
+
+# Before the override: the agent adds STORAGE_AGENT_TOKEN, which brings the
+# storage volumes into the override.
+run_storage_agent_install
 
 # Generate docker-compose.override.yml from .env variables
 print_info "Generating docker-compose.override.yml from .env..."

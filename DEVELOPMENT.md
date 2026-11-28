@@ -37,6 +37,19 @@ disagree, fix both.
   the repository only with `FORCE_OVERWRITE=1`, which also overwrites
   `nginx.conf.template`; otherwise it leaves `docker-compose.yml.new` next to
   it. A compose change has to be put in place on both production servers.
+  Mounts that must reach existing servers go into `generate-override.sh`
+  instead: the override is regenerated on every update.
+- Network shares set up in the admin are mounted by a root agent on the host
+  (`deployment/storage/oktools-storage.py`, systemd timer every minute), not
+  by the app: the containers run without root. It is installed as a
+  root-owned copy in `/usr/local/lib/oktools/` by
+  `deployment/scripts/install-storage-agent.sh` (update.sh runs it when
+  passwordless sudo works), so a change to the agent reaches a server only
+  with that script. Shares live under `/srv/oktools/volumes/<slug>`, the same
+  path inside web and the workers (override, `rslave`); code reads
+  `StorageLocation.path` and does not care how it was mounted. A new service
+  that reads media needs that volume too (`MEDIA_SERVICES` in
+  `generate-override.sh`).
 
 ## Commits
 

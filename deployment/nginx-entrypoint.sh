@@ -38,6 +38,11 @@ server {
     resolver_timeout 5s;
     set $django_upstream web:8000;
     
+    # Server-only endpoints (storage agent on the host, straight to web:8000).
+    location ^~ /internal/ {
+        return 404;
+    }
+
     # Health check endpoint
     location /health {
         return 200 "OK";

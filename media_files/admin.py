@@ -364,25 +364,88 @@ class FileOperationInline(TabularInline):
         return False
 
 
+MOUNT_FIELDS = (
+    'mount_kind', 'mount_location', 'mount_username', 'mount_domain',
+    'mount_password', 'smb_version', 'mount_read_only',
+)
+MOUNT_STATUS_FIELDS = (
+    'mount_status_display', 'mount_error_display', 'mount_space_display',
+    'mount_checked_at', 'mount_agent_display',
+)
+
+
+class StorageLocationForm(forms.ModelForm):
+    """Path is set by OK-Tools for storages the server mounts."""
+
+    class Meta:
+        model = StorageLocation
+        fields = '__all__'
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        if 'path' in self.fields:
+            self.fields['path'].required = False
+            self.fields['path'].help_text = _(
+                'Directory that is already mounted on the server (old way). Leave empty '
+                'when the server connects the storage itself (Connection below): the path '
+                'is then set automatically.')
+        if 'mount_kind' in self.fields:
+            # The kind follows the address; this only says who mounts it.
+            self.fields['mount_kind'].help_text = _(
+                'Choose a network share or disk to let the server connect it: enter the '
+                'address and the login, the server mounts it within a minute.')
+        if 'mount_password' in self.fields:
+            self.fields['mount_password'].widget = forms.PasswordInput(
+                render_value=False, attrs={'autocomplete': 'new-password'})
+            self.fields['mount_password'].required = False
+            if self.instance.pk and self.instance.mount_password:
+                self.fields['mount_password'].help_text = _(
+                    'A password is stored (encrypted). Leave empty to keep it; enter a '
+                    'new one to replace it.')
+
+    def clean(self):
+        data = super().clean()
+        stored = self.instance.mount_password if self.instance.pk else ''
+        if 'mount_password' in self.fields and not data.get('mount_password') and stored:
+            data['mount_password'] = stored
+        if data.get('mount_kind') and not data.get('mount_location'):
+            self.add_error('mount_location', _('Enter the address of the share or disk.'))
+        return data
+
+
 @admin.register(StorageLocation)
 class StorageLocationAdmin(ModelAdmin):
     """Admin interface for storage locations."""
 
+    form = StorageLocationForm
     list_display = [
-        'name', 'storage_type', 'path', 'is_active',
+        'name', 'storage_type', 'path', 'mount_status_list', 'is_active',
         'scan_enabled', 'video_count_display', 'read_health_display', 'updated_at'
     ]
-    list_filter = ['storage_type', 'is_active', 'scan_enabled']
-    search_fields = ['name', 'path']
+    list_filter = ['storage_type', 'is_active', 'scan_enabled', 'mount_status']
+    search_fields = ['name', 'path', 'mount_location']
     readonly_fields = [
         'created_at', 'updated_at', 'video_count_info',
-        'last_health_check', 'last_read_mbps',
+        'last_health_check', 'last_read_mbps', 'mount_checked_at',
+        *MOUNT_STATUS_FIELDS,
     ]
     change_list_template = 'admin/media_files/storagelocation/change_list.html'
-    
+    change_form_template = 'admin/media_files/storagelocation/change_form.html'
+
     fieldsets = (
         (None, {
             'fields': ('name', 'storage_type', 'path', 'unc_path', 'is_active')
+        }),
+        (_('Connection (mounted by the server)'), {
+            'fields': MOUNT_FIELDS,
+            'description': _(
+                'Only superusers can change these fields. The server mounts the storage '
+                'under /srv/oktools/volumes/<name>, checks it every minute and reconnects '
+                'it after an outage. "Mounted by hand" keeps the old way with a path '
+                'someone mounted on the server.'),
+        }),
+        (_('Connection status'), {
+            'fields': MOUNT_STATUS_FIELDS,
         }),
         (_('Scanning'), {
             'fields': ('scan_enabled', 'scan_schedule')
@@ -399,8 +462,147 @@ class StorageLocationAdmin(ModelAdmin):
             'fields': ('video_count_info', 'created_at', 'updated_at')
         }),
     )
-    
+
     actions = ['scan_storage', 'test_connection']
+
+    # ------------------------------------------------------------ mounts
+
+    def get_fieldsets(self, request, obj=None):
+        """Without superuser rights the password is not even shown."""
+        fieldsets = super().get_fieldsets(request, obj)
+        if request.user.is_superuser:
+            return fieldsets
+        result = []
+        for title, opts in fieldsets:
+            fields = tuple(f for f in opts.get('fields', ()) if f != 'mount_password')
+            result.append((title, {**opts, 'fields': fields}))
+        return result
+
+    def get_readonly_fields(self, request, obj=None):
+        """Connection fields: superusers only; path: automatic for mounted storages."""
+        fields = list(super().get_readonly_fields(request, obj))
+        if not request.user.is_superuser:
+            fields += [f for f in MOUNT_FIELDS if f != 'mount_password']
+        if obj is not None and obj.mount_kind:
+            fields.append('path')
+        return fields
+
+    def save_model(self, request, obj, form, change):
+        """Encrypt the password and tell the agent about a changed mount."""
+        from media_files import storage_mounts
+
+        before = None
+        if change and obj.pk:
+            stored = StorageLocation.objects.filter(pk=obj.pk).first()
+            before = storage_mounts.config_snapshot(stored) if stored and stored.mount_kind else None
+        obj.mount_password = storage_mounts.encrypt(obj.mount_password)
+        storage_mounts.note_config_change(obj, before)
+        super().save_model(request, obj, form, change)
+        if obj.mount_kind and before is None:
+            self.message_user(request, _(
+                'The server connects "%(name)s" within a minute; the status below shows '
+                'the result.') % {'name': obj.name})
+
+    def _status_badge(self, obj):
+        colours = {
+            StorageLocation.MOUNT_STATUS_OK: '#2e7d32',
+            StorageLocation.MOUNT_STATUS_ERROR: '#ba2121',
+            StorageLocation.MOUNT_STATUS_PENDING: '#b26a00',
+            StorageLocation.MOUNT_STATUS_OFF: 'var(--ok-ink-4, #999)',
+        }
+        status = obj.mount_status or StorageLocation.MOUNT_STATUS_PENDING
+        return format_html(
+            '<span style="display:inline-flex;align-items:center;gap:.35em;color:{0};">'
+            '<span style="width:.7em;height:.7em;border-radius:50%;background:{0};'
+            'display:inline-block;"></span>{1}</span>',
+            colours.get(status, '#999'), obj.get_mount_status_display() or _('Waiting for the server'))
+
+    def mount_status_list(self, obj):
+        """Green / red dot with the error in words, for the list."""
+        if not obj.mount_kind:
+            return format_html('<span style="color:var(--ok-ink-4, #999);">{}</span>', _('by hand'))
+        badge = self._status_badge(obj)
+        if obj.mount_status == StorageLocation.MOUNT_STATUS_ERROR and obj.mount_error:
+            short = obj.mount_error.split(' (', 1)[0]
+            return format_html('{}<br><small>{}</small>', badge, short[:120])
+        return badge
+    mount_status_list.short_description = _('Connection')
+
+    def mount_status_display(self, obj):
+        if obj is None or not obj.pk or not obj.mount_kind:
+            return _('Mounted by hand - OK-Tools does not manage this connection.')
+        return self._status_badge(obj)
+    mount_status_display.short_description = _('Status')
+
+    def mount_error_display(self, obj):
+        if obj is None or not obj.mount_error:
+            return '-'
+        return format_html('<span style="color:#ba2121;white-space:pre-wrap;">{}</span>',
+                           obj.mount_error)
+    mount_error_display.short_description = _('Error')
+
+    def mount_space_display(self, obj):
+        from media_files import storage_mounts
+
+        if obj is None or obj.mount_free_bytes is None:
+            return '-'
+        if obj.mount_total_bytes:
+            return _('%(free)s free of %(total)s') % {
+                'free': storage_mounts.human_bytes(obj.mount_free_bytes),
+                'total': storage_mounts.human_bytes(obj.mount_total_bytes)}
+        return storage_mounts.human_bytes(obj.mount_free_bytes)
+    mount_space_display.short_description = _('Free space')
+
+    def mount_agent_display(self, obj):
+        from media_files import storage_mounts
+
+        report = storage_mounts.agent_report()
+        if not report.reported_at:
+            return format_html('<span style="color:#ba2121;">{}</span>', _(
+                'The storage agent has never reported. It is installed on the server with '
+                'deployment/scripts/install-storage-agent.sh (needs root).'))
+        when = timezone.localtime(report.reported_at).strftime('%d.%m.%Y %H:%M')
+        if not storage_mounts.agent_online(report):
+            return format_html('<span style="color:#ba2121;">{}</span>', _(
+                'No report since %(when)s - the timer oktools-storage-sync.timer on the '
+                'server is not running, nothing is mounted or checked.') % {'when': when})
+        missing = []
+        info = report.report or {}
+        if info.get('smb_helper') is False:
+            missing.append('cifs-utils')
+        if info.get('nfs_helper') is False:
+            missing.append('nfs-common')
+        text = _('Running, last report %(when)s.') % {'when': when}
+        if missing:
+            text += ' ' + _('Missing on the server: %(pkgs)s.') % {'pkgs': ', '.join(missing)}
+        stale = info.get('containers_without_volumes') or []
+        if stale:
+            text += ' ' + _(
+                'Containers that do not see the storages yet (recreate them with '
+                'update.sh): %(names)s.') % {'names': ', '.join(stale)}
+        return text
+    mount_agent_display.short_description = _('Storage agent on the server')
+
+    def check_mount_view(self, request, storage_id):
+        """'Check now': does the storage answer from the web container?"""
+        from media_files import storage_mounts
+
+        storage = StorageLocation.objects.filter(pk=storage_id).first()
+        change_url = reverse('admin:media_files_storagelocation_change', args=[storage_id])
+        if storage is None or request.method != 'POST':
+            return redirect(change_url)
+        if not self.has_view_permission(request, storage):
+            return redirect('admin:index')
+        result = storage_mounts.check_now(storage)
+        if result.get('responding'):
+            free = storage_mounts.human_bytes(result.get('free_bytes'))
+            self.message_user(request, _('%(name)s answers (%(free)s free).') % {
+                'name': storage.name, 'free': free}, messages.SUCCESS)
+        else:
+            self.message_user(request, _('%(name)s: %(error)s') % {
+                'name': storage.name, 'error': result.get('error') or _('no answer')},
+                messages.ERROR)
+        return redirect(change_url)
 
     def read_health_display(self, obj):
         """Show the last measured read speed, colour-coded."""
@@ -436,6 +638,11 @@ class StorageLocationAdmin(ModelAdmin):
                 '<int:storage_id>/scan-options/',
                 self.admin_site.admin_view(self.scan_storage_options_view),
                 name='media_files_storagelocation_scan_options',
+            ),
+            path(
+                '<int:storage_id>/check-mount/',
+                self.admin_site.admin_view(self.check_mount_view),
+                name='media_files_storagelocation_check_mount',
             ),
         ]
         return custom_urls + urls

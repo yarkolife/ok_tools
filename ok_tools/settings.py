@@ -453,7 +453,8 @@ if use_secure_settings:
     SECURE_SSL_REDIRECT = get_env('SECURE_SSL_REDIRECT', default=True, cast=bool)
     # Docker's healthcheck talks plain HTTP to localhost:8000 and must not be
     # redirected to a port that speaks no TLS.
-    SECURE_REDIRECT_EXEMPT = [r'^health/?$']
+    # The storage host agent talks plain HTTP to 127.0.0.1:8010 as well.
+    SECURE_REDIRECT_EXEMPT = [r'^health/?$', r'^internal/storage/']
     SECURE_HSTS_SECONDS = 31536000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 
@@ -723,6 +724,18 @@ else:
 
 # Tools-specific settings
 TOOLS_STORAGE_PATH = get_env('TOOLS_STORAGE_PATH', default='tools/storage/')
+
+# Storages the server mounts itself (media_files/storage_mounts.py): the host
+# agent deployment/storage/oktools-storage.py mounts each share under this
+# directory, which compose bind-mounts into web and the Celery workers.
+STORAGE_VOLUMES_ROOT = get_env('STORAGE_VOLUMES_ROOT', default='/srv/oktools/volumes')
+# Shared secret of the agent (X-Internal-Token); empty switches the endpoint off.
+STORAGE_AGENT_TOKEN = get_env('STORAGE_AGENT_TOKEN', default='')
+# Extra addresses the agent may call from (comma-separated); the server itself
+# (gateway of the Docker network) and loopback are always allowed.
+STORAGE_AGENT_ALLOWED_IPS = get_env('STORAGE_AGENT_ALLOWED_IPS', default='')
+# Fernet key for the share passwords; empty: derived from DJANGO_SECRET_KEY.
+STORAGE_SECRET_KEY = get_env('STORAGE_SECRET_KEY', default='')
 TOOLS_OUTPUT_PATH = get_env('TOOLS_OUTPUT_PATH', default='tools/output/')
 TOOLS_MAX_UPLOAD_SIZE = get_env('TOOLS_MAX_UPLOAD_SIZE', default=500, cast=int)  # MB
 TOOLS_FFMPEG_PATH = get_env('TOOLS_FFMPEG_PATH', default='ffmpeg')

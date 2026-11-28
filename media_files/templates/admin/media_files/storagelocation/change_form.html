@@ -1,0 +1,51 @@
+{% extends "admin/change_form.html" %}
+{% load i18n %}
+{% comment %}
+Storage location: the connection fields (network share mounted by the server)
+are shown only when they apply, and "Check now" asks the web container
+whether the storage answers. The button submits the page form to its own URL
+(formaction), so no form is nested and the CSRF token of the page is used.
+{% endcomment %}
+
+{% block field_sets %}
+{{ block.super }}
+{% if original.pk %}
+<div class="storage-check-now" style="margin: 0 0 1.5rem;">
+  <button type="submit" class="button"
+          formaction="{% url 'admin:media_files_storagelocation_check_mount' original.pk %}"
+          formmethod="post" formnovalidate
+          style="padding: 6px 14px;">
+    {% translate "Check now" %}
+  </button>
+  <span style="margin-left: .6em; color: var(--body-quiet-color, #666);">
+    {% translate "Reads the storage from the server now and updates the status. Unsaved changes on this page are not saved." %}
+  </span>
+</div>
+{% endif %}
+<script>
+(function () {
+  var kind = document.getElementById('id_mount_kind');
+  if (!kind) { return; }
+  var all = ['mount_location', 'mount_username', 'mount_domain', 'mount_password',
+             'smb_version', 'mount_read_only'];
+  var smbOnly = ['mount_username', 'mount_domain', 'mount_password', 'smb_version'];
+  function row(name) {
+    var el = document.querySelector('.field-' + name);
+    if (el) { return el; }
+    var input = document.getElementById('id_' + name);
+    return input ? input.closest('.form-row, .field-row, div[class*="field"]') : null;
+  }
+  function update() {
+    var value = kind.value;
+    all.forEach(function (name) {
+      var el = row(name);
+      if (!el) { return; }
+      var hide = !value || (smbOnly.indexOf(name) !== -1 && value !== 'smb');
+      el.style.display = hide ? 'none' : '';
+    });
+  }
+  kind.addEventListener('change', update);
+  update();
+})();
+</script>
+{% endblock %}

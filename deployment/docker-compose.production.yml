@@ -67,6 +67,9 @@ services:
       - ./backups:/app/backups
       # Additional mounts (NAS, custom volumes) can be added via docker-compose.override.yml
       # Run: ./deployment/scripts/generate-override.sh to generate override file from .env
+      # Storages the server mounts itself (admin: Speicherorte -> Verbindung) come
+      # in through the override as /srv/oktools/volumes:...:rslave, once
+      # install-storage-agent.sh has run (it checks mount propagation first).
     restart: unless-stopped
     networks:
       - oktools-network

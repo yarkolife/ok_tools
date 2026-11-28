@@ -3755,3 +3755,420 @@ msgstr "Vorschau: ARCHIV-Bereinigung (größte behalten)"
 #, python-brace-format
 msgid "{name} is already being rendered; wait until it is finished."
 msgstr "{name} wird bereits gerendert; bitte warten, bis es fertig ist."
+
+#: admin.py:389
+msgid ""
+"Directory that is already mounted on the server (old way). Leave empty when "
+"the server connects the storage itself (Connection below): the path is then "
+"set automatically."
+msgstr ""
+"Verzeichnis, das auf dem Server bereits eingebunden ist (bisheriger Weg). "
+"Leer lassen, wenn der Server den Speicher selbst verbindet (Verbindung "
+"unten): der Pfad wird dann automatisch gesetzt."
+
+#: admin.py:395
+msgid ""
+"Choose a network share or disk to let the server connect it: enter the "
+"address and the login, the server mounts it within a minute."
+msgstr ""
+"Netzwerkfreigabe oder Festplatte wählen, damit der Server sie verbindet: "
+"Adresse und Anmeldung eintragen, der Server bindet sie innerhalb einer Minute"
+" ein."
+
+#: admin.py:403
+msgid ""
+"A password is stored (encrypted). Leave empty to keep it; enter a new one to "
+"replace it."
+msgstr ""
+"Ein Passwort ist gespeichert (verschlüsselt). Leer lassen, um es zu behalten;"
+" ein neues eingeben, um es zu ersetzen."
+
+#: admin.py:412
+msgid "Enter the address of the share or disk."
+msgstr "Bitte die Adresse der Freigabe oder Festplatte eingeben."
+
+#: admin.py:439
+msgid "Connection (mounted by the server)"
+msgstr "Verbindung (vom Server eingebunden)"
+
+#: admin.py:442
+msgid ""
+"Only superusers can change these fields. The server mounts the storage under "
+"/srv/oktools/volumes/<name>, checks it every minute and reconnects it after "
+"an outage. \"Mounted by hand\" keeps the old way with a path someone mounted "
+"on the server."
+msgstr ""
+"Nur Superuser können diese Felder ändern. Der Server bindet den Speicher "
+"unter /srv/oktools/volumes/<Name> ein, prüft ihn jede Minute und verbindet "
+"ihn nach einem Ausfall neu. „Von Hand eingebunden“ behält den bisherigen Weg "
+"mit einem Pfad, den jemand auf dem Server eingebunden hat."
+
+#: admin.py:447 models.py:206
+msgid "Connection status"
+msgstr "Verbindungsstatus"
+
+#: admin.py:453
+msgid "Read health"
+msgstr "Lesegeschwindigkeit"
+
+#: admin.py:456
+msgid ""
+"Measured by the hourly auto-scan and by every export that reads from this "
+"location. A location that reads too slowly is skipped as an export source in "
+"favour of an identical copy elsewhere."
+msgstr ""
+"Gemessen vom stündlichen Auto-Scan und von jedem Export, der von diesem "
+"Speicherort liest. Ein Speicherort, der zu langsam liest, wird als "
+"Exportquelle übersprungen, wenn es anderswo eine identische Kopie gibt."
+
+#: admin.py:503
+#, python-format
+msgid ""
+"The server connects \"%(name)s\" within a minute; the status below shows the "
+"result."
+msgstr ""
+"Der Server verbindet „%(name)s“ innerhalb einer Minute; der Status unten "
+"zeigt das Ergebnis."
+
+#: admin.py:518 models.py:135
+msgid "Waiting for the server"
+msgstr "Wartet auf den Server"
+
+#: admin.py:523
+msgid "by hand"
+msgstr "von Hand"
+
+#: admin.py:529 models.py:146
+msgid "Connection"
+msgstr "Verbindung"
+
+#: admin.py:533
+msgid "Mounted by hand - OK-Tools does not manage this connection."
+msgstr "Von Hand eingebunden – OK-Tools verwaltet diese Verbindung nicht."
+
+#: admin.py:550
+#, python-format
+msgid "%(free)s free of %(total)s"
+msgstr "%(free)s frei von %(total)s"
+
+#: admin.py:554
+msgid "Free space"
+msgstr "Freier Speicher"
+
+#: admin.py:562
+msgid ""
+"The storage agent has never reported. It is installed on the server with "
+"deployment/scripts/install-storage-agent.sh (needs root)."
+msgstr ""
+"Der Speicher-Agent hat sich noch nie gemeldet. Er wird auf dem Server mit "
+"deployment/scripts/install-storage-agent.sh installiert (braucht root)."
+
+#: admin.py:567
+#, python-format
+msgid ""
+"No report since %(when)s - the timer oktools-storage-sync.timer on the server"
+" is not running, nothing is mounted or checked."
+msgstr ""
+"Keine Meldung seit %(when)s – der Timer oktools-storage-sync.timer auf dem "
+"Server läuft nicht, nichts wird eingebunden oder geprüft."
+
+#: admin.py:575
+#, python-format
+msgid "Running, last report %(when)s."
+msgstr "Läuft, letzte Meldung %(when)s."
+
+#: admin.py:577
+#, python-format
+msgid "Missing on the server: %(pkgs)s."
+msgstr "Fehlt auf dem Server: %(pkgs)s."
+
+#: admin.py:581
+#, python-format
+msgid ""
+"Containers that do not see the storages yet (recreate them with update.sh): "
+"%(names)s."
+msgstr ""
+"Container, die die Speicher noch nicht sehen (mit update.sh neu erstellen): "
+"%(names)s."
+
+#: admin.py:584
+msgid "Storage agent on the server"
+msgstr "Speicher-Agent auf dem Server"
+
+#: admin.py:599
+#, python-format
+msgid "%(name)s answers (%(free)s free)."
+msgstr "%(name)s antwortet (%(free)s frei)."
+
+#: admin.py:602
+#, python-format
+msgid "%(name)s: %(error)s"
+msgstr "%(name)s: %(error)s"
+
+#: admin.py:603
+msgid "no answer"
+msgstr "keine Antwort"
+
+#: admin.py:612
+msgid "not measured"
+msgstr "nicht gemessen"
+
+#: admin.py:615
+msgid "stale"
+msgstr "veraltet"
+
+#: admin.py:622
+msgid "no response"
+msgstr "keine Antwort"
+
+#: admin.py:625
+msgid "Read speed"
+msgstr "Lesegeschwindigkeit"
+
+#: models.py:94
+msgid "Last Health Check"
+msgstr "Letzte Prüfung"
+
+#: models.py:95
+msgid "When the read speed of this location was last measured."
+msgstr ""
+"Wann die Lesegeschwindigkeit dieses Speicherorts zuletzt gemessen wurde."
+
+#: models.py:100
+msgid "Last Read Speed (MB/s)"
+msgstr "Letzte Lesegeschwindigkeit (MB/s)"
+
+#: models.py:102
+msgid ""
+"Read speed measured by the last health check. Empty means the location did "
+"not answer at all. Used to pick a reachable source when the same video exists"
+" on several locations."
+msgstr ""
+"Bei der letzten Prüfung gemessene Lesegeschwindigkeit. Leer heißt, der "
+"Speicherort hat gar nicht geantwortet. Damit wird eine erreichbare Quelle "
+"gewählt, wenn dasselbe Video an mehreren Orten liegt."
+
+#: models.py:117
+msgid "Mounted by hand (path only)"
+msgstr "Von Hand eingebunden (nur Pfad)"
+
+#: models.py:118
+msgid "Network share (SMB / Windows)"
+msgstr "Netzwerkfreigabe (SMB / Windows)"
+
+#: models.py:119
+msgid "Network share (NFS)"
+msgstr "Netzwerkfreigabe (NFS)"
+
+#: models.py:120
+msgid "Other disk on the server"
+msgstr "Andere Festplatte am Server"
+
+#: models.py:123
+msgid "Automatic"
+msgstr "Automatisch"
+
+#: models.py:128
+msgid "1.0 (old devices only)"
+msgstr "1.0 (nur alte Geräte)"
+
+#: models.py:136
+msgid "Connected"
+msgstr "Verbunden"
+
+#: models.py:138
+msgid "Switched off"
+msgstr "Ausgeschaltet"
+
+#: models.py:151
+msgid "Network address"
+msgstr "Netzwerkadresse"
+
+#: models.py:153
+msgid ""
+"As you know it: \\\\nas\\share\\folder, smb://nas/share, nas:/export or a "
+"directory on the server (/mnt/disk)."
+msgstr ""
+"So wie gewohnt: \\\\nas\\freigabe\\ordner, smb://nas/freigabe, nas:/export "
+"oder ein Verzeichnis auf dem Server (/mnt/platte)."
+
+#: models.py:160
+msgid "Mount source"
+msgstr "Quelle"
+
+#: models.py:166
+msgid "Mount name"
+msgstr "Name auf dem Server"
+
+#: models.py:171
+msgid "User name"
+msgstr "Benutzername"
+
+#: models.py:172
+msgid "Empty: guest access. DOMAIN\\user is accepted."
+msgstr "Leer: Gastzugang. DOMÄNE\\benutzer geht auch."
+
+#: models.py:177
+msgid "Domain"
+msgstr "Domäne"
+
+#: models.py:181
+msgid "Password"
+msgstr "Passwort"
+
+#: models.py:182
+msgid "Stored encrypted."
+msgstr "Wird verschlüsselt gespeichert."
+
+#: models.py:188
+msgid "SMB version"
+msgstr "SMB-Version"
+
+#: models.py:189
+msgid ""
+"Automatic tries the current versions and falls back to 2.0 for old NAS boxes."
+msgstr ""
+"Automatisch probiert die aktuellen Versionen und weicht für alte NAS auf 2.0 "
+"aus."
+
+#: models.py:193
+msgid "Read only"
+msgstr "Nur lesen"
+
+#: models.py:194
+msgid "OK-Tools cannot copy, render or delete files on this storage."
+msgstr ""
+"OK-Tools kann auf diesem Speicher keine Dateien kopieren, rendern oder "
+"löschen."
+
+#: models.py:199
+msgid "Configuration version"
+msgstr "Konfigurationsstand"
+
+#: models.py:211
+msgid "Connection error"
+msgstr "Verbindungsfehler"
+
+#: models.py:217
+msgid "Free space (bytes)"
+msgstr "Freier Speicher (Bytes)"
+
+#: models.py:223
+msgid "Size (bytes)"
+msgstr "Größe (Bytes)"
+
+#: models.py:229
+msgid "Last checked"
+msgstr "Zuletzt geprüft"
+
+#: models.py:235
+msgid "Last report of the server"
+msgstr "Letzte Meldung des Servers"
+
+#: models.py:306
+msgid "Storage agent report"
+msgstr "Meldung des Speicher-Agenten"
+
+#: models.py:307
+msgid "Storage agent reports"
+msgstr "Meldungen des Speicher-Agenten"
+
+#: storage_mounts.py:89
+msgid "The address is empty."
+msgstr "Die Adresse ist leer."
+
+#: storage_mounts.py:91
+msgid "The address contains control characters."
+msgstr "Die Adresse enthält Steuerzeichen."
+
+#: storage_mounts.py:94
+msgid ""
+"A drive letter (Z:) exists only on the Windows PC - enter the network address"
+" instead, e.g. \\\\192.168.1.10\\Share"
+msgstr ""
+"Einen Laufwerksbuchstaben (Z:) gibt es nur auf dem Windows-PC – bitte die "
+"Netzwerkadresse eingeben, z. B. \\\\192.168.1.10\\Freigabe"
+
+#: storage_mounts.py:105
+msgid "Only Windows shares (SMB), NFS and directories on the server."
+msgstr "Nur Windows-Freigaben (SMB), NFS und Verzeichnisse auf dem Server."
+
+#: storage_mounts.py:112
+msgid ""
+"Unknown address - use \\\\server\\share, smb://server/share, server:/export "
+"or a directory on the server (/mnt/...)."
+msgstr ""
+"Unbekannte Adresse – bitte \\\\server\\freigabe, smb://server/freigabe, "
+"server:/export oder ein Verzeichnis auf dem Server (/mnt/...) verwenden."
+
+#: storage_mounts.py:119
+msgid "'.' and '..' are not allowed in the address."
+msgstr "„.“ und „..“ sind in der Adresse nicht erlaubt."
+
+#: storage_mounts.py:126
+msgid "A Windows share needs a server and a share name: \\\\server\\share"
+msgstr "Eine Windows-Freigabe braucht Server und Freigabenamen: \\\\server\\freigabe"
+
+#: storage_mounts.py:129 storage_mounts.py:135
+#, python-format
+msgid "Invalid server name: %(host)s"
+msgstr "Ungültiger Servername: %(host)s"
+
+#: storage_mounts.py:138
+msgid "An NFS export needs a path: server:/export"
+msgstr "Ein NFS-Export braucht einen Pfad: server:/export"
+
+#: storage_mounts.py:145
+#, python-format
+msgid "%(path)s is a system directory."
+msgstr "%(path)s ist ein Systemverzeichnis."
+
+#: storage_mounts.py:149
+#, python-format
+msgid "Storages are mounted under %(root)s - choose the original directory."
+msgstr ""
+"Speicher werden unter %(root)s eingebunden – bitte das ursprüngliche "
+"Verzeichnis wählen."
+
+#: storage_mounts.py:235
+msgid "Unknown SMB version."
+msgstr "Unbekannte SMB-Version."
+
+#: storage_mounts.py:238
+msgid "Contains control characters."
+msgstr "Enthält Steuerzeichen."
+
+#: storage_mounts.py:246
+#, python-format
+msgid "This share is already set up as \"%(name)s\"."
+msgstr "Diese Freigabe ist schon als „%(name)s“ eingerichtet."
+
+#: storage_mounts.py:411
+#, python-format
+msgid "Read error: %(error)s"
+msgstr "Lesefehler: %(error)s"
+
+#: storage_mounts.py:418
+#, python-format
+msgid "The storage does not answer (no answer within %(s)d s)"
+msgstr "Der Speicher antwortet nicht (keine Antwort in %(s)d s)"
+
+#: storage_mounts.py:432
+msgid ""
+"Not mounted - the server has not connected it (yet). See the error of the "
+"last attempt, or whether the storage agent runs on the server."
+msgstr ""
+"Nicht eingebunden – der Server hat ihn (noch) nicht verbunden. Siehe den "
+"Fehler des letzten Versuchs, oder ob der Speicher-Agent auf dem Server läuft."
+
+#: templates/admin/media_files/storagelocation/change_form.html:18
+msgid "Check now"
+msgstr "Jetzt prüfen"
+
+#: templates/admin/media_files/storagelocation/change_form.html:21
+msgid ""
+"Reads the storage from the server now and updates the status. Unsaved changes"
+" on this page are not saved."
+msgstr ""
+"Liest den Speicher jetzt vom Server aus und aktualisiert den Status. Nicht "
+"gespeicherte Änderungen auf dieser Seite werden nicht gespeichert."

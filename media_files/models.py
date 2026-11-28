@@ -104,6 +104,136 @@ class StorageLocation(models.Model):
             'when the same video exists on several locations.'
         ),
     )
+    # --- Mounted by the server (deployment/storage/oktools-storage.py) ------
+    # Empty mount_kind: the old way, ``path`` is a directory someone mounted
+    # by hand (fstab, .env NAS_MOUNT_PATH / CUSTOM_MOUNT_*). Otherwise the
+    # host agent mounts mount_remote at <STORAGE_VOLUMES_ROOT>/<mount_slug>
+    # and ``path`` is set to that directory. See media_files/storage_mounts.py.
+    MOUNT_MANUAL = ''
+    MOUNT_SMB = 'smb'
+    MOUNT_NFS = 'nfs'
+    MOUNT_LOCAL = 'local'
+    MOUNT_KIND_CHOICES = [
+        (MOUNT_MANUAL, _('Mounted by hand (path only)')),
+        (MOUNT_SMB, _('Network share (SMB / Windows)')),
+        (MOUNT_NFS, _('Network share (NFS)')),
+        (MOUNT_LOCAL, _('Other disk on the server')),
+    ]
+    SMB_VERSION_CHOICES = [
+        ('auto', _('Automatic')),
+        ('3.1.1', '3.1.1'),
+        ('3.0', '3.0'),
+        ('2.1', '2.1'),
+        ('2.0', '2.0'),
+        ('1.0', _('1.0 (old devices only)')),
+    ]
+    MOUNT_STATUS_PENDING = 'pending'
+    MOUNT_STATUS_OK = 'ok'
+    MOUNT_STATUS_ERROR = 'error'
+    MOUNT_STATUS_OFF = 'off'
+    MOUNT_STATUS_CHOICES = [
+        (MOUNT_STATUS_PENDING, _('Waiting for the server')),
+        (MOUNT_STATUS_OK, _('Connected')),
+        (MOUNT_STATUS_ERROR, _('Error')),
+        (MOUNT_STATUS_OFF, _('Switched off')),
+    ]
+
+    mount_kind = models.CharField(
+        max_length=10,
+        choices=MOUNT_KIND_CHOICES,
+        default=MOUNT_MANUAL,
+        blank=True,
+        verbose_name=_('Connection'),
+    )
+    mount_location = models.CharField(
+        max_length=1024,
+        blank=True,
+        verbose_name=_('Network address'),
+        help_text=_(
+            'As you know it: \\\\nas\\share\\folder, smb://nas/share, '
+            'nas:/export or a directory on the server (/mnt/disk).'),
+    )
+    mount_remote = models.CharField(
+        max_length=1024,
+        blank=True,
+        editable=False,
+        verbose_name=_('Mount source'),
+    )
+    mount_slug = models.SlugField(
+        max_length=40,
+        blank=True,
+        editable=False,
+        verbose_name=_('Mount name'),
+    )
+    mount_username = models.CharField(
+        max_length=255,
+        blank=True,
+        verbose_name=_('User name'),
+        help_text=_('Empty: guest access. DOMAIN\\user is accepted.'),
+    )
+    mount_domain = models.CharField(
+        max_length=255,
+        blank=True,
+        verbose_name=_('Domain'),
+    )
+    mount_password = models.TextField(
+        blank=True,
+        verbose_name=_('Password'),
+        help_text=_('Stored encrypted.'),
+    )
+    smb_version = models.CharField(
+        max_length=10,
+        choices=SMB_VERSION_CHOICES,
+        default='auto',
+        verbose_name=_('SMB version'),
+        help_text=_('Automatic tries the current versions and falls back to 2.0 for old NAS boxes.'),
+    )
+    mount_read_only = models.BooleanField(
+        default=False,
+        verbose_name=_('Read only'),
+        help_text=_('OK-Tools cannot copy, render or delete files on this storage.'),
+    )
+    mount_config_version = models.PositiveIntegerField(
+        default=0,
+        editable=False,
+        verbose_name=_('Configuration version'),
+    )
+    mount_status = models.CharField(
+        max_length=10,
+        choices=MOUNT_STATUS_CHOICES,
+        blank=True,
+        editable=False,
+        verbose_name=_('Connection status'),
+    )
+    mount_error = models.TextField(
+        blank=True,
+        editable=False,
+        verbose_name=_('Connection error'),
+    )
+    mount_free_bytes = models.BigIntegerField(
+        null=True,
+        blank=True,
+        editable=False,
+        verbose_name=_('Free space (bytes)'),
+    )
+    mount_total_bytes = models.BigIntegerField(
+        null=True,
+        blank=True,
+        editable=False,
+        verbose_name=_('Size (bytes)'),
+    )
+    mount_checked_at = models.DateTimeField(
+        null=True,
+        blank=True,
+        editable=False,
+        verbose_name=_('Last checked'),
+    )
+    mount_state = models.JSONField(
+        default=dict,
+        blank=True,
+        editable=False,
+        verbose_name=_('Last report of the server'),
+    )
     created_at = models.DateTimeField(
         auto_now_add=True,
         verbose_name=_('Created at')
@@ -124,8 +254,22 @@ class StorageLocation(models.Model):
         """Return string representation."""
         return f"{self.name} ({self.get_storage_type_display()})"
 
+    @property
+    def is_mounted_by_server(self):
+        """True when the host agent mounts this storage (not by hand)."""
+        return bool(self.mount_kind)
+
     def clean(self):
         """Validate the model."""
+        if self.mount_kind:
+            from media_files import storage_mounts
+            storage_mounts.clean_mount(self)
+        else:
+            # Back to "mounted by hand": the agent drops the unit (it only gets
+            # storages with a kind); the old source must not block another one.
+            self.mount_remote = ''
+            self.mount_status = ''
+            self.mount_error = ''
         if not self.path:
             raise ValidationError({'path': _('Path cannot be empty')})
         
@@ -149,6 +293,28 @@ class StorageLocation(models.Model):
     def video_count(self):
         """Return count of videos in this storage."""
         return self.videofile_set.count()
+
+
+class StorageAgentReport(models.Model):
+    """What the host agent last said about the server (one row, pk=1).
+
+    The agent (deployment/storage/oktools-storage.py) syncs every minute; an
+    old ``reported_at`` means its timer is not running, so nothing entered in
+    the admin gets mounted.
+    """
+
+    report = models.JSONField(default=dict, blank=True)
+    reported_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        """Meta options for StorageAgentReport."""
+
+        verbose_name = _('Storage agent report')
+        verbose_name_plural = _('Storage agent reports')
+
+    def __str__(self):
+        """Return string representation."""
+        return f'Storage agent {self.reported_at or "-"}'
 
 
 class VideoFile(models.Model):

@@ -202,6 +202,54 @@ Kachel *Mediendateien-Konfiguration*.
 | Cover-Vorlagenregeln | Vorlage je Kategorie: `base`, `journal` oder `trailer`, z. B. `{"Trailer": "trailer"}`. |
 | Cover-Speicherort, -Unterordner, -Ausgabeverzeichnis | Wohin die Cover geschrieben werden; der Speicherort geht vor dem manuellen Pfad. |
 
+### Speicherorte und Netzwerkfreigaben {#speicherorte}
+
+Menü *Archiv & Medien → Speicherorte*. Ein Speicherort ist ein Ordner, in dem
+Videos liegen (Archiv, Playout, Eingang). Er kann auf zwei Arten auf den Server
+kommen:
+
+- **Von Hand eingebunden** (bisheriger Weg): Der Server-Betreuer hat den Ordner
+  auf dem Server eingebunden, im Feld *Pfad* steht, wo er liegt (z. B.
+  `/mnt/nas/archiv`).
+- **Vom Server eingebunden**: Ein Superuser trägt die Netzwerkfreigabe im
+  Abschnitt *Verbindung* ein, der Server bindet sie selbst ein, prüft sie jede
+  Minute und verbindet sie nach einem Ausfall neu. Niemand muss sich dafür auf
+  dem Server anmelden.
+
+**Verbindung** (nur Superuser; andere sehen die Felder nur):
+
+| Feld | Wirkung |
+|---|---|
+| Verbindung | *Netzwerkfreigabe (SMB / Windows)*, *Netzwerkfreigabe (NFS)* oder *Andere Festplatte am Server*. *Von Hand eingebunden* lässt alles wie bisher. |
+| Netzwerkadresse | So wie gewohnt: `\\nas\Freigabe\Ordner`, `smb://nas/Freigabe`, `nas:/export` oder `/mnt/platte`. Die Art richtet sich nach der Adresse. Einen Laufwerksbuchstaben (`Z:`) gibt es nur am Windows-PC, er geht hier nicht. |
+| Benutzername, Domäne, Passwort | Anmeldung an der Freigabe (nur SMB). Leer: Gastzugang. `DOMÄNE\benutzer` geht auch. Das Passwort wird verschlüsselt gespeichert und nie wieder angezeigt; leer lassen behält das gespeicherte. |
+| SMB-Version | *Automatisch* reicht fast immer: Antwortet ein altes NAS nicht, nimmt der Server SMB 2.0. |
+| Nur lesen | OK-Tools kann auf diesem Speicher nichts kopieren, rendern oder löschen. Für ein Playout-Ziel ausgeschaltet lassen. |
+
+Der *Pfad* wird dann automatisch gesetzt (`/srv/oktools/volumes/<name>`).
+
+**Verbindungsstatus** zeigt, was der Server zuletzt gemeldet hat: grün
+*Verbunden* mit freiem Speicher, gelb *Wartet auf den Server* (gerade
+gespeichert, der Server verbindet innerhalb einer Minute), rot *Fehler* mit dem
+Grund in Worten, z. B. „Zugriff verweigert: Benutzername oder Passwort falsch“
+oder „NAS antwortet nicht – ausgeschaltet, falsche Adresse …“. Dieselbe Spalte
+steht in der Liste der Speicherorte. **Jetzt prüfen** liest den Speicher sofort
+und aktualisiert den Status.
+
+Fällt ein verbundener Speicher aus, kommt die Benachrichtigung
+„Netzwerkfreigabe verloren“, wenn er wieder da ist „Netzwerkfreigabe wieder
+da“ (unter *Benachrichtigungen* abonnieren, Modul Mediendateien).
+
+!!! hinweis ""
+    Steht unter *Speicher-Agent auf dem Server* „hat sich noch nie gemeldet“
+    oder „keine Meldung seit …“, ist der Helfer auf dem Server nicht
+    eingerichtet oder läuft nicht. Das richtet der Server-Betreuer einmal ein
+    (`deployment/scripts/install-storage-agent.sh`, braucht root).
+
+Einen Speicherort ausschalten (*Aktiv* aus) oder löschen trennt die Freigabe
+auf dem Server. Läuft gerade eine Kopie davon, wartet der Server damit, bis sie
+fertig ist.
+
 ## 8. Planung {#planung}
 
 Kachel *Planungskonfiguration*.
@@ -512,7 +560,9 @@ den Server-Betreuer und Neustart):
 - welche Module aktiv sind (Ausleihe, Inventar, Austausch, Planung …),
 - Domain und HTTPS, Mail-Server und Standardabsender,
 - Datenbank, Backup-Ziel, Zugangsdaten zu Diensten des Servers,
-- Einbindung von Netzwerkordnern (`/mnt/...`).
+- Netzwerkordner, die von Hand eingebunden werden (`/mnt/...`); Freigaben,
+  die der Server selbst einbindet, stehen unter
+  [Speicherorte](#speicherorte).
 
 ## 14. Häufige Fragen {#fragen}
 

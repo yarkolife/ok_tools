@@ -122,6 +122,11 @@ server {
     add_header Referrer-Policy "strict-origin-when-cross-origin" always;
     add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
 
+    # Server-only endpoints (storage agent on the host, straight to web:8000).
+    location ^~ /internal/ {
+        return 404;
+    }
+
     # Static files
     # NOTE: Avoid 'immutable' unless ALL static URLs use content-hashed filenames
     # (e.g. Django's ManifestStaticFilesStorage). Non-hashed paths like

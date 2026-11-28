@@ -211,6 +211,29 @@ generate_secret() {
     openssl rand -base64 $((length * 2)) | tr -d '=+/\n' | cut -c1-"$length"
 }
 
+# Storage agent: the server mounts the network shares set up in the admin
+# (Speicherorte -> Verbindung). It needs root; without root or passwordless
+# sudo it is skipped with a hint, and shares mounted by hand keep working.
+run_storage_agent_install() {
+    local script="$PROJECT_DIR/deployment/scripts/install-storage-agent.sh"
+    [ -f "$script" ] || return 0
+    if [ "${OKTOOLS_SKIP_STORAGE_AGENT:-0}" = "1" ]; then
+        print_info "OKTOOLS_SKIP_STORAGE_AGENT=1 - storage agent not installed"
+        return 0
+    fi
+    if [ "$(id -u)" -eq 0 ]; then
+        PRODUCTION_DIR="$PRODUCTION_DIR" bash "$script" \
+            || print_warning "Storage agent not installed - see the output above"
+    elif command -v sudo >/dev/null 2>&1 && sudo -n true 2>/dev/null; then
+        sudo -n env PRODUCTION_DIR="$PRODUCTION_DIR" bash "$script" \
+            || print_warning "Storage agent not installed - see the output above"
+    else
+        print_warning "Storage agent not installed or updated (needs root)."
+        print_info "Network shares set up in the admin are mounted only after:"
+        echo "   sudo PRODUCTION_DIR=$PRODUCTION_DIR $script"
+    fi
+}
+
 # Function to validate .env file
 validate_env_file() {
     local env_file="$1"
@@ -1056,6 +1079,15 @@ if [ "$(id -u)" -ne 0 ]; then
 fi
 
 echo "✓ Directories created and permissions set"
+
+# Storage agent; it adds STORAGE_AGENT_TOKEN, so the override is generated
+# again to bring the storage volumes into the containers.
+run_storage_agent_install
+if grep -qE '^STORAGE_AGENT_TOKEN=.+' "$PRODUCTION_DIR/.env" 2>/dev/null \
+        && [ -f "$PROJECT_DIR/deployment/scripts/generate-override.sh" ]; then
+    (cd "$PRODUCTION_DIR" && bash "$PROJECT_DIR/deployment/scripts/generate-override.sh" >/dev/null) \
+        || print_warning "Failed to regenerate docker-compose.override.yml"
+fi
 
 # Start containers
 echo ""
