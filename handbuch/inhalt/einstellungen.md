@@ -216,6 +216,8 @@ kommen:
   Minute und verbindet sie nach einem Ausfall neu. Niemand muss sich dafür auf
   dem Server anmelden.
 
+![Liste der Speicherorte mit der Spalte Verbindung: ein Speicher verbunden, einer mit Fehler](bilder/e06-speicherorte-liste.jpg "Speicherorte: die Spalte Verbindung zeigt den Status und den Grund eines Fehlers.")
+
 **Verbindung** (nur Superuser; andere sehen die Felder nur):
 
 | Feld | Wirkung |
@@ -228,6 +230,8 @@ kommen:
 
 Der *Pfad* wird dann automatisch gesetzt (`/srv/oktools/volumes/<name>`).
 
+![Abschnitt Verbindung mit Netzwerkadresse, Benutzername und leerem Passwortfeld](bilder/e07-speicherort-verbindung.jpg "Verbindung: Das gespeicherte Passwort wird nicht angezeigt.")
+
 **Verbindungsstatus** zeigt, was der Server zuletzt gemeldet hat: grün
 *Verbunden* mit freiem Speicher, gelb *Wartet auf den Server* (gerade
 gespeichert, der Server verbindet innerhalb einer Minute), rot *Fehler* mit dem
@@ -235,6 +239,8 @@ Grund in Worten, z. B. „Zugriff verweigert: Benutzername oder Passwort falsch�
 oder „NAS antwortet nicht – ausgeschaltet, falsche Adresse …“. Dieselbe Spalte
 steht in der Liste der Speicherorte. **Jetzt prüfen** liest den Speicher sofort
 und aktualisiert den Status.
+
+![Verbindungsstatus mit Fehler „Zugriff verweigert“ und dem Speicher-Agenten](bilder/e08-speicherort-status.jpg "Verbindungsstatus: der Grund des Fehlers in Worten.")
 
 Fällt ein verbundener Speicher aus, kommt die Benachrichtigung
 „Netzwerkfreigabe verloren“, wenn er wieder da ist „Netzwerkfreigabe wieder
