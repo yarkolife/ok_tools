@@ -172,6 +172,20 @@ def _reorder_app_list(app_list: List[Dict[str, Any]], request=None) -> List[Dict
                 })
             else:
                 existing["models"].insert(0, manual)
+    if django_apps.is_installed("updates") and request.user.is_superuser:
+        app_list.append({
+            "name": _("Update"),
+            "app_label": "updates",
+            "app_url": reverse("admin:updates_page"),
+            "has_module_perms": True,
+            "models": [{
+                "name": _("Update"),
+                "object_name": "SystemUpdate",
+                "admin_url": reverse("admin:updates_page"),
+                "add_url": None,
+                "view_only": True,
+            }],
+        })
     app_list = [app for app in app_list if app.get("models")]
     return _sort_models(app_list)
 
@@ -369,6 +383,16 @@ def _custom_get_urls(self: admin.AdminSite):  # type: ignore[override]
                 name="handbuch_kapitel",
             ),
         ]
+    if django_apps.is_installed("updates"):
+        from functools import partial
+
+        from updates.views import update_page
+
+        custom_urls.append(path(
+            "updates/",
+            self.admin_view(partial(update_page, admin_site=self)),
+            name="updates_page",
+        ))
     return custom_urls + urls
 
 

@@ -571,6 +571,53 @@ den Server-Betreuer und Neustart):
   die der Server selbst einbindet, stehen unter
   [Speicherorte](#speicherorte).
 
+### OK-Tools aktualisieren {#update}
+
+Menü *System → Update* (nur Superuser). OK-Tools wird nicht mehr von Hand auf
+dem Server aktualisiert: Neue Versionen erscheinen hier, und ein Klick genügt.
+Ein Helfer auf dem Server (Update-Agent) fragt jede Minute nach, ob hier etwas
+angefordert wurde, und führt es aus.
+
+![Update-Seite mit installierter Version, verfügbarer Version und ihren Änderungen](bilder/e09-update.jpg "System → Update: was neu ist und was das Update kostet.")
+
+**Verfügbar** zeigt die neue Version mit den Änderungen aller Versionen seit
+der installierten. Zu jeder Version stehen zwei Zeilen:
+
+- *Unterbrechung*: wie lange die Web-Oberfläche weg ist (meist etwa eine
+  Minute) oder *keine*.
+- *Datenbank*: *Migration*, wenn das Update die Datenbank ändert, sonst
+  *keine Änderung*.
+
+| Knopf | Wirkung |
+|---|---|
+| Jetzt aktualisieren | Der Server beginnt innerhalb einer Minute. Läuft gerade ein Export, Render oder Download, wartet er bis zu 30 Minuten darauf. |
+| Update planen | Datum und Uhrzeit wählen (vorgeschlagen: nächste Nacht 03:30). *Geplantes Update aufheben* nimmt es zurück. |
+| Jetzt nach Updates suchen | Der Server schaut sofort nach (sonst stündlich). |
+| Zurück auf … | Geht auf die vorher installierte Version zurück, siehe unten. |
+
+Vor jedem Update sichert der Server die Datenbank und die laufende Version.
+Danach prüft er, ob die Anmeldeseite antwortet, alle Datenbank-Änderungen
+angekommen sind und alle Hintergrund-Worker laufen. Klappt etwas nicht, geht
+er **von selbst** auf die alte Version zurück, mit der gesicherten Datenbank,
+wenn das Update sie geändert hatte. Unter *Letzter Lauf* steht dann der Grund,
+und es kommt die Aufgabe „Update fehlgeschlagen“ (Benachrichtigungen, Modul
+System). Diese Version wird danach nicht mehr angeboten.
+
+Angeboten werden nur Versionen, die mit dem Schlüssel des Entwicklers
+signiert sind. Eine Version ohne gültige Signatur steht rot da und lässt sich
+nicht installieren.
+
+!!! warnung "Zurück auf eine ältere Version"
+    Hatte die neuere Version die Datenbank geändert, geht das nur zusammen mit
+    der vor dem Update gesicherten Datenbank (Häkchen *auch die Datenbank
+    zurückspielen*). Alles, was seit dem Update eingegeben wurde, ist dann
+    weg. Lieber den Entwickler fragen, ob eine Korrektur-Version kommt.
+
+Steht oben „Der Update-Agent hat sich noch nie gemeldet“ oder „Keine Meldung
+vom Server seit …“, läuft der Helfer auf dem Server nicht. Aufträge von hier
+werden dann erst ausgeführt, wenn ihn der Server-Betreuer wieder startet
+(`deployment/update/oktools-update.py`, eingerichtet von `update.sh`).
+
 ## 14. Häufige Fragen {#fragen}
 
 **Eine Kachel fehlt auf der Konfigurationsseite.**

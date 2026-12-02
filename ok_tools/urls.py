@@ -139,6 +139,13 @@ if getattr(settings, 'MEDIA_FILES_ENABLED', False):
              name='storage_agent_host_sync'),
     )
 
+# Update host agent (server only, token; see updates/api.py).
+from updates import api as updates_api  # noqa: E402
+
+urlpatterns.append(
+    path('internal/update/host-sync/', updates_api.host_sync, name='update_agent_host_sync'),
+)
+
 # Add Austausch URLs if module is enabled
 if getattr(settings, 'AUSTAUSCH_ENABLED', False):
     urlpatterns.append(

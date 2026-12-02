@@ -7496,3 +7496,6 @@ msgstr "Nur ein Instagram-Benutzername: Buchstaben, Ziffern, Punkt und Unterstri
 
 msgid "Username without @. Reels of your broadcasts invite this account as collaborator on Instagram."
 msgstr "Benutzername ohne @. Reels Ihrer Sendungen laden dieses Konto auf Instagram als Mitwirkende ein."
+
+msgid "Update"
+msgstr "Update"

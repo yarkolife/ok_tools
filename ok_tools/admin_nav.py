@@ -108,6 +108,7 @@ MODEL_SECTIONS: dict[str, str] = {
     "beitraege.Thema": "settings",
     # System: logs, imports, background jobs
     "notifications.NotificationsStats": "system",
+    "updates.SystemUpdate": "system",
     "notifications.NotificationEvent": "system",
     "media_files.FileOperation": "system",
     "media_files.SystemManagementProxy": "system",

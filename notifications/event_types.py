@@ -809,6 +809,42 @@ TOOLS_INSTAGRAM_TOKEN_FAILED = register(EventType(
 # system
 # ---------------------------------------------------------------------------
 
+SYSTEM_UPDATE_AVAILABLE = register(EventType(
+    code='system.update_available',
+    module='system',
+    label=_('New OK-Tools version'),
+    description=_(
+        'A new signed version of OK-Tools can be installed (System -> Update).'),
+    message=_('OK-Tools {version} can be installed'),
+    category=CATEGORY_INFO,
+    source=SOURCE_SIGNAL,
+    superuser_only=True,
+))
+
+SYSTEM_UPDATE_DONE = register(EventType(
+    code='system.update_done',
+    module='system',
+    label=_('Update finished'),
+    description=_('An update or a rollback asked for on the update page finished.'),
+    message=_('{action} {version}: {message}'),
+    category=CATEGORY_INFO,
+    source=SOURCE_SIGNAL,
+    superuser_only=True,
+))
+
+SYSTEM_UPDATE_FAILED = register(EventType(
+    code='system.update_failed',
+    module='system',
+    label=_('Update failed'),
+    description=_(
+        'An update did not start, failed or was rolled back; the page System -> '
+        'Update shows why.'),
+    message=_('{action} {version}: {state} - {message}'),
+    category=CATEGORY_ACTION_REQUIRED,
+    source=SOURCE_SIGNAL,
+    superuser_only=True,
+))
+
 SYSTEM_TASK_FAILURES = register(EventType(
     code='system.task_failures',
     module='system',

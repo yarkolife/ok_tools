@@ -214,6 +214,24 @@ generate_secret() {
 # Storage agent: the server mounts the network shares set up in the admin
 # (Speicherorte -> Verbindung). It needs root; without root or passwordless
 # sudo it is skipped with a hint, and shares mounted by hand keep working.
+# Update agent: installs signed releases asked for on System -> Update. Runs
+# as the deploy user (no root); its timers are systemd units when root or
+# passwordless sudo is there, the user's crontab otherwise.
+run_update_agent_install() {
+    local agent="$PROJECT_DIR/deployment/update/oktools-update.py"
+    [ -f "$agent" ] || return 0
+    if [ "${OKTOOLS_SKIP_UPDATE_AGENT:-0}" = "1" ]; then
+        print_info "OKTOOLS_SKIP_UPDATE_AGENT=1 - update agent not installed"
+        return 0
+    fi
+    if ! command -v python3 >/dev/null 2>&1; then
+        print_warning "python3 not found - update agent (System -> Update) not installed"
+        return 0
+    fi
+    python3 "$agent" install --project-dir "$PROJECT_DIR" --production-dir "$PRODUCTION_DIR" \
+        || print_warning "Update agent not installed - see the output above"
+}
+
 run_storage_agent_install() {
     local script="$PROJECT_DIR/deployment/scripts/install-storage-agent.sh"
     [ -f "$script" ] || return 0
@@ -1021,6 +1039,7 @@ echo "✓ Directories created and permissions set"
 # Storage agent; it adds STORAGE_AGENT_TOKEN, so the override is generated
 # again to bring the storage volumes into the containers.
 run_storage_agent_install
+run_update_agent_install
 if grep -qE '^STORAGE_AGENT_TOKEN=.+' "$PRODUCTION_DIR/.env" 2>/dev/null \
         && [ -f "$PROJECT_DIR/deployment/scripts/generate-override.sh" ]; then
     (cd "$PRODUCTION_DIR" && bash "$PROJECT_DIR/deployment/scripts/generate-override.sh" >/dev/null) \

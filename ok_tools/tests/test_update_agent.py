@@ -244,10 +244,93 @@ def test__update_agent__manual_rollback_needs_restore_for_migrations(setup):
 
 def test__update_agent__scheduled_installation_starts_when_due(setup, monkeypatch):
     started = []
-    monkeypatch.setattr(setup.module, 'spawn', lambda agent, args: started.append(args))
-    setup.module.schedule(setup.agent, 'stable-v1.1.0', '2999-01-01T03:30')
+    monkeypatch.setattr(setup.module, 'apply',
+                        lambda agent, tag, request_id=None: started.append((tag, request_id)))
+    setup.module.schedule(setup.agent, 'stable-v1.1.0', '2999-01-01T03:30', request_id=7)
     setup.module.sync(setup.agent)
     assert started == []
-    setup.module.schedule(setup.agent, 'stable-v1.1.0', '2020-01-01T03:30')
+    setup.module.schedule(setup.agent, 'stable-v1.1.0', '2020-01-01T03:30', request_id=7)
     setup.module.sync(setup.agent)
-    assert started == [['apply', 'stable-v1.1.0']]
+    assert started == [('stable-v1.1.0', 7)]
+
+
+class _FakeOkTools:
+    """OK-Tools' /internal/update/host-sync/: hands out requests, keeps what it got."""
+
+    def __init__(self, requests):
+        import http.server
+        import threading
+
+        self.requests, self.received = list(requests), []
+        fake = self
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers['Content-Length'])))
+                fake.received.append({'token': self.headers.get('X-Internal-Token'),
+                                      'host': self.headers.get('Host'), **body})
+                answer = json.dumps({'request': fake.requests.pop(0) if fake.requests else None})
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json')
+                self.end_headers()
+                self.wfile.write(answer.encode())
+
+            def log_message(self, *args):
+                pass
+
+        self.server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.url = f'http://127.0.0.1:{self.server.server_port}/internal/update/host-sync/'
+
+    def results(self):
+        return [r for post in self.received for r in post.get('results', [])]
+
+
+def test__update_agent__sync_carries_out_the_admins_requests(setup, monkeypatch):
+    (setup.production / '.env').write_text(
+        'ALLOWED_HOSTS=tools.example.com,localhost\nUPDATE_AGENT_TOKEN=secret-token\n')
+    _new_release(setup, database='keine Änderung', migration=None)
+    fake = _FakeOkTools([{'id': 11, 'action': 'check'}])
+    monkeypatch.setenv('OKTOOLS_UPDATE_SYNC_URL', fake.url)
+    try:
+        setup.module.sync(setup.agent)
+        assert fake.received[0]['token'] == 'secret-token'
+        assert fake.received[0]['host'] == 'tools.example.com'
+        assert {'request_id': 11, 'result': 'ok', 'message': 'neu: 1.1.0'} in fake.results()
+        status = fake.received[-1]['status']
+        assert status['available'][0]['tag'] == 'stable-v1.1.0'
+
+        fake.requests.append({'id': 12, 'action': 'apply', 'tag': 'stable-v1.1.0'})
+        setup.module.sync(setup.agent)
+        results = [r for r in fake.results() if r['request_id'] == 12]
+        assert [r['result'] for r in results] == ['running', 'ok']
+        assert setup.agent.installed()['version'] == '1.1.0'
+        assert setup.agent.status().get('outbox') == []
+    finally:
+        fake.server.shutdown()
+
+
+def test__update_agent__results_wait_while_ok_tools_is_down(setup, monkeypatch):
+    (setup.production / '.env').write_text('UPDATE_AGENT_TOKEN=secret-token\n')
+    monkeypatch.setenv('OKTOOLS_UPDATE_SYNC_URL', 'http://127.0.0.1:9/internal/update/host-sync/')
+    setup.module.report_result(setup.agent, 5, 'ok', 'Version 1.1.0 installiert')
+    setup.module.sync(setup.agent)
+    assert setup.agent.status()['outbox'][0]['request_id'] == 5  # kept for the next minute
+
+    fake = _FakeOkTools([])
+    monkeypatch.setenv('OKTOOLS_UPDATE_SYNC_URL', fake.url)
+    try:
+        setup.module.sync(setup.agent)
+        assert fake.results() == [{'request_id': 5, 'result': 'ok',
+                                   'message': 'Version 1.1.0 installiert'}]
+        assert setup.agent.status()['outbox'] == []
+    finally:
+        fake.server.shutdown()
+
+
+def test__update_agent__falls_back_to_cron_without_root(setup):
+    assert json.loads((setup.production / 'update' / 'config.json').read_text())['timer'] == 'cron'
+    units = setup.module.UNITS
+    assert 'User={user}' in units['oktools-update-sync.service']
+    assert 'TimeoutStartSec=infinity' in units['oktools-update-sync.service']
+    assert 'Persistent=true' in units['oktools-update-check.timer']

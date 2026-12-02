@@ -254,6 +254,10 @@ if NOTIFICATIONS_ENABLED:
 # In-app manual for the staff; its chapters are offered per installed module.
 INSTALLED_APPS.append("handbuch")
 
+# Updates from the admin (System -> Update): the web side of the host agent
+# deployment/update/oktools-update.py. Always installed.
+INSTALLED_APPS.append("updates")
+
 # Admin theme: Unfold (https://unfoldadmin.com). Off by default while the
 # admin is being migrated; enable with ADMIN_UNFOLD_ENABLED=true. The apps go
 # first so Unfold's AdminSite replaces the default one before autodiscover
@@ -454,7 +458,7 @@ if use_secure_settings:
     # Docker's healthcheck talks plain HTTP to localhost:8000 and must not be
     # redirected to a port that speaks no TLS.
     # The storage host agent talks plain HTTP to 127.0.0.1:8010 as well.
-    SECURE_REDIRECT_EXEMPT = [r'^health/?$', r'^internal/storage/']
+    SECURE_REDIRECT_EXEMPT = [r'^health/?$', r'^internal/storage/', r'^internal/update/']
     SECURE_HSTS_SECONDS = 31536000
     SECURE_HSTS_INCLUDE_SUBDOMAINS = True
 
@@ -743,6 +747,12 @@ STORAGE_AGENT_TOKEN = get_env('STORAGE_AGENT_TOKEN', default='')
 STORAGE_AGENT_ALLOWED_IPS = get_env('STORAGE_AGENT_ALLOWED_IPS', default='')
 # Fernet key for the share passwords; empty: derived from DJANGO_SECRET_KEY.
 STORAGE_SECRET_KEY = get_env('STORAGE_SECRET_KEY', default='')
+
+# Update agent (deployment/update/oktools-update.py, System -> Update): its
+# token (X-Internal-Token, written to .env by the agent's install; empty
+# switches the endpoint off) and extra addresses it may call from.
+UPDATE_AGENT_TOKEN = get_env('UPDATE_AGENT_TOKEN', default='')
+UPDATE_AGENT_ALLOWED_IPS = get_env('UPDATE_AGENT_ALLOWED_IPS', default='')
 TOOLS_OUTPUT_PATH = get_env('TOOLS_OUTPUT_PATH', default='tools/output/')
 TOOLS_MAX_UPLOAD_SIZE = get_env('TOOLS_MAX_UPLOAD_SIZE', default=500, cast=int)  # MB
 TOOLS_FFMPEG_PATH = get_env('TOOLS_FFMPEG_PATH', default='ffmpeg')

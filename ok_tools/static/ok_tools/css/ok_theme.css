@@ -422,6 +422,9 @@ html.dark select option:disabled { color: var(--ok-ink-4); }
 .ok-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .ok-actions .ok-btn { margin-top: 0; height: 38px; padding: 0 16px; font-size: 14px; }
 .ok-actions__hint { flex: 1 1 240px; color: var(--ok-ink-3); font-size: 13px; }
+/* A field inside an action bar (date and time next to a button) keeps its width. */
+.ok-actions > .ok-field { flex: 0 0 auto; }
+.ok-actions > .ok-field > .ok-field__inline { flex-wrap: nowrap; }
 .ok-btn--destructive { background: #dc2626; border-color: #dc2626; color: #fff !important; }
 .ok-btn--destructive:hover { background: #b91c1c; }
 html.dark .ok-btn--destructive { background: #b91c1c; border-color: #b91c1c; }
@@ -456,5 +459,15 @@ html.dark .ok-btn--destructive:hover { background: #dc2626; }
 }
 .ok-badge--warning { background: var(--ok-warning-soft); border-color: var(--ok-warning-line); color: var(--ok-warning-ink); }
 .ok-badge--danger { background: var(--ok-danger-soft); border-color: var(--ok-danger-line); color: var(--ok-danger-ink); }
+.ok-badge--success { background: var(--ok-success-soft); border-color: var(--ok-success-line); color: var(--ok-success-ink); }
+
+/* Change log of a release (Markdown rendered to HTML; System -> Update) */
+.ok-release + .ok-release { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--ok-line); }
+.ok-release .ok-actions { margin: 0 0 6px; }
+.ok-notes { color: var(--ok-ink-2); font-size: 13px; }
+.ok-notes ul { margin: 4px 0; padding-left: 18px; list-style: disc; display: grid; gap: 3px; }
+.ok-notes ul ul { list-style: circle; }
+.ok-notes p { margin: 4px 0; }
+.ok-notes strong { color: var(--ok-ink); }
 .ok-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 .ok-grid-2 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }

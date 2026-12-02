@@ -4,7 +4,14 @@
 Runs on the host as the user who owns the checkout and may use docker (no
 root). Installed by `oktools-update.py install`, which puts a copy of this
 file into $PRODUCTION_DIR/update/bin/ (outside git: a checkout changes the
-repository, never the running agent) and two crontab lines.
+repository, never the running agent) and its timers: systemd units running
+as that user (oktools-update-sync.timer every minute, -check.timer hourly)
+when root or passwordless sudo is there, the user's crontab otherwise
+(`install-systemd --user USER` as root switches to systemd later).
+
+Every minute `sync` posts status.json to OK-Tools (/internal/update/host-sync/,
+UPDATE_AGENT_TOKEN from .env) and carries out the request the operator made
+on the page System -> Update.
 
     oktools-update.py status                 installed version, what is available
     oktools-update.py check                  fetch tags, find newer signed releases (hourly)
@@ -13,8 +20,10 @@ repository, never the running agent) and two crontab lines.
     oktools-update.py cancel                 drop a scheduled installation
     oktools-update.py rollback TAG [--restore-db]
                                              go back to an older release
-    oktools-update.py sync                   every minute: run a due scheduled installation
+    oktools-update.py sync                   every minute: report, run the admin's request,
+                                             run a due scheduled installation
     oktools-update.py install --project-dir P --production-dir D
+    oktools-update.py install-systemd --user USER   (root) systemd timers instead of cron
 
 Channel "stable" (all servers): tags stable-vX.Y.Z, installed only when the
 operator asks (now or at a planned time). Every tag must be signed by a key
@@ -46,8 +55,9 @@ import re
 import shutil
 import subprocess
 import sys
-import tempfile
 import time
+import urllib.error
+import urllib.request
 
 
 CHANNEL_PATTERNS = {'stable': r'stable-v(\d+\.\d+\.\d+)', 'test': r'v(\d+\.\d+\.\d+)'}
@@ -192,7 +202,10 @@ class Agent:
             if since_version and version_tuple(s['version']) <= version_tuple(since_version):
                 break
             body = '\n'.join(s['text']).strip()
-            out.append({'version': s['version'], 'date': s['date'], 'text': body,
+            # The two operator lines are shown on their own; the text is the rest.
+            text = '\n'.join(l for l in body.splitlines()
+                             if not l.startswith(('Unterbrechung:', 'Datenbank:'))).strip()
+            out.append({'version': s['version'], 'date': s['date'], 'text': text,
                         'interruption': _line(body, 'Unterbrechung'),
                         'database': _line(body, 'Datenbank')})
         return out
@@ -405,11 +418,11 @@ def preflight(agent: Agent, tag: str, current: dict, force=False, log=None) -> s
     return version
 
 
-def apply(agent: Agent, tag: str, force=False) -> dict:
+def apply(agent: Agent, tag: str, force=False, request_id=None) -> dict:
     current = agent.installed()
     log_path = agent.logs / f'apply-{tag}-{dt.datetime.now():%Y%m%d-%H%M%S}.log'
     run_info = {'action': 'apply', 'tag': tag, 'from': current, 'started_at': now(),
-                'log': str(log_path), 'result': 'running'}
+                'log': str(log_path), 'result': 'running', 'request_id': request_id}
     agent.save(last_run=run_info, scheduled=None)
     with open(log_path, 'w', encoding='utf-8') as log:
         try:
@@ -428,7 +441,8 @@ def apply(agent: Agent, tag: str, force=False) -> dict:
             problems += post_checks(agent, log)
         if not problems:
             refresh_signers(agent, log)
-            agent.save(installed={**agent.installed(), 'at': now()}, previous=current)
+            agent.save(installed={**agent.installed(), 'at': now()}, previous=current,
+                       available=[], notes=[])
             return _finish(agent, run_info, 'ok', f'Version {version} installiert')
 
         log.write(f'checks failed: {problems}\n')
@@ -444,12 +458,12 @@ def apply(agent: Agent, tag: str, force=False) -> dict:
                        + (' (Datenbank aus der Sicherung)' if migrations else ''))
 
 
-def rollback(agent: Agent, tag: str, restore_db=False) -> dict:
+def rollback(agent: Agent, tag: str, restore_db=False, request_id=None) -> dict:
     """Manual: back to the older release `tag`."""
     current = agent.installed()
     log_path = agent.logs / f'rollback-{tag}-{dt.datetime.now():%Y%m%d-%H%M%S}.log'
     run_info = {'action': 'rollback', 'tag': tag, 'from': current, 'started_at': now(),
-                'log': str(log_path), 'result': 'running'}
+                'log': str(log_path), 'result': 'running', 'request_id': request_id}
     agent.save(last_run=run_info)
     with open(log_path, 'w', encoding='utf-8') as log:
         try:
@@ -494,8 +508,18 @@ def refresh_signers(agent: Agent, log) -> None:
 def _finish(agent: Agent, run_info: dict, result: str, message: str) -> dict:
     run_info = {**run_info, 'result': result, 'message': message, 'finished_at': now()}
     agent.save(last_run=run_info)
+    report_result(agent, run_info.get('request_id'), result, message)
     print(f'{result}: {message}')
     return run_info
+
+
+def report_result(agent: Agent, request_id, result: str, message: str = '') -> None:
+    """Queue the outcome of a request from the admin for the next sync."""
+    if request_id is None:
+        return
+    outbox = [r for r in agent.status().get('outbox', []) if r.get('request_id') != request_id]
+    outbox.append({'request_id': request_id, 'result': result, 'message': message})
+    agent.save(outbox=outbox)
 
 
 # ----------------------------------------------------------------- check / schedule
@@ -521,37 +545,178 @@ def check(agent: Agent) -> dict:
         notes=agent.notes(newest['tag'], current.get('version')) if newest else [])
 
 
-def schedule(agent: Agent, tag: str, when: str) -> dict:
+def schedule(agent: Agent, tag: str, when: str, request_id=None) -> dict:
     at = dt.datetime.fromisoformat(when)
     if at.tzinfo is None:
         at = at.astimezone()
-    return agent.save(scheduled={'tag': tag, 'at': at.isoformat(timespec='minutes'),
-                                 'requested_at': now()})
+    planned = agent.status().get('scheduled') or {}
+    if planned.get('request_id') not in (None, request_id):
+        report_result(agent, planned['request_id'], 'cancelled', 'durch neue Planung ersetzt')
+    state = agent.save(scheduled={'tag': tag, 'at': at.isoformat(timespec='minutes'),
+                                  'requested_at': now(), 'request_id': request_id})
+    report_result(agent, request_id, 'scheduled', f'geplant für {at:%d.%m.%Y %H:%M}')
+    return state
+
+
+def cancel(agent: Agent, request_id=None) -> None:
+    planned = agent.status().get('scheduled') or {}
+    if planned.get('request_id') is not None:
+        report_result(agent, planned['request_id'], 'cancelled', 'Planung aufgehoben')
+    agent.save(scheduled=None)
+    report_result(agent, request_id, 'ok', 'Planung aufgehoben' if planned else 'nichts geplant')
+
+
+# ----------------------------------------------------------------- talking to OK-Tools
+
+def read_env(path: Path) -> dict:
+    values = {}
+    try:
+        lines = path.read_text(encoding='utf-8').splitlines()
+    except OSError:
+        return values
+    for line in lines:
+        m = re.match(r'^\s*([A-Za-z_][A-Za-z0-9_]*)=(.*)$', line)
+        if m:
+            values[m.group(1)] = m.group(2).strip().strip('"').strip("'")
+    return values
+
+
+def host_header(env: dict) -> str:
+    """A name Django accepts (ALLOWED_HOSTS) for the direct call to web."""
+    for host in (env.get('ALLOWED_HOSTS') or '').replace(' ', ',').split(','):
+        host = host.strip()
+        if host and host != '*' and not host.startswith('.'):
+            return host
+    return 'localhost'
+
+
+def exchange(agent: Agent):
+    """Post status and queued results; returns the next request, or None.
+
+    Results stay queued until OK-Tools took them (web may be restarting)."""
+    env = read_env(agent.production / '.env')
+    token = os.environ.get('UPDATE_AGENT_TOKEN') or env.get('UPDATE_AGENT_TOKEN', '')
+    if not token:
+        return None
+    url = (os.environ.get('OKTOOLS_UPDATE_SYNC_URL') or env.get('UPDATE_AGENT_URL')
+           or 'http://127.0.0.1:8010/internal/update/host-sync/')
+    status = agent.status()
+    outbox = status.get('outbox', [])
+    body = {'status': {k: v for k, v in status.items() if k != 'outbox'},
+            'results': outbox}
+    req = urllib.request.Request(url, data=json.dumps(body).encode(), method='POST',
+                                 headers={'Content-Type': 'application/json',
+                                          'X-Internal-Token': token, 'Host': host_header(env)})
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            answer = json.load(resp)
+    except (urllib.error.URLError, OSError, ValueError):
+        if not status.get('offline'):
+            agent.save(offline=now())
+        return None
+    sent = {r.get('request_id') for r in outbox}
+    left = [r for r in agent.status().get('outbox', []) if r.get('request_id') not in sent]
+    agent.save(outbox=left, offline=None, reported_at=now())
+    request = answer.get('request') if isinstance(answer, dict) else None
+    return request if isinstance(request, dict) else None
+
+
+def handle(agent: Agent, request: dict) -> None:
+    """Carry out one request the operator made on the update page."""
+    rid, action, tag = request.get('id'), request.get('action'), request.get('tag') or ''
+    if action in ('apply', 'rollback'):
+        report_result(agent, rid, 'running', '')
+        exchange(agent)  # the page shows "running" before web restarts
+    if action == 'apply':
+        apply(agent, tag, request_id=rid)
+    elif action == 'rollback':
+        rollback(agent, tag, bool(request.get('restore_db')), request_id=rid)
+    elif action == 'schedule':
+        try:
+            schedule(agent, tag, request.get('run_at') or '', request_id=rid)
+        except ValueError:
+            report_result(agent, rid, 'refused', 'ungültige Zeit')
+    elif action == 'cancel':
+        cancel(agent, request_id=rid)
+    elif action == 'check':
+        check(agent)
+        newest = next((a for a in agent.status().get('available', []) if a.get('signed')), None)
+        report_result(agent, rid, 'ok', f'neu: {newest["version"]}' if newest else 'nichts Neues')
+    else:
+        report_result(agent, rid, 'refused', f'unbekannte Aktion {action}')
 
 
 def sync(agent: Agent) -> None:
-    """Every minute: start a scheduled installation that is due."""
+    """Every minute: report, carry out the operator's request, run what is due."""
+    request = exchange(agent)
+    if request:
+        handle(agent, request)
+        exchange(agent)
     planned = agent.status().get('scheduled')
-    if not planned:
-        return
-    if dt.datetime.fromisoformat(planned['at']) <= dt.datetime.now().astimezone():
-        spawn(agent, ['apply', planned['tag']])
-
-
-def spawn(agent: Agent, args: list) -> None:
-    """Run this agent detached from a temporary copy (survives web restarts and
-    the checkout of a new version)."""
-    tmp = Path(tempfile.mkdtemp(prefix='oktools-update-'))
-    copy = tmp / 'oktools-update.py'
-    shutil.copyfile(__file__, copy)
-    env = {**os.environ, 'OKTOOLS_UPDATE_HOME': str(agent.home), 'OKTOOLS_UPDATE_TMP': str(tmp)}
-    subprocess.Popen([sys.executable, str(copy), *args], env=env, start_new_session=True,
-                     stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if planned and dt.datetime.fromisoformat(planned['at']) <= dt.datetime.now().astimezone():
+        apply(agent, planned['tag'], request_id=planned.get('request_id'))
+        exchange(agent)
 
 
 # ----------------------------------------------------------------- setup
 
+SYSTEMD_DIR = Path('/etc/systemd/system')
+UNITS = {
+    'oktools-update-sync.service': """[Unit]
+Description=OK-Tools update agent: report to the admin, carry out its requests
+After=network-online.target docker.service
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User={user}
+Group={group}
+Environment=OKTOOLS_UPDATE_HOME={home}
+ExecStart={python} {target} sync
+# An installation runs inside this service and may take an hour (update.sh
+# waits for Celery); the timer starts the next run only after it ended.
+TimeoutStartSec=infinity
+""",
+    'oktools-update-sync.timer': """[Unit]
+Description=OK-Tools update agent every minute
+
+[Timer]
+OnBootSec=90s
+OnUnitInactiveSec=50s
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target
+""",
+    'oktools-update-check.service': """[Unit]
+Description=OK-Tools update agent: look for new signed releases
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User={user}
+Group={group}
+Environment=OKTOOLS_UPDATE_HOME={home}
+ExecStart={python} {target} check
+TimeoutStartSec=15min
+""",
+    'oktools-update-check.timer': """[Unit]
+Description=OK-Tools update agent: hourly look for new releases
+
+[Timer]
+OnCalendar=hourly
+RandomizedDelaySec=10min
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+""",
+}
+
+
 def install(project: Path, production: Path, channel: str) -> Path:
+    """Copy the agent next to the production files and set up its timer."""
     home = production / 'update'
     (home / 'bin').mkdir(parents=True, exist_ok=True)
     (home / 'logs').mkdir(exist_ok=True)
@@ -559,7 +724,6 @@ def install(project: Path, production: Path, channel: str) -> Path:
     data = json.loads(cfg.read_text(encoding='utf-8')) if cfg.is_file() else {}
     data.update(project_dir=str(project), production_dir=str(production),
                 channel=data.get('channel', channel))
-    cfg.write_text(json.dumps(data, indent=2), encoding='utf-8')
     target = home / 'bin' / 'oktools-update.py'
     shutil.copyfile(__file__, target)
     target.chmod(0o755)
@@ -567,14 +731,98 @@ def install(project: Path, production: Path, channel: str) -> Path:
     repo_signers = project / 'deployment' / 'release-keys' / 'allowed_signers'
     if repo_signers.is_file() and not (signers.is_file() and signers.read_text().strip()):
         shutil.copyfile(repo_signers, signers)  # first install: trust the checkout once
-    _install_cron(target)
+    _ensure_token(production / '.env')
+
+    user = _owner(production)
+    if _install_systemd_as_root(target, home, user):
+        _remove_cron()
+        data['timer'] = 'systemd'
+        print('Timer: systemd (oktools-update-sync.timer, oktools-update-check.timer)')
+    else:
+        _install_cron(target)
+        data['timer'] = 'cron'
+        print('Timer: crontab of this user (no root). For systemd timers run once:')
+        print(f'  sudo {sys.executable} {target} install-systemd --user {user}')
+    cfg.write_text(json.dumps(data, indent=2), encoding='utf-8')
+    Agent(home).save(timer=data['timer'], channel=data['channel'])
+    if os.geteuid() == 0:  # install.sh as root: the agent runs as the owner of the files
+        stat = production.stat()
+        for path in [home, *home.rglob('*')]:
+            os.chown(path, stat.st_uid, stat.st_gid)
     print(f'Update agent installed: {target} (channel {data["channel"]})')
     return home
 
 
+def _owner(path: Path) -> str:
+    import pwd
+    return pwd.getpwuid(path.stat().st_uid).pw_name
+
+
+def _ensure_token(env_file: Path) -> None:
+    if not env_file.is_file() or read_env(env_file).get('UPDATE_AGENT_TOKEN'):
+        return
+    import secrets
+    try:
+        with open(env_file, 'a', encoding='utf-8') as fh:  # appending keeps owner and mode
+            fh.write('\n# Update agent (deployment/update/oktools-update.py, System -> Update)\n'
+                     f'UPDATE_AGENT_TOKEN={secrets.token_hex(32)}\n')
+        print(f'UPDATE_AGENT_TOKEN added to {env_file} (web sees it after the next restart)')
+    except OSError as exc:
+        print(f'UPDATE_AGENT_TOKEN not written to {env_file}: {exc}')
+
+
+def _install_systemd_as_root(target: Path, home: Path, user: str) -> bool:
+    if not shutil.which('systemctl') or not SYSTEMD_DIR.is_dir():
+        return False
+    cmd = [sys.executable, str(target), 'install-systemd', '--user', user, '--home', str(home)]
+    if os.geteuid() == 0:
+        return install_systemd(user, home, target) == 0
+    if not shutil.which('sudo'):
+        return False
+    rc, out = run(['sudo', '-n', *cmd], timeout=120)
+    if rc != 0:
+        print(f'systemd timers not installed ({out.strip()[-160:] or "sudo needs a password"})')
+    return rc == 0
+
+
+def install_systemd(user: str, home: Path, target: Path) -> int:
+    """As root: write and start the timers; the services run as `user`."""
+    import grp
+    import pwd
+    if os.geteuid() != 0:
+        print('install-systemd needs root')
+        return 1
+    entry = pwd.getpwnam(user)
+    values = {'user': user, 'group': grp.getgrgid(entry.pw_gid).gr_name, 'home': home,
+              'python': shutil.which('python3') or sys.executable, 'target': target}
+    for name, text in UNITS.items():
+        (SYSTEMD_DIR / name).write_text(text.format(**values), encoding='utf-8')
+    run(['systemctl', 'daemon-reload'])
+    rc, out = run(['systemctl', 'enable', '--now', 'oktools-update-sync.timer',
+                   'oktools-update-check.timer'])
+    if rc != 0:
+        print(out)
+        return rc
+    _remove_cron(user)  # the fallback lines, if the agent ran from cron so far
+    print(f'systemd timers enabled, services run as {user}')
+    return 0
+
+
+def _remove_cron(user: str = None) -> None:
+    if not shutil.which('crontab'):
+        return
+    who = ['-u', user] if user and os.geteuid() == 0 else []
+    rc, current = run(['crontab', *who, '-l'])
+    if rc != 0 or CRON_MARK not in current:
+        return
+    lines = [l for l in current.splitlines() if CRON_MARK not in l]
+    subprocess.run(['crontab', *who, '-'], input='\n'.join(lines) + '\n' if lines else '',
+                   text=True)
+
+
 def _install_cron(target: Path) -> None:
     if not shutil.which('crontab'):
-        print('crontab not found: planned installations need `oktools-update.py sync` every minute')
+        print('crontab not found: run `oktools-update.py sync` every minute some other way')
         return
     rc, current = run(['crontab', '-l'])
     lines = [l for l in (current.splitlines() if rc == 0 else []) if CRON_MARK not in l]
@@ -585,6 +833,8 @@ def _install_cron(target: Path) -> None:
 
 
 def locate_home(args) -> Path:
+    if getattr(args, 'home', None):
+        return Path(args.home)
     if os.environ.get('OKTOOLS_UPDATE_HOME'):
         return Path(os.environ['OKTOOLS_UPDATE_HOME'])
     here = Path(__file__).resolve()
@@ -613,11 +863,17 @@ def main(argv=None) -> int:
     p.add_argument('--project-dir', type=Path, required=True)
     p.add_argument('--production-dir', type=Path, required=True)
     p.add_argument('--channel', default='stable', choices=sorted(CHANNEL_PATTERNS))
+    p = sub.add_parser('install-systemd', help='as root: timers that run the agent as USER')
+    p.add_argument('--user', required=True)
+    p.add_argument('--home', type=Path)
     args = parser.parse_args(argv)
 
     if args.command == 'install':
         install(args.project_dir.resolve(), args.production_dir.resolve(), args.channel)
         return 0
+    if args.command == 'install-systemd':
+        home = locate_home(args)
+        return install_systemd(args.user, home, home / 'bin' / 'oktools-update.py')
     agent = Agent(locate_home(args))
     if args.command == 'status':
         print(json.dumps({**agent.status(), 'running': agent.installed()}, indent=2, ensure_ascii=False))
@@ -634,7 +890,7 @@ def main(argv=None) -> int:
         elif args.command == 'sync':
             sync(agent)
         elif args.command == 'cancel':
-            agent.save(scheduled=None)
+            cancel(agent)
         elif args.command == 'schedule':
             schedule(agent, args.tag, args.when)
         elif args.command == 'apply':
@@ -643,9 +899,6 @@ def main(argv=None) -> int:
             return 0 if rollback(agent, args.tag, args.restore_db)['result'] == 'ok' else 1
     finally:
         lock.close()
-        tmp = os.environ.get('OKTOOLS_UPDATE_TMP')
-        if tmp and Path(tmp).is_dir() and Path(__file__).resolve().parent == Path(tmp).resolve():
-            shutil.rmtree(tmp, ignore_errors=True)
     return 0
 
 

@@ -1,0 +1,157 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% comment %}System -> Update. Components and colours from ok_tools/static/ok_tools/css/ok_theme.css (Unfold, light and dark).{% endcomment %}
+
+{% block content %}
+{% with s=state %}
+<div class="ok-page">
+
+  {% if not s.online %}
+  <div class="ok-alert ok-alert--danger" role="alert">
+    <svg class="ok-alert__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+    <div class="ok-alert__body">
+      <p class="ok-alert__title">{% if s.host.reported_at %}{% blocktranslate with t=s.host.reported_at|date:"d.m.Y H:i" %}No report from the server since {{ t }}{% endblocktranslate %}{% else %}{% translate "The update agent has never reported" %}{% endif %}</p>
+      <p>{% translate "Requests made here are carried out once the agent on the server runs again (deployment/update/oktools-update.py, installed by update.sh)." %}</p>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if s.open_request %}
+  <div class="ok-alert ok-alert--warning" role="status">
+    <svg class="ok-alert__icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+    <div class="ok-alert__body">
+      <p class="ok-alert__title">{{ s.open_request }} · {{ s.open_request.get_state_display }}</p>
+      {% if s.last_run.result == "running" %}
+        <p>{% blocktranslate with t=s.last_run.started_at_dt|date:"H:i" %}Started at {{ t }}. The web interface is restarted for about a minute; this page shows the result afterwards.{% endblocktranslate %}{% if s.last_run.message %} {{ s.last_run.message }}{% endif %}</p>
+      {% endif %}
+    </div>
+  </div>
+  {% endif %}
+
+  <section class="ok-card">
+    <h2 class="ok-card__title">{% translate "Installed" %}</h2>
+    <div class="ok-actions">
+      <strong>OK-Tools {{ s.installed.version|default:OK_VERSION }}</strong>
+      {% if s.installed.tag %}<span class="ok-muted">{{ s.installed.tag }}</span>{% endif %}
+      {% if s.installed.at_dt %}<span class="ok-muted">{% translate "since" %} {{ s.installed.at_dt|date:"d.m.Y H:i" }}</span>{% endif %}
+    </div>
+    {% if s.online %}
+    <p class="ok-actions">
+      <span class="ok-badge ok-badge--success">{% translate "Update agent is running" %}</span>
+      <span class="ok-muted">{% blocktranslate with t=s.host.reported_at|date:"d.m.Y H:i" %}last report {{ t }}{% endblocktranslate %}{% if s.checked_at %} · {% blocktranslate with t=s.checked_at|date:"d.m.Y H:i" %}looked for updates {{ t }}{% endblocktranslate %}{% endif %}</span>
+    </p>
+    {% endif %}
+  </section>
+
+  <section class="ok-card">
+    <h2 class="ok-card__title">{% translate "Available" %}</h2>
+    {% if s.newest %}
+      <p class="ok-card__help">OK-Tools {{ s.newest.version }} · {{ s.newest.tag }}</p>
+      {% for n in s.notes %}
+        <div class="ok-release">
+          <p class="ok-actions">
+            <strong>{{ n.version }}</strong>
+            <span class="ok-muted">{{ n.date }}</span>
+            {% if n.interruption %}<span class="ok-badge">{% translate "Interruption" %}: {{ n.interruption }}</span>{% endif %}
+            {% if n.database %}<span class="ok-badge{% if n.database == 'Migration' %} ok-badge--warning{% endif %}">{% translate "Database" %}: {{ n.database }}</span>{% endif %}
+          </p>
+          <div class="ok-notes">{{ n.html|safe }}</div>
+        </div>
+      {% endfor %}
+
+      {% if s.scheduled %}
+        <form method="post" class="ok-actions">{% csrf_token %}
+          <input type="hidden" name="action" value="{{ UpdateRequest.CANCEL }}">
+          <span class="ok-badge ok-badge--warning">{% blocktranslate with tag=s.scheduled.tag t=s.scheduled.at_dt|date:"d.m.Y H:i" %}{{ tag }} is planned for {{ t }}{% endblocktranslate %}</span>
+          <button type="submit" class="ok-btn ok-btn--secondary">{% translate "Cancel planned update" %}</button>
+        </form>
+      {% else %}
+        <div class="ok-actions">
+          <form method="post" class="ok-actions">{% csrf_token %}
+            <input type="hidden" name="action" value="{{ UpdateRequest.APPLY }}">
+            <input type="hidden" name="tag" value="{{ s.newest.tag }}">
+            <button type="submit" class="ok-btn">{% translate "Update now" %}</button>
+          </form>
+          <form method="post" class="ok-actions">{% csrf_token %}
+            <input type="hidden" name="action" value="{{ UpdateRequest.SCHEDULE }}">
+            <input type="hidden" name="tag" value="{{ s.newest.tag }}">
+            <div class="ok-field">
+              <div class="ok-field__inline">
+                <input type="date" name="date" value="{{ default_date }}" aria-label="{% translate 'Date' %}">
+                <input type="time" name="time" value="{{ default_time }}" aria-label="{% translate 'Time' %}">
+              </div>
+            </div>
+            <button type="submit" class="ok-btn ok-btn--secondary">{% translate "Plan update" %}</button>
+          </form>
+        </div>
+      {% endif %}
+      <p class="ok-muted">{% translate "Before the update the server saves the database and the running version. If the new version does not start properly, it goes back on its own." %}</p>
+    {% else %}
+      <p class="ok-muted">{% translate "No newer version is available." %}</p>
+    {% endif %}
+    {% for a in s.available %}{% if not a.signed %}
+      <p class="ok-text-danger">{% blocktranslate with tag=a.tag %}{{ tag }} is not signed with a release key and is not offered.{% endblocktranslate %}</p>
+    {% endif %}{% endfor %}
+    <form method="post" class="ok-actions">{% csrf_token %}
+      <input type="hidden" name="action" value="{{ UpdateRequest.CHECK }}">
+      <button type="submit" class="ok-btn ok-btn--secondary">{% translate "Look for updates now" %}</button>
+    </form>
+  </section>
+
+  {% if s.previous.tag %}
+  <section class="ok-card">
+    <h2 class="ok-card__title">{% translate "Go back" %}</h2>
+    <p class="ok-card__help">{% translate "Needed only when the newer version changed the database (Database: Migration). Everything entered since that update is lost then." %}</p>
+    <form method="post" class="ok-actions">{% csrf_token %}
+      <input type="hidden" name="action" value="{{ UpdateRequest.ROLLBACK }}">
+      <input type="hidden" name="tag" value="{{ s.previous.tag }}">
+      <button type="submit" class="ok-btn ok-btn--danger">{% blocktranslate with v=s.previous.version %}Back to {{ v }}{% endblocktranslate %}</button>
+      <label class="ok-actions__hint"><input type="checkbox" name="restore_db" value="1"> {% translate "also restore the database saved before the update" %}</label>
+    </form>
+  </section>
+  {% endif %}
+
+  {% if s.last_run.action %}
+  <section class="ok-card">
+    <h2 class="ok-card__title">{% translate "Last run" %}</h2>
+    <p class="ok-actions">
+      <strong>{{ s.last_run.action_label }} {{ s.last_run.tag }}</strong>
+      {% if s.last_run.result == "ok" %}<span class="ok-badge ok-badge--success">{% translate "Done" %}</span>
+      {% elif s.last_run.result == "running" %}<span class="ok-badge ok-badge--warning">{% translate "Running" %}</span>
+      {% elif s.last_run.result == "refused" %}<span class="ok-badge ok-badge--warning">{% translate "Not started" %}</span>
+      {% elif s.last_run.result == "rolled_back" %}<span class="ok-badge ok-badge--danger">{% translate "Failed, rolled back" %}</span>
+      {% else %}<span class="ok-badge ok-badge--danger">{% translate "Failed" %}</span>{% endif %}
+      <span class="ok-muted">{{ s.last_run.started_at_dt|date:"d.m.Y H:i" }}{% if s.last_run.finished_at_dt %} – {{ s.last_run.finished_at_dt|date:"H:i" }}{% endif %}</span>
+    </p>
+    {% if s.last_run.message %}<p>{{ s.last_run.message }}</p>{% endif %}
+    {% if s.last_run.log %}<p class="ok-muted">{% translate "Log on the server" %}: <code>{{ s.last_run.log }}</code></p>{% endif %}
+    {% if s.failed %}<p class="ok-muted">{% translate "Not offered again (failed before)" %}: {{ s.failed|join:", " }}</p>{% endif %}
+  </section>
+  {% endif %}
+
+  {% if s.recent %}
+  <section class="ok-card">
+    <h2 class="ok-card__title">{% translate "Requests" %}</h2>
+    <div class="ok-table-wrap">
+      <table class="ok-table">
+        <thead>
+          <tr><th>{% translate "Requested at" %}</th><th>{% translate "Action" %}</th><th>{% translate "By" %}</th><th>{% translate "State" %}</th><th>{% translate "Message" %}</th></tr>
+        </thead>
+        <tbody>
+          {% for r in s.recent %}
+            <tr>
+              <td>{{ r.created_at|date:"d.m.Y H:i" }}</td>
+              <td>{{ r.get_action_display }} {{ r.tag }}{% if r.run_at %} ({{ r.run_at|date:"d.m.Y H:i" }}){% endif %}</td>
+              <td>{{ r.requested_by|default:"-" }}</td>
+              <td>{{ r.get_state_display }}</td>
+              <td>{{ r.message|default:"" }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+</div>
+{% endwith %}
+{% endblock %}

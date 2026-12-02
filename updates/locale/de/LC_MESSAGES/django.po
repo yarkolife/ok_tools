@@ -1,0 +1,210 @@
+# German translation of the update page (System -> Update).
+msgid ""
+msgstr ""
+"Project-Id-Version: OK-Tools\n"
+"Language: de\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Update"
+msgstr "Update"
+
+msgid "Report"
+msgstr "Bericht"
+
+msgid "Reported at"
+msgstr "Gemeldet am"
+
+msgid "Update agent report"
+msgstr "Bericht des Update-Agenten"
+
+msgid "Update agent reports"
+msgstr "Berichte des Update-Agenten"
+
+msgid "Update now"
+msgstr "Jetzt aktualisieren"
+
+msgid "Plan update"
+msgstr "Update planen"
+
+msgid "Cancel planned update"
+msgstr "Geplantes Update aufheben"
+
+msgid "Go back"
+msgstr "Zurück"
+
+msgid "Look for updates"
+msgstr "Nach Updates suchen"
+
+msgid "Waiting for the server"
+msgstr "Wartet auf den Server"
+
+msgid "Taken by the server"
+msgstr "Vom Server übernommen"
+
+msgid "Planned"
+msgstr "Geplant"
+
+msgid "Running"
+msgstr "Läuft"
+
+msgid "Done"
+msgstr "Erledigt"
+
+msgid "Not started"
+msgstr "Nicht gestartet"
+
+msgid "Failed, rolled back"
+msgstr "Fehlgeschlagen, zurückgesetzt"
+
+msgid "Failed"
+msgstr "Fehlgeschlagen"
+
+msgid "Cancelled"
+msgstr "Aufgehoben"
+
+msgid "Action"
+msgstr "Aktion"
+
+msgid "Version"
+msgstr "Version"
+
+msgid "Planned for"
+msgstr "Geplant für"
+
+msgid "Restore the database"
+msgstr "Datenbank zurückspielen"
+
+msgid "State"
+msgstr "Stand"
+
+msgid "Message"
+msgstr "Meldung"
+
+msgid "Requested by"
+msgstr "Angefordert von"
+
+msgid "Requested at"
+msgstr "Angefordert am"
+
+msgid "Taken at"
+msgstr "Übernommen am"
+
+msgid "Finished at"
+msgstr "Fertig am"
+
+msgid "Update request"
+msgstr "Update-Auftrag"
+
+msgid "Update requests"
+msgstr "Update-Aufträge"
+
+msgid "Unknown action."
+msgstr "Unbekannte Aktion."
+
+msgid "The server has not finished \"%(req)s\" yet."
+msgstr "Der Server hat „%(req)s“ noch nicht abgeschlossen."
+
+msgid "%(tag)s is not an available signed version."
+msgstr "%(tag)s ist keine verfügbare signierte Version."
+
+msgid "Choose a time in the future."
+msgstr "Bitte einen Zeitpunkt in der Zukunft wählen."
+
+msgid "Only the version installed before can be restored."
+msgstr "Zurück geht nur auf die vorher installierte Version."
+
+msgid "Installed"
+msgstr "Installiert"
+
+msgid "since"
+msgstr "seit"
+
+msgid "Update agent is running"
+msgstr "Update-Agent läuft"
+
+msgid "last report %(t)s"
+msgstr "letzte Meldung %(t)s"
+
+msgid "looked for updates %(t)s"
+msgstr "nach Updates gesucht %(t)s"
+
+msgid "No report from the server since %(t)s"
+msgstr "Keine Meldung vom Server seit %(t)s"
+
+msgid "The update agent has never reported"
+msgstr "Der Update-Agent hat sich noch nie gemeldet"
+
+msgid "Requests made here are carried out once the agent on the server runs again (deployment/update/oktools-update.py, installed by update.sh)."
+msgstr "Aufträge von hier werden ausgeführt, sobald der Agent auf dem Server wieder läuft (deployment/update/oktools-update.py, eingerichtet von update.sh)."
+
+msgid "In progress"
+msgstr "In Arbeit"
+
+msgid "Started at %(t)s. The web interface is restarted for about a minute; this page shows the result afterwards."
+msgstr "Gestartet um %(t)s. Die Web-Oberfläche startet für etwa eine Minute neu; danach zeigt diese Seite das Ergebnis."
+
+msgid "Available"
+msgstr "Verfügbar"
+
+msgid "Interruption"
+msgstr "Unterbrechung"
+
+msgid "Database"
+msgstr "Datenbank"
+
+msgid "%(tag)s is planned for %(t)s"
+msgstr "%(tag)s ist geplant für %(t)s"
+
+msgid "Date"
+msgstr "Datum"
+
+msgid "Time"
+msgstr "Uhrzeit"
+
+msgid "Before the update the server saves the database and the running version. If the new version does not start properly, it goes back on its own."
+msgstr "Vor dem Update sichert der Server die Datenbank und die laufende Version. Startet die neue Version nicht richtig, geht er von selbst zurück."
+
+msgid "No newer version is available."
+msgstr "Es gibt keine neuere Version."
+
+msgid "%(tag)s is not signed with a release key and is not offered."
+msgstr "%(tag)s ist nicht mit einem Release-Schlüssel signiert und wird nicht angeboten."
+
+msgid "Look for updates now"
+msgstr "Jetzt nach Updates suchen"
+
+msgid "Back to %(v)s"
+msgstr "Zurück auf %(v)s"
+
+msgid "also restore the database saved before the update"
+msgstr "auch die vor dem Update gesicherte Datenbank zurückspielen"
+
+msgid "Needed only when the newer version changed the database (Database: Migration). Everything entered since that update is lost then."
+msgstr "Nur nötig, wenn die neuere Version die Datenbank geändert hat (Datenbank: Migration). Alles seit diesem Update Eingegebene geht dann verloren."
+
+msgid "Last run"
+msgstr "Letzter Lauf"
+
+msgid "Log on the server"
+msgstr "Protokoll auf dem Server"
+
+msgid "Not offered again (failed before)"
+msgstr "Nicht mehr angeboten (schon fehlgeschlagen)"
+
+msgid "Requests"
+msgstr "Aufträge"
+
+msgid "By"
+msgstr "Von"
+
+msgid "\"%(req)s\" was handed to the server; it takes it within a minute."
+msgstr "„%(req)s“ ist an den Server übergeben; er übernimmt ihn innerhalb einer Minute."
+
+msgid "Enter date and time of the update."
+msgstr "Bitte Datum und Uhrzeit des Updates angeben."
+
+msgid "%(tag)s failed before and was rolled back; it is not installed again."
+msgstr "%(tag)s ist schon einmal fehlgeschlagen und wurde zurückgesetzt; diese Version wird nicht noch einmal installiert."

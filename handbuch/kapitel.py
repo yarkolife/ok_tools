@@ -123,6 +123,8 @@ KAPITEL: Tuple[Kapitel, ...] = (
             'tools/admin.py',
             'notifications/admin.py',
             'notifications/templates/admin/notifications/settings.html',
+            'updates/views.py',
+            'updates/templates/updates/page.html',
         ),
     ),
 )

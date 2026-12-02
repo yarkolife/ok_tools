@@ -1859,3 +1859,30 @@ msgstr "Ein Speicher, der nicht mehr geantwortet hat, ist wieder erreichbar."
 #, python-brace-format
 msgid "{name}"
 msgstr "{name}"
+
+msgid "New OK-Tools version"
+msgstr "Neue OK-Tools-Version"
+
+msgid "A new signed version of OK-Tools can be installed (System -> Update)."
+msgstr "Eine neue signierte Version von OK-Tools kann installiert werden (System → Update)."
+
+msgid "OK-Tools {version} can be installed"
+msgstr "OK-Tools {version} kann installiert werden"
+
+msgid "Update finished"
+msgstr "Update abgeschlossen"
+
+msgid "An update or a rollback asked for on the update page finished."
+msgstr "Ein auf der Update-Seite angefordertes Update oder Zurücksetzen ist abgeschlossen."
+
+msgid "{action} {version}: {message}"
+msgstr "{action} {version}: {message}"
+
+msgid "Update failed"
+msgstr "Update fehlgeschlagen"
+
+msgid "An update did not start, failed or was rolled back; the page System -> Update shows why."
+msgstr "Ein Update ist nicht gestartet, fehlgeschlagen oder wurde zurückgesetzt; die Seite System → Update zeigt den Grund."
+
+msgid "{action} {version}: {state} - {message}"
+msgstr "{action} {version}: {state} – {message}"
