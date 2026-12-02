@@ -31,12 +31,15 @@ Available templates:
 
 ### Step 3: Add Logo and Favicon
 
-Place your organization's branding files in `deployment/img/`:
+Place your organization's branding files in the production directory, not in the git checkout (files changed in git stop `update.sh`):
 
 ```bash
-cp /path/to/your/logo.png deployment/img/logo.png
-cp /path/to/your/favicon.ico deployment/img/favicon.ico
+mkdir -p ../ok_tools_production/custom/img
+cp /path/to/your/logo.png ../ok_tools_production/custom/img/logo.png
+cp /path/to/your/favicon.ico ../ok_tools_production/custom/img/favicon.ico
 ```
+
+Without them the default files from the repository are used. To change them later, replace the files and run `update.sh`: the folder is mounted into `web` and `collectstatic` takes them before the default files.
 
 These files will be automatically copied to `ok_tools/static/img/` during installation.
 
@@ -128,7 +131,7 @@ The configuration system uses environment variables organized into logical group
 - `BRAND_COLOR` - Brand colour (hex, e.g. `#417690`) of the top bar, buttons and links in light and dark theme; empty: `#417690`, or the purple of `DASHBOARD_THEME=vibrant`
 - `ADMIN_UNFOLD_ENABLED` - `true` switches the Django admin to the new theme (grouped menu, start page with tasks and to-dos); remove the line and run `docker compose up -d` to go back, no data is changed
 - `ADMIN_ENVIRONMENT_LABEL` - Label in the admin header (e.g. `Test`); leave empty on production
-- Logo: "Large logo" of the organisation configuration, otherwise `custom/img/logo.png` in the production directory (copied by `update.sh`)
+- Logo: "Large logo" of the organisation configuration, otherwise `custom/img/logo.png` in the production directory (mounted into `web`, never copied into the git checkout)
 
 Recommended rollout for several installations: update all servers with the flag off, then switch `ADMIN_UNFOLD_ENABLED=true` on one server first.
 

@@ -558,42 +558,11 @@ if [ "$INSTALL_MODE" = "1" ]; then
             fi
         fi
         
-        # Copy logo and favicon to project static directory
-        # Priority: custom files in production > default files in deployment/img
-        echo ""
-        echo "Copying logo and favicon files..."
-        mkdir -p "$PROJECT_DIR/ok_tools/static/img"
-        mkdir -p "$PRODUCTION_DIR/custom/img"
+        # Server logo and favicon: kept in $PRODUCTION_DIR/custom/img/ (outside git),
+        # mounted into web by the compose override. Never copied into the checkout.
+        bash "$PROJECT_DIR/deployment/scripts/prepare-branding.sh" "$PROJECT_DIR" "$PRODUCTION_DIR" || true
         
-        # Check for custom logo in production directory first
-        if [ -f "$PRODUCTION_DIR/custom/img/logo.png" ]; then
-            cp "$PRODUCTION_DIR/custom/img/logo.png" "$PROJECT_DIR/ok_tools/static/img/logo.png"
-            echo "✓ Copied custom logo.png from production directory"
-        elif [ -f "$PRODUCTION_DIR/data/static/img/logo.png" ]; then
-            cp "$PRODUCTION_DIR/data/static/img/logo.png" "$PROJECT_DIR/ok_tools/static/img/logo.png"
-            echo "✓ Copied logo.png from data/static/img/"
-        elif [ -f "$PROJECT_DIR/deployment/img/logo.png" ]; then
-            cp "$PROJECT_DIR/deployment/img/logo.png" "$PROJECT_DIR/ok_tools/static/img/logo.png"
-            echo "✓ Copied default logo.png"
-        else
-            echo "⚠️  Warning: logo.png not found"
-        fi
-        
-        # Check for custom favicon in production directory first
-        if [ -f "$PRODUCTION_DIR/custom/img/favicon.ico" ]; then
-            cp "$PRODUCTION_DIR/custom/img/favicon.ico" "$PROJECT_DIR/ok_tools/static/img/favicon.ico"
-            echo "✓ Copied custom favicon.ico from production directory"
-        elif [ -f "$PRODUCTION_DIR/data/static/img/favicon.ico" ]; then
-            cp "$PRODUCTION_DIR/data/static/img/favicon.ico" "$PROJECT_DIR/ok_tools/static/img/favicon.ico"
-            echo "✓ Copied favicon.ico from data/static/img/"
-        elif [ -f "$PROJECT_DIR/deployment/img/favicon.ico" ]; then
-            cp "$PROJECT_DIR/deployment/img/favicon.ico" "$PROJECT_DIR/ok_tools/static/img/favicon.ico"
-            echo "✓ Copied default favicon.ico"
-        else
-            echo "⚠️  Warning: favicon.ico not found"
-        fi
-        
-        # Copy necessary files based on installation type
+# Copy necessary files based on installation type
         echo ""
         echo "Copying deployment files..."
         if [ "$INSTALL_TYPE" = "1" ]; then
@@ -969,42 +938,11 @@ elif [ "$INSTALL_MODE" = "2" ]; then
         fi
     fi
 
-    # Copy logo and favicon to project static directory
-    # Priority: custom files in production > default files in deployment/img
-    echo ""
-    echo "Copying logo and favicon files..."
-    mkdir -p "$PROJECT_DIR/ok_tools/static/img"
-    mkdir -p "$PRODUCTION_DIR/custom/img"
+    # Server logo and favicon: kept in $PRODUCTION_DIR/custom/img/ (outside git),
+    # mounted into web by the compose override. Never copied into the checkout.
+    bash "$PROJECT_DIR/deployment/scripts/prepare-branding.sh" "$PROJECT_DIR" "$PRODUCTION_DIR" || true
     
-    # Check for custom logo in production directory first
-    if [ -f "$PRODUCTION_DIR/custom/img/logo.png" ]; then
-        cp "$PRODUCTION_DIR/custom/img/logo.png" "$PROJECT_DIR/ok_tools/static/img/logo.png"
-        echo "✓ Copied custom logo.png from production directory"
-    elif [ -f "$PRODUCTION_DIR/data/static/img/logo.png" ]; then
-        cp "$PRODUCTION_DIR/data/static/img/logo.png" "$PROJECT_DIR/ok_tools/static/img/logo.png"
-        echo "✓ Copied logo.png from data/static/img/"
-    elif [ -f "$PROJECT_DIR/deployment/img/logo.png" ]; then
-        cp "$PROJECT_DIR/deployment/img/logo.png" "$PROJECT_DIR/ok_tools/static/img/logo.png"
-        echo "✓ Copied default logo.png"
-    else
-        echo "⚠️  Warning: logo.png not found"
-    fi
-    
-    # Check for custom favicon in production directory first
-    if [ -f "$PRODUCTION_DIR/custom/img/favicon.ico" ]; then
-        cp "$PRODUCTION_DIR/custom/img/favicon.ico" "$PROJECT_DIR/ok_tools/static/img/favicon.ico"
-        echo "✓ Copied custom favicon.ico from production directory"
-    elif [ -f "$PRODUCTION_DIR/data/static/img/favicon.ico" ]; then
-        cp "$PRODUCTION_DIR/data/static/img/favicon.ico" "$PROJECT_DIR/ok_tools/static/img/favicon.ico"
-        echo "✓ Copied favicon.ico from data/static/img/"
-    elif [ -f "$PROJECT_DIR/deployment/img/favicon.ico" ]; then
-        cp "$PROJECT_DIR/deployment/img/favicon.ico" "$PROJECT_DIR/ok_tools/static/img/favicon.ico"
-        echo "✓ Copied default favicon.ico"
-    else
-        echo "⚠️  Warning: favicon.ico not found"
-    fi
-    
-    # Copy necessary files based on installation type
+# Copy necessary files based on installation type
     echo ""
     echo "Copying deployment files..."
     if [ "$INSTALL_TYPE" = "1" ]; then

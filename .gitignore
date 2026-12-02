@@ -189,3 +189,5 @@ PROJECT_ROADMAP_RU.md
 
 # Commit of the deployed code, written by deployment/scripts/update.sh
 /BUILD_COMMIT
+# Server logo/favicon mounted by the compose override (outside git)
+/branding/

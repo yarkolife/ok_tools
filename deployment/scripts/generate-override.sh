@@ -204,6 +204,14 @@ if [ -n "${STORAGE_AGENT_TOKEN:-}" ]; then
     done
 fi
 
+# The server's own logo and favicon (prepare-branding.sh keeps them here, out
+# of git). web runs collectstatic, which takes them before the default files.
+BRANDING_DIR="$PRODUCTION_DIR/custom/img"
+if [ -f "$BRANDING_DIR/logo.png" ] || [ -f "$BRANDING_DIR/favicon.ico" ]; then
+    print_info "Adding server logo/favicon: $BRANDING_DIR -> /app/branding/img"
+    add_volume_to_service "web" "$BRANDING_DIR" "/app/branding/img" "ro"
+fi
+
 if [ $MOUNT_COUNT -eq 0 ] && [ -z "${NAS_MOUNT_PATH:-}" ]; then
     print_info "No custom mounts configured"
 fi

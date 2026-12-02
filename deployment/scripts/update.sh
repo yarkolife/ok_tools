@@ -47,6 +47,7 @@ Environment:
   OKTOOLS_UPDATE_FORCE=1        Same as --force.
   OKTOOLS_UPDATE_NO_CACHE=1     Same as --no-cache.
   OKTOOLS_UPDATE_NO_PAUSE=1     Same as --no-pause.
+  OKTOOLS_UPDATE_ALLOW_DIRTY=1  Update even when files from git were changed on the server.
   FORCE_OVERWRITE=1             Overwrite docker-compose.yml etc. with the repository version.
 
 Exit code: 0 when every container is running and healthy, non-zero otherwise.
@@ -872,6 +873,11 @@ fi
 # Change to project directory and pull latest code
 echo "Updating code from git repository..."
 cd "$PROJECT_DIR"
+# A server logo an older version copied into the checkout moves to
+# custom/img/ first, so the pull finds unchanged files.
+if [ -f "$PROJECT_DIR/deployment/scripts/prepare-branding.sh" ]; then
+    bash "$PROJECT_DIR/deployment/scripts/prepare-branding.sh" "$PROJECT_DIR" "$PRODUCTION_DIR" || true
+fi
 git pull
 
 # Call the main update script with flag indicating it was called from local script
@@ -932,6 +938,29 @@ if [ -z "${LOCAL_UPDATE_CALLED:-}" ]; then
     print_info "Pulling latest code from repository..."
     cd "$PROJECT_DIR"
     
+    # Server settings live outside git (.env, override, nginx config, logo in
+    # ok_tools_production/custom/img/). A logo copied into the checkout by an
+    # older version is moved there first; anything else changed in tracked
+    # files stops the update, so a pull never mixes local edits into a release.
+    if [ -d ".git" ] && [ -f "$PROJECT_DIR/deployment/scripts/prepare-branding.sh" ]; then
+        bash "$PROJECT_DIR/deployment/scripts/prepare-branding.sh" "$PROJECT_DIR" "$PRODUCTION_DIR" || true
+    fi
+    if [ -d ".git" ]; then
+        DIRTY_FILES="$(git status --porcelain --untracked-files=no 2>/dev/null || true)"
+        if [ -n "$DIRTY_FILES" ]; then
+            print_error "Files from git were changed on this server:"
+            echo "$DIRTY_FILES"
+            print_info "Server settings belong in $PRODUCTION_DIR (.env, docker-compose.override.yml,"
+            print_info "custom/img/). Undo the changes (git -C $PROJECT_DIR checkout -- <file>) or move them there."
+            if [ "${OKTOOLS_UPDATE_ALLOW_DIRTY:-0}" = "1" ]; then
+                print_warning "OKTOOLS_UPDATE_ALLOW_DIRTY=1 - continuing anyway"
+            else
+                print_info "To update anyway: OKTOOLS_UPDATE_ALLOW_DIRTY=1"
+                exit 1
+            fi
+        fi
+    fi
+
     # Check if this is a git repository
     if [ ! -d ".git" ]; then
         print_warning "Not a git repository - skipping git pull"
@@ -1095,6 +1124,11 @@ run_storage_agent_install
 
 # Generate docker-compose.override.yml from .env variables
 print_info "Generating docker-compose.override.yml from .env..."
+# Server logo and favicon: kept in $PRODUCTION_DIR/custom/img/ (outside git),
+# mounted into web by the override generated below. Never copied into the
+# checkout. Runs again here for updates whose pull a wrapper did.
+bash "$PROJECT_DIR/deployment/scripts/prepare-branding.sh" "$PROJECT_DIR" "$PRODUCTION_DIR" || true
+
 if [ -f "$PROJECT_DIR/deployment/scripts/generate-override.sh" ]; then
     cd "$PRODUCTION_DIR"
     if bash "$PROJECT_DIR/deployment/scripts/generate-override.sh"; then
@@ -1116,40 +1150,6 @@ if [ "$(id -u)" -ne 0 ] && [ -n "${CURRENT_UID:-}" ]; then
         chown "$CURRENT_UID:$CURRENT_GID" "$PRODUCTION_DIR/nginx.conf.template" \
               "$PRODUCTION_DIR/deployment/99-custom-nginx-config.sh" 2>/dev/null || true
     fi
-fi
-
-# Copy logo and favicon to project static directory
-# Priority: custom files in production > default files in deployment/img
-print_info "Copying logo and favicon files..."
-mkdir -p "$PROJECT_DIR/ok_tools/static/img"
-mkdir -p "$PRODUCTION_DIR/custom/img"
-
-# Check for custom logo in production directory first
-if [ -f "$PRODUCTION_DIR/custom/img/logo.png" ]; then
-    cp -f "$PRODUCTION_DIR/custom/img/logo.png" "$PROJECT_DIR/ok_tools/static/img/logo.png"
-    print_success "Copied custom logo.png from production directory"
-elif [ -f "$PRODUCTION_DIR/data/static/img/logo.png" ]; then
-    cp -f "$PRODUCTION_DIR/data/static/img/logo.png" "$PROJECT_DIR/ok_tools/static/img/logo.png"
-    print_success "Copied logo.png from data/static/img/"
-elif [ -f "$PROJECT_DIR/deployment/img/logo.png" ]; then
-    cp -f "$PROJECT_DIR/deployment/img/logo.png" "$PROJECT_DIR/ok_tools/static/img/logo.png"
-    print_success "Copied default logo.png"
-else
-    print_warning "logo.png not found - keeping existing file if present"
-fi
-
-# Check for custom favicon in production directory first
-if [ -f "$PRODUCTION_DIR/custom/img/favicon.ico" ]; then
-    cp -f "$PRODUCTION_DIR/custom/img/favicon.ico" "$PROJECT_DIR/ok_tools/static/img/favicon.ico"
-    print_success "Copied custom favicon.ico from production directory"
-elif [ -f "$PRODUCTION_DIR/data/static/img/favicon.ico" ]; then
-    cp -f "$PRODUCTION_DIR/data/static/img/favicon.ico" "$PROJECT_DIR/ok_tools/static/img/favicon.ico"
-    print_success "Copied favicon.ico from data/static/img/"
-elif [ -f "$PROJECT_DIR/deployment/img/favicon.ico" ]; then
-    cp -f "$PROJECT_DIR/deployment/img/favicon.ico" "$PROJECT_DIR/ok_tools/static/img/favicon.ico"
-    print_success "Copied default favicon.ico"
-else
-    print_warning "favicon.ico not found - keeping existing file if present"
 fi
 
 # Create configs directory if it doesn't exist and copy config files

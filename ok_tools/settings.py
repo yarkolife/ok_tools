@@ -540,6 +540,13 @@ STATICFILES_FINDERS = [
 STATIC_ROOT = get_env('STATIC_ROOT', default='staticfiles/')
 STATIC_URL = "/static/"
 
+# The server's own logo and favicon (img/logo.png, img/favicon.ico) live
+# outside git in ok_tools_production/custom/img/, mounted here by the
+# generated compose override. FileSystemFinder comes first, so collectstatic
+# takes them instead of the default files in ok_tools/static/img/.
+BRANDING_STATIC_DIR = get_env('BRANDING_STATIC_DIR', default=str(BASE_DIR / 'branding'))
+STATICFILES_DIRS = [BRANDING_STATIC_DIR] if os.path.isdir(BRANDING_STATIC_DIR) else []
+
 MEDIA_ROOT = get_env('MEDIA_ROOT', default='media/')
 MEDIA_URL = "/media/"
 

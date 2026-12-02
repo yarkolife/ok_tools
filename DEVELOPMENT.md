@@ -50,6 +50,13 @@ disagree, fix both.
   `StorageLocation.path` and does not care how it was mounted. A new service
   that reads media needs that volume too (`MEDIA_SERVICES` in
   `generate-override.sh`).
+- Nothing on a server is written into the git checkout: `.env`, the
+  generated override, nginx config and the server's logo/favicon
+  (`ok_tools_production/custom/img/`, mounted into web as
+  `/app/branding/img`, found before the app's static files) all live in the
+  production directory. `update.sh` stops when tracked files were changed
+  (`OKTOOLS_UPDATE_ALLOW_DIRTY=1` overrides); `git status` on a server is
+  always clean, so a release can be checked out by tag.
 
 ## Commits
 

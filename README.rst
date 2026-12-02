@@ -405,11 +405,14 @@ Available templates:
 
 **Step 3: Add Logo and Favicon**
 
-Place your organization's branding files in ``deployment/img/``:
+Place your organization's branding files in the production directory, not in the git checkout (files changed in git stop ``update.sh``):
 ::
 
-    cp /path/to/your/logo.png deployment/img/logo.png
-    cp /path/to/your/favicon.ico deployment/img/favicon.ico
+    mkdir -p ../ok_tools_production/custom/img
+    cp /path/to/your/logo.png ../ok_tools_production/custom/img/logo.png
+    cp /path/to/your/favicon.ico ../ok_tools_production/custom/img/favicon.ico
+
+Without them the default files from the repository are used.
 
 **Step 4: Run Installation Script**
 ::
@@ -538,7 +541,7 @@ Configuration is done via environment variables in `.env` file located in the pr
 - `ADMIN_UNFOLD_ENABLED` - ``true`` switches the admin to the new theme (Unfold); remove the line and restart to go back
 - `ADMIN_ENVIRONMENT_LABEL` - Label in the admin header, e.g. ``Test`` on a test server
 
-**Logo:** the top bar shows the "Large logo" of the organisation configuration if one is uploaded, otherwise ``custom/img/logo.png`` from the production directory (copied to ``static/img/logo.png`` by ``update.sh``). The bar uses the brand colour as background, so a logo with its own background or light lettering works best.
+**Logo:** the top bar shows the "Large logo" of the organisation configuration if one is uploaded, otherwise ``custom/img/logo.png`` from the production directory (mounted into ``web``; never copied into the git checkout). The bar uses the brand colour as background, so a logo with its own background or light lettering works best.
 
 See ``deployment/docs/ENV_VARIABLES.md`` for complete reference.
 
@@ -667,7 +670,7 @@ Quick start::
     cd ok-tools
     # Copy and customize config template
     cp deployment/configs/okmq.env.template deployment/configs/my-org.env.template
-    # Add logo and favicon to deployment/img/
+    # Logo and favicon: ../ok_tools_production/custom/img/ (see Step 3)
     # Run installation
     chmod +x deployment/scripts/install.sh
     ./deployment/scripts/install.sh
