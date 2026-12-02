@@ -48,6 +48,8 @@ Environment:
   OKTOOLS_UPDATE_NO_CACHE=1     Same as --no-cache.
   OKTOOLS_UPDATE_NO_PAUSE=1     Same as --no-pause.
   OKTOOLS_UPDATE_ALLOW_DIRTY=1  Update even when files from git were changed on the server.
+  OKTOOLS_UPDATE_NO_GIT=1       Install the checked-out code as it is (no git pull); used by
+                                deployment/update/oktools-update.py for release tags.
   FORCE_OVERWRITE=1             Overwrite docker-compose.yml etc. with the repository version.
 
 Exit code: 0 when every container is running and healthy, non-zero otherwise.
@@ -965,6 +967,10 @@ if [ -z "${LOCAL_UPDATE_CALLED:-}" ]; then
     if [ ! -d ".git" ]; then
         print_warning "Not a git repository - skipping git pull"
         print_info "To enable updates from git, initialize repository: git init && git remote add origin <url>"
+    elif [ "${OKTOOLS_UPDATE_NO_GIT:-0}" = "1" ]; then
+        # The update agent (deployment/update/oktools-update.py) checked out
+        # a verified release tag; a pull would move away from it.
+        print_info "Release checked out by the update agent: $(git describe --tags --always 2>/dev/null)"
     elif ! git pull 2>&1; then
         GIT_PULL_EXIT=$?
         print_warning "git pull failed (exit code: $GIT_PULL_EXIT)"
