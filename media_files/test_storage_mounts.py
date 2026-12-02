@@ -355,6 +355,7 @@ def test__storage_agent_script__reconcile_loop(tmp_path, monkeypatch):
     agent.reconcile([], state, {})
     assert not unit.exists() and not cred.exists()
     assert 'nas' not in state['storages']
+    assert ['systemctl', 'reset-failed', unit.name] in calls
 
 
 def test__storage_agent_script__share_that_stopped_answering(tmp_path, monkeypatch):

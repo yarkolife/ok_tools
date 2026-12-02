@@ -405,6 +405,9 @@ def reconcile(storages: list[dict], state: dict, c: dict[str, str]) -> None:
             (CRED_DIR / f"{slug}.cred").unlink(missing_ok=True)
             with suppress(OSError):
                 (VOLUMES / slug).rmdir()
+        # A stop refused while the share was busy left the unit "failed";
+        # without this it stays listed as "not-found failed" after removal.
+        run(["systemctl", "reset-failed", unit.name])
         mem_all.pop(slug, None)
         reload = True
         log(f"{slug}: unmounted and removed (deleted or switched off in the admin)")
