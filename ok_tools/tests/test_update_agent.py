@@ -297,6 +297,7 @@ def test__update_agent__sync_carries_out_the_admins_requests(setup, monkeypatch)
         assert fake.received[0]['token'] == 'secret-token'
         assert fake.received[0]['host'] == 'tools.example.com'
         assert {'request_id': 11, 'result': 'ok', 'message': 'neu: 1.1.0'} in fake.results()
+        assert fake.received[0]['status']['installed']['version'] == '1.0.0'  # from the start
         status = fake.received[-1]['status']
         assert status['available'][0]['tag'] == 'stable-v1.1.0'
 

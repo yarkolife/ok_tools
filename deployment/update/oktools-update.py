@@ -602,7 +602,11 @@ def exchange(agent: Agent):
            or 'http://127.0.0.1:8010/internal/update/host-sync/')
     status = agent.status()
     outbox = status.get('outbox', [])
-    body = {'status': {k: v for k, v in status.items() if k != 'outbox'},
+    # What runs right now, with the time of the last installation if known.
+    installed = {**agent.installed(),
+                 **{k: v for k, v in (status.get('installed') or {}).items() if k == 'at'}}
+    body = {'status': {**{k: v for k, v in status.items() if k != 'outbox'},
+                       'installed': installed},
             'results': outbox}
     req = urllib.request.Request(url, data=json.dumps(body).encode(), method='POST',
                                  headers={'Content-Type': 'application/json',
