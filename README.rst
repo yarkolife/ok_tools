@@ -432,6 +432,8 @@ After installation, updates are performed from the production directory:
 
 The update script backs up ``.env`` and the database, pulls the latest code, builds the new images while the running containers keep serving, waits until no Celery task is running, and then restarts the containers; the web container runs the migrations on start. Downtime is the restart only (about 1–2 minutes). Options: ``--force`` (do not wait for Celery), ``--no-cache`` (clean build), ``--no-pause`` (do not pause the copy/download/render queues while waiting); ``OKTOOLS_UPDATE_WAIT_IDLE`` (default 3600 s) limits the wait, after which the update aborts with the old containers still running. It works without a terminal and exits non-zero when a container is not healthy.
 
+Released versions are signed tags (``deployment/scripts/release.py``). The update agent ``deployment/update/oktools-update.py`` (installed with ``oktools-update.py install --project-dir ... --production-dir ...``, runs as the deploy user) installs such a tag with ``apply stable-vX.Y.Z``: signature and pre-checks, database and image backup, ``update.sh``, checks after the restart, and an automatic rollback (database included when the release added migrations) when a check fails.
+
 See ``deployment/README.md`` for detailed installation instructions.
 
 **Organization Configuration:**
