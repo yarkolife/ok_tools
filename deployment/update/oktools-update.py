@@ -427,9 +427,7 @@ def apply(agent: Agent, tag: str, force=False) -> dict:
                 problems.append('update.sh meldet einen Fehler (siehe Protokoll)')
             problems += post_checks(agent, log)
         if not problems:
-            if (agent.project / 'deployment' / 'release-keys' / 'allowed_signers').is_file():
-                shutil.copyfile(agent.project / 'deployment' / 'release-keys' / 'allowed_signers',
-                                agent.signers)
+            refresh_signers(agent, log)
             agent.save(installed={**agent.installed(), 'at': now()}, previous=current)
             return _finish(agent, run_info, 'ok', f'Version {version} installiert')
 
@@ -475,6 +473,22 @@ def rollback(agent: Agent, tag: str, restore_db=False) -> dict:
             return _finish(agent, run_info, 'failed', '; '.join(problems))
         agent.save(installed={**agent.installed(), 'at': now()}, previous=current)
         return _finish(agent, run_info, 'ok', f'Zurück auf {tag}')
+
+
+def refresh_signers(agent: Agent, log) -> None:
+    """Take the release keys of the verified release just installed (a new or
+    revoked key arrives this way). Never an empty file: that would lock the
+    server out of every later release."""
+    new = agent.project / 'deployment' / 'release-keys' / 'allowed_signers'
+    try:
+        keys = [l for l in new.read_text(encoding='utf-8').splitlines()
+                if l.strip() and not l.lstrip().startswith('#')]
+    except OSError:
+        keys = []
+    if keys:
+        shutil.copyfile(new, agent.signers)
+    else:
+        log.write('release has no release keys: keeping the trusted ones\n')
 
 
 def _finish(agent: Agent, run_info: dict, result: str, message: str) -> dict:

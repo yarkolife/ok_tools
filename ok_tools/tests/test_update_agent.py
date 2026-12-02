@@ -158,6 +158,17 @@ def test__update_agent__apply_installs_a_signed_release(setup):
     assert status['previous']['version'] == '1.0.0'
 
 
+def test__update_agent__empty_key_file_in_release_keeps_trusted_keys(setup):
+    _git(setup.project, 'checkout', '-q', 'version_4')
+    (setup.project / 'deployment' / 'release-keys' / 'allowed_signers').write_text('')
+    setup.commit_version('1.1.0', 'keine Änderung')
+    setup.sign('stable-v1.1.0')
+    _git(setup.project, 'checkout', '-q', '--detach', 'stable-v1.0.0')
+    trusted = (setup.agent.signers).read_text()
+    assert setup.module.apply(setup.agent, 'stable-v1.1.0')['result'] == 'ok'
+    assert setup.agent.signers.read_text() == trusted
+
+
 @pytest.mark.parametrize('case', ['stranger', 'unsigned', 'older', 'dirty'])
 def test__update_agent__refuses_without_touching_anything(setup, case):
     if case == 'stranger':
