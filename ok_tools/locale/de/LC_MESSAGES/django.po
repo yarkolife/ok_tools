@@ -2254,8 +2254,8 @@ msgstr "%(current)s von %(total)s"
 
 #: ok_tools/admin_celery.py:855 ok_tools/admin_celery.py:949
 #, python-format
-msgid "%(speed)s Mbit/s"
-msgstr "%(speed)s Mbit/s"
+msgid "%(speed)s MB/s"
+msgstr "%(speed)s MB/s"
 
 #: ok_tools/admin_celery.py:866
 msgid "Export type"

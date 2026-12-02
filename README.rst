@@ -5,7 +5,7 @@ ok_tools
 A universal set of tools to support administrative tasks for community media organizations. Originally developed for the Offener Kanal system of Medienanstalt Sachsen-Anhalt, now configurable for any organization.
 
 **Current Version**: 4.88.0
-**Last Updated**: 28 November 2026
+**Last Updated**: 2 December 2026
 
 Features
 ========

@@ -107,7 +107,7 @@ KAPITEL: Tuple[Kapitel, ...] = (
             'und was nur in der .env eingestellt wird.'
         ),
         version='4.88.0',
-        stand=date(2026, 11, 28),
+        stand=date(2026, 12, 2),
         icon='settings',
         pfade=(
             'ok_tools/admin.py',

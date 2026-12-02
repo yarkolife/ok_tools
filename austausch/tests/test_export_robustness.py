@@ -86,6 +86,40 @@ class TestChunkedCopy:
         finally:
             os.close(writer)
 
+    @pytest.mark.skipif(not hasattr(os, 'mkfifo'), reason='needs FIFOs')
+    def test_stalled_copy_is_aborted_in_a_celery_pool_process(self, tmp_path):
+        """Celery's prefork pool is daemonic; the watchdog must still run there.
+
+        A daemonic process may not start children, so the copy used to fall
+        back to copying in-process, without a watchdog, and an export hung for
+        hours on a share that stopped answering.
+        """
+        import multiprocessing
+
+        fifo = tmp_path / 'stalled.fifo'
+        os.mkfifo(fifo)
+        writer = os.open(str(fifo), os.O_RDWR | os.O_NONBLOCK)
+        config = multiprocessing.current_process()._config
+        was_daemon = config.get('daemon')
+        config['daemon'] = True
+        try:
+            os.write(writer, b'y' * 1024)
+            with patch('austausch.services.file_copy._copy_inline',
+                       side_effect=AssertionError('copied without a watchdog')):
+                with pytest.raises(CopyStalledError):
+                    copy_with_progress(
+                        str(fifo), str(tmp_path / 'out.bin'),
+                        chunk_size=512, stall_timeout=2.0, poll_interval=0.1,
+                    )
+            # The pool process stays daemonic afterwards.
+            assert config.get('daemon') is True
+        finally:
+            if was_daemon is None:
+                config.pop('daemon', None)
+            else:
+                config['daemon'] = was_daemon
+            os.close(writer)
+
     def test_short_copy_is_reported(self, tmp_path):
         src = tmp_path / 'source.bin'
         src.write_bytes(b'z' * 2048)

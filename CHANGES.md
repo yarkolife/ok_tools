@@ -1,12 +1,19 @@
-2026-11-28 (Version 4.88.0)
+2026-12-02 (Version 4.88.0)
 ==========================
+
 
 * **media_files: network shares set up in the admin, mounted by the server**
   * *Speicherorte* has a new section *Verbindung* (superusers only): kind (SMB/Windows, NFS, other disk on the server), address as people know it (`\\nas\share\folder`, `smb://nas/share`, `nas:/export`, `/mnt/disk`), user, domain, password, SMB version (automatic: falls back to 2.0 for old NAS boxes) and "read only". OK-Tools sets the path itself (`/srv/oktools/volumes/<name>`); the password is stored encrypted (Fernet, `STORAGE_SECRET_KEY` or derived from `DJANGO_SECRET_KEY` - after changing that key the share passwords have to be entered again) and never shown again.
   * The storage agent (`deployment/storage/oktools-storage.py`, root, systemd timer `oktools-storage-sync.timer` every minute) fetches the shares from `/internal/storage/host-sync/`, writes a systemd mount unit per share and a root-only credentials file (`/etc/oktools-storage/`, no `fstab`), mounts `soft` with `nofail`, retries every two minutes, unmounts deleted or switched-off shares (not while a copy uses them), checks that every share answers and reports back. The endpoint needs `STORAGE_AGENT_TOKEN`, refuses requests through nginx or from other machines, and nginx answers 404 for `/internal/`.
-  * The list and the page show the state: green "Verbunden" with free space, yellow "Wartet auf den Server", red "Fehler" with the reason in words ("Zugriff verweigert: Benutzername oder Passwort falsch", "NAS antwortet nicht ..."), and whether the agent runs. "Jetzt prüfen" reads the share from the web container at once. New notifications "Netzwerkfreigabe verloren" / "Netzwerkfreigabe wieder da" in the admin (no e-mail).
+  * The list and the page show the state: green "Verbunden" with free space, yellow "Wartet auf den Server", red "Fehler" with the reason in words ("Zugriff verweigert: Benutzername oder Passwort falsch", "NAS antwortet nicht ..."), and whether the agent runs. "Jetzt prüfen" reads the share from the web container at once. A lost share is an action item "Netzwerkfreigabe verloren" for the subscribers of the media files notifications, shown at once in the admin (no e-mail); it closes itself when the share is back ("Netzwerkfreigabe wieder da").
   * Setup: `sudo deployment/scripts/install-storage-agent.sh` installs `cifs-utils`/`nfs-common`, adds `STORAGE_AGENT_TOKEN` to `.env`, the agent (root-owned copy in `/usr/local/lib/oktools/`) and the timer; it stops when the mount propagation of the server would not let the shares reach the containers. `install.sh` and `update.sh` run it when they have root or passwordless sudo, otherwise they print the command. With the token set, `generate-override.sh` adds `/srv/oktools/volumes:/srv/oktools/volumes:rslave` to web and the Celery workers, so shares mounted later appear without restarting anything. New dependency `cryptography`; migration `media_files.0032`.
   * Shares mounted by hand (`fstab`, `NAS_MOUNT_PATH`, `CUSTOM_MOUNT_*`) are not touched and keep working; `deployment/docs/VOLUME_MOUNTS.md` now shows them with a root-only credentials file, `soft` and `nofail`.
+=======
+2026-12-02 (Version 4.87.2)
+==========================
+
+* Fixed: an export to the network share could hang for hours when the source NAS stopped answering in the middle of a file: the task stayed "In progress" at the same percentage, could not be cancelled, and kept its licenses locked. The copy watchdog never ran, because Celery's worker processes may not start child processes and every copy fell back to copying without it. The copy now runs under the watchdog in the workers too; a file that does not move for 5 minutes (`copy_stall_timeout_seconds`) is given up with an error and the export goes on with the next license.
+* Fixed: the upload speed of an export was shown as "Mbit/s" in the task list, but the value is in megabytes per second. It is labelled "MB/s" now.
 
 2026-11-27 (Version 4.87.1)
 ==========================
