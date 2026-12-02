@@ -1,3 +1,8 @@
+2026-12-02 (Version 4.87.2)
+==========================
+
+* Fixed: the log of sent programme mails (*Gesendete Programm-Mails*) showed the mail text as one unformatted block. The entry now shows the text as the recipients got it, with its line breaks and the day headings in bold, and the recipients one per line.
+
 2026-11-27 (Version 4.87.1)
 ==========================
 

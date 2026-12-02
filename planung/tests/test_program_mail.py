@@ -224,6 +224,23 @@ def test_send_uses_the_edited_text_and_logs_it(client, staff_user, plan_week, se
 
 
 @pytest.mark.django_db
+def test_log_shows_mail_as_sent(admin_client):
+    log = ProgramMailLog.objects.create(
+        period_start=START, period_end=END, source="plan",
+        recipients="a@example.org\nb@example.org", subject="TV Programm",
+        body="Hallo,\n\nProgramm für Freitag, 13. November 2026\n18:00 Uhr <Test>",
+    )
+    response = admin_client.get(
+        reverse("admin:planung_programmaillog_change", args=[log.pk]), secure=True)
+    content = response.content.decode()
+    assert response.status_code == 200
+    assert pm.text_to_html(log.body) in content
+    assert "<strong>Programm für Freitag, 13. November 2026</strong>" in content
+    assert "&lt;Test&gt;" in content
+    assert "a@example.org\nb@example.org</pre>" in content
+
+
+@pytest.mark.django_db
 def test_send_without_recipients_sends_nothing(client, staff_user, plan_week, settings):
     settings.EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
     client.force_login(staff_user)
