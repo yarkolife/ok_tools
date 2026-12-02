@@ -55,6 +55,13 @@ python manage.py compilemessages || echo "Warning: Failed to compile translation
 
 # Collect static files
 echo "Collecting static files..."
+# The server's logo/favicon (/app/branding/img) may have been replaced by an
+# older file or removed again; collectstatic only copies a source newer than
+# the collected file, so drop the collected copies and let it take them anew.
+STATIC_DIR="$(python -c 'import os; os.environ.setdefault("DJANGO_SETTINGS_MODULE", "ok_tools.settings"); from django.conf import settings; print(settings.STATIC_ROOT)' 2>/dev/null || true)"
+if [ -n "$STATIC_DIR" ]; then
+    rm -f "$STATIC_DIR/img/logo.png" "$STATIC_DIR/img/favicon.ico"
+fi
 python manage.py collectstatic --noinput
 
 # Download RNN models for audio denoising (if script exists)
