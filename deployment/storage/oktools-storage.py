@@ -434,8 +434,15 @@ def reconcile(storages: list[dict], state: dict, c: dict[str, str]) -> None:
             if not DRY:
                 cred_path.unlink()
             dirty = True
-        if not DRY and not os.path.ismount(VOLUMES / slug):
-            (VOLUMES / slug).mkdir(parents=True, exist_ok=True)
+        # /proc/self/mounts, not os.path.ismount or Path.mkdir: both stat the
+        # mount point, and on a share that stopped answering that fails with
+        # "Host is down" - the agent then crashed every minute and never
+        # reported the storage as down.
+        if not DRY and mount_entry(VOLUMES / slug) is None:
+            try:
+                (VOLUMES / slug).mkdir(parents=True, exist_ok=True)
+            except OSError as exc:
+                log(f"{slug}: cannot create {VOLUMES / slug}: {exc}")
         if dirty:
             changed.add(slug)
             mem["restart"] = True

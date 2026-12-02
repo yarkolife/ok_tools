@@ -355,3 +355,44 @@ def test__storage_agent_script__reconcile_loop(tmp_path, monkeypatch):
     agent.reconcile([], state, {})
     assert not unit.exists() and not cred.exists()
     assert 'nas' not in state['storages']
+
+
+def test__storage_agent_script__share_that_stopped_answering(tmp_path, monkeypatch):
+    """A mounted share whose NAS is gone: stat on the mount point fails with
+    "Host is down". The agent must carry on (and report), not crash."""
+    import errno
+
+    agent = _agent()
+    monkeypatch.setattr(agent, 'UNIT_DIR', tmp_path / 'units')
+    monkeypatch.setattr(agent, 'VOLUMES', tmp_path / 'volumes')
+    monkeypatch.setattr(agent, 'CRED_DIR', tmp_path / 'cred')
+    monkeypatch.setattr(agent, 'LOG', tmp_path / 'agent.log')
+    (tmp_path / 'units').mkdir()
+    dead = tmp_path / 'volumes' / 'nas'
+    dead.mkdir(parents=True)  # the mount point exists, the share behind it is gone
+
+    def fake_run(cmd, timeout=60):
+        if cmd[0] == 'systemd-escape':
+            return 0, 'srv-oktools-volumes-' + Path(cmd[-1]).name + '.mount'
+        if cmd[:2] == ['systemctl', 'is-active']:
+            return 0, 'active'
+        return 0, ''
+
+    real_stat = Path.stat
+
+    def stat(self, *args, **kwargs):
+        if self == dead:
+            raise OSError(errno.EHOSTDOWN, 'Host is down', str(self))
+        return real_stat(self, *args, **kwargs)
+
+    monkeypatch.setattr(agent, 'run', fake_run)
+    monkeypatch.setattr(agent, 'mount_entry',
+                        lambda where: {'fstype': 'cifs', 'ro': False, 'vers': '3.1.1'}
+                        if where == dead else None)
+    monkeypatch.setattr(Path, 'stat', stat)
+    st = {'id': 1, 'slug': 'nas', 'name': 'NAS', 'kind': 'smb', 'remote': '//nas/a',
+          'username': '', 'password': '', 'smb_version': 'auto', 'enabled': True,
+          'config_version': 1}
+    state = {}
+    agent.reconcile([st], state, {})  # must not raise
+    assert state['storages']['nas']['applied_version'] == 1
