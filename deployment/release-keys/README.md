@@ -7,7 +7,10 @@ release tags (`vX.Y.Z`, `stable-vX.Y.Z`). A server installs a tag only when
 
 One line per key, as `ssh-keygen -Y` expects it:
 
-    max@example.com namespaces="git" ssh-ed25519 AAAA... OK-Tools release
+    oktools-release namespaces="git" ssh-ed25519 AAAA... OK-Tools release
+
+The first word is only a name for the key (not an e-mail address: the
+repository is public).
 
 - Only public keys. The private key stays on the maintainer's computer,
   protected with a passphrase, and is never copied to a server.
