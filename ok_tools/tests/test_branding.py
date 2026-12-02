@@ -100,6 +100,12 @@ def test__branding__logo_only_in_collected_static_is_kept(tmp_path):
     assert (custom / 'logo.png').read_bytes() == b'hand-placed-logo'
     assert not (custom / 'favicon.ico').exists()  # the default needs no copy
 
+    # Removed later to go back to the default: it must not come back from
+    # the collected files (which still hold it until web collects again).
+    (custom / 'logo.png').unlink()
+    _prepare(project, production)
+    assert not (custom / 'logo.png').exists()
+
 
 def test__branding__default_server_stays_default(tmp_path):
     project, img, production = _checkout(tmp_path)
@@ -124,6 +130,10 @@ def test__branding__override_mounts_logo_into_web(tmp_path):
     (production / 'custom' / 'img' / 'logo.png').write_bytes(b'logo')
     text = override()
     assert f"{production / 'custom' / 'img'}:/app/branding/img:ro" in text
+    assert 'OKTOOLS_BRANDING_FILES' in text
+    # A replaced logo changes the override, so compose recreates web.
+    (production / 'custom' / 'img' / 'logo.png').write_bytes(b'new logo')
+    assert override() != text
 
 
 def test__branding__server_logo_comes_before_default(tmp_path):

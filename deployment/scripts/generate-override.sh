@@ -210,6 +210,11 @@ BRANDING_DIR="$PRODUCTION_DIR/custom/img"
 if [ -f "$BRANDING_DIR/logo.png" ] || [ -f "$BRANDING_DIR/favicon.ico" ]; then
     print_info "Adding server logo/favicon: $BRANDING_DIR -> /app/branding/img"
     add_volume_to_service "web" "$BRANDING_DIR" "/app/branding/img" "ro"
+    # A checksum of the files in web's environment: a replaced logo changes
+    # the override, so "docker compose up -d" recreates web and its start
+    # collects the new files (an unchanged container would keep the old one).
+    BRANDING_HASH="$(cd "$BRANDING_DIR" && cat logo.png favicon.ico 2>/dev/null | md5sum | cut -c1-12)"
+    service_extras["web"]="${service_extras["web"]}|branding_env"
 fi
 
 if [ $MOUNT_COUNT -eq 0 ] && [ -z "${NAS_MOUNT_PATH:-}" ]; then
@@ -304,6 +309,14 @@ EOF
         if [[ "$extras" == *"|stop_grace"* ]]; then
             cat >> "$OVERRIDE_FILE" << EOF
     stop_grace_period: ${CELERY_TRANSFER_STOP_GRACE_PERIOD}
+EOF
+        fi
+
+        # Checksum of the server logo/favicon (recreates web when they change)
+        if [[ "$extras" == *"|branding_env"* ]]; then
+            cat >> "$OVERRIDE_FILE" << EOF
+    environment:
+      OKTOOLS_BRANDING_FILES: "${BRANDING_HASH}"
 EOF
         fi
 

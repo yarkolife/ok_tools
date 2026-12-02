@@ -17,6 +17,9 @@ PROJECT_DIR="${1:?PROJECT_DIR missing}"
 PRODUCTION_DIR="${2:?PRODUCTION_DIR missing}"
 CUSTOM_DIR="$PRODUCTION_DIR/custom/img"
 REPO_IMG="ok_tools/static/img"
+# Set after the first run: from then on custom/img/ alone decides, so a logo
+# removed from there is not brought back from the collected static files.
+MIGRATED="$PRODUCTION_DIR/custom/.branding-moved-out-of-git"
 
 mkdir -p "$CUSTOM_DIR" 2>/dev/null || {
     echo "⚠ Cannot create $CUSTOM_DIR - server logo not prepared"
@@ -46,12 +49,12 @@ for name in logo.png favicon.ico; do
         fi
     fi
 
-    # 2. Only in the collected static files (put there by hand, or by an
-    #    older version from custom/img that was emptied since): keep it when
-    #    it differs from the default.
+    # 2. First run only: a logo found only in the collected static files
+    #    (put there by hand, or by an older version from a custom/img that
+    #    was emptied since) is kept when it differs from the default.
     collected="$PRODUCTION_DIR/data/static/img/$name"
-    if [ ! -f "$custom_file" ] && [ -f "$collected" ] && [ -f "$repo_file" ] \
-            && ! cmp -s "$collected" "$repo_file"; then
+    if [ ! -f "$MIGRATED" ] && [ ! -f "$custom_file" ] && [ -f "$collected" ] \
+            && [ -f "$repo_file" ] && ! cmp -s "$collected" "$repo_file"; then
         cp -p "$collected" "$custom_file" \
             && echo "✓ $name: server logo taken from data/static/img/ into $custom_file"
     fi
@@ -62,4 +65,5 @@ for name in logo.png favicon.ico; do
         echo "ℹ $name: default from the repository"
     fi
 done
+touch "$MIGRATED" 2>/dev/null || true
 exit 0
