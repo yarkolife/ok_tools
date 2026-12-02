@@ -94,6 +94,35 @@ Versions are `MAJOR.MINOR.PATCH`, kept in `ok_tools/version.py`
 - README: `**Current Version**` and `**Last Updated**` on every version
   change.
 - All texts in `CHANGES.md`, `README.rst`, `overview.md` are English.
+- Every section (from 4.88.0 on) starts with two lines the operator sees
+  before an update, in German like the admin:
+  ```
+  Unterbrechung: Web-Oberfläche ~1 Min      (or: keine)
+  Datenbank: Migration                       (or: keine Änderung)
+  ```
+  `Datenbank: Migration` exactly when the release adds migrations.
+
+## Releases
+
+A release is a signed tag. Servers install tags only, and only tags signed
+with a key in `deployment/release-keys/allowed_signers`.
+
+- `python deployment/scripts/release.py check` - version in
+  `ok_tools/version.py`, README and the top `CHANGES.md` section agree, the
+  two operator lines are there, and `Datenbank:` matches the migrations
+  added since the previous tag (`--since <commit>` for the first tag).
+- `python deployment/scripts/release.py tag` - on `version_4`, clean and
+  pushed: the check, then `git tag -s vX.Y.Z` with the section as message.
+  Publish with `git push origin vX.Y.Z`.
+- `python deployment/scripts/release.py promote X.Y.Z` - after the test
+  server ran it: `stable-vX.Y.Z` on the same commit. Servers offer
+  `stable-v*` tags to the operator.
+- `release.py notes <installed version>` - the sections an update brings.
+- `release.py verify <tag>` - the signature check the servers run.
+- The signing key is an SSH key only the maintainer has, with a passphrase
+  (`git config gpg.format ssh`, `user.signingkey`). A new or replaced key
+  reaches the servers with the next update (allowed_signers is in git);
+  remove a lost or stolen key from the file at once.
 
 ## In-app manual (`handbuch`)
 
