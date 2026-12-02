@@ -21,6 +21,7 @@ The pre-flight "is this storage alive at all" read lives in
 """
 
 from media_files.storage_health import MB
+from media_files.storage_health import _children_allowed
 from media_files.storage_health import kill_child
 from media_files.storage_health import mp_context
 from typing import Callable
@@ -104,7 +105,11 @@ def copy_with_progress(
     try:
         proc = context.Process(
             target=_copy_worker, args=(src, dst, chunk_size, written, error))
-        proc.start()
+        # Celery's prefork pool runs tasks in daemonic processes, which may not
+        # start children; without this every export copied in-process, with no
+        # watchdog, and a share that stopped answering hung the task for hours.
+        with _children_allowed():
+            proc.start()
     except Exception:
         logger.warning(
             'Cannot fork a copy process; copying %s in-process without a watchdog',

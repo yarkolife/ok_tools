@@ -882,7 +882,7 @@ try:
             if status:
                 parts.append(str(status))
             if speed:
-                parts.append(_('%(speed)s Mbit/s') % {'speed': speed})
+                parts.append(_('%(speed)s MB/s') % {'speed': speed})
 
             return ' · '.join(parts) if parts else '-'
         readable_progress.short_description = _('Progress')
@@ -976,7 +976,7 @@ try:
             elif 'current_item_id' in data:
                 handled_keys.add('current_item_id')
             if data.get('speed_mbps'):
-                rows.append((_('Upload speed'), _('%(speed)s Mbit/s') % {'speed': data.get('speed_mbps')}))
+                rows.append((_('Upload speed'), _('%(speed)s MB/s') % {'speed': data.get('speed_mbps')}))
                 handled_keys.add('speed_mbps')
 
             rows.extend(

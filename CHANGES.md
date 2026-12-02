@@ -1,3 +1,9 @@
+2026-12-02 (Version 4.87.2)
+==========================
+
+* Fixed: an export to the network share could hang for hours when the source NAS stopped answering in the middle of a file: the task stayed "In progress" at the same percentage, could not be cancelled, and kept its licenses locked. The copy watchdog never ran, because Celery's worker processes may not start child processes and every copy fell back to copying without it. The copy now runs under the watchdog in the workers too; a file that does not move for 5 minutes (`copy_stall_timeout_seconds`) is given up with an error and the export goes on with the next license.
+* Fixed: the upload speed of an export was shown as "Mbit/s" in the task list, but the value is in megabytes per second. It is labelled "MB/s" now.
+
 2026-11-27 (Version 4.87.1)
 ==========================
 
