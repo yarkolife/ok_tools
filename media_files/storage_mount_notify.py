@@ -29,4 +29,23 @@ def storage_changed(pk: int, down: bool, error: str) -> None:
          payload={'name': storage.name, 'error': error, 'remote': storage.mount_remote,
                   'url': reverse('admin:media_files_storagelocation_change', args=[pk])},
          dedup_key=f'{code}|{pk}|{storage.mount_state.get("checked_at") or ""}')
+    if not down:
+        _close_down_items(storage)
     logger.info('Storage %s %s', storage.name, 'down' if down else 'back')
+
+
+def _close_down_items(storage) -> int:
+    """The share is back: the open "share lost" items need nobody any more."""
+    from django.contrib.contenttypes.models import ContentType
+    from django.utils import timezone
+    from notifications.models import UserNotification
+
+    now = timezone.now()
+    return (
+        UserNotification.objects
+        .filter(event__event_type=DOWN,
+                event__content_type=ContentType.objects.get_for_model(storage),
+                event__object_id=storage.pk,
+                dismissed_at__isnull=True)
+        .update(dismissed_at=now, read_at=now)
+    )

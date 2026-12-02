@@ -181,8 +181,16 @@ def test__storage_agent__off_without_token(client):
 
 @pytest.mark.django_db
 @override_settings(STORAGE_AGENT_TOKEN=TOKEN)
-def test__storage_agent__report_down_and_back_notifies(client, django_capture_on_commit_callbacks):
+def test__storage_agent__report_down_and_back_notifies(client, django_capture_on_commit_callbacks,
+                                                       django_user_model):
     from notifications.models import NotificationEvent
+    from notifications.models import Subscription
+    from notifications.models import UserNotification
+
+    admin = django_user_model.objects.create_user(
+        email='speicher-admin@example.com', password='x', is_staff=True, is_superuser=True)
+    Subscription.objects.create(user=admin, module='media_files',
+                                event_type=Subscription.ALL_TYPES)
 
     def events(code):
         return NotificationEvent.objects.filter(event_type=code).count()
@@ -211,10 +219,15 @@ def test__storage_agent__report_down_and_back_notifies(client, django_capture_on
     assert events('media_files.storage_down') == 1  # once, not every minute
     event = NotificationEvent.objects.get(event_type='media_files.storage_down')
     assert 'Passwort falsch' in event.payload['error']
+    # Copies and exports fail until it is back: the subscriber gets it at once.
+    item = UserNotification.objects.get(user=admin, event=event)
+    assert item.dismissed_at is None
 
     with django_capture_on_commit_callbacks(execute=True):
         _sync(client, {'storages': {str(storage.pk): {**up, 'checked_at': '4'}}})
     assert events('media_files.storage_back') == 1
+    item.refresh_from_db()
+    assert item.dismissed_at is not None  # back again: nothing left to do
     storage.refresh_from_db()
     assert storage.mount_status == StorageLocation.MOUNT_STATUS_OK and not storage.mount_error
 

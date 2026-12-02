@@ -242,9 +242,10 @@ und aktualisiert den Status.
 
 ![Verbindungsstatus mit Fehler „Zugriff verweigert“ und dem Speicher-Agenten](bilder/e08-speicherort-status.jpg "Verbindungsstatus: der Grund des Fehlers in Worten.")
 
-Fällt ein verbundener Speicher aus, kommt die Benachrichtigung
-„Netzwerkfreigabe verloren“, wenn er wieder da ist „Netzwerkfreigabe wieder
-da“ (unter *Benachrichtigungen* abonnieren, Modul Mediendateien).
+Fällt ein verbundener Speicher aus, kommt sofort die Aufgabe
+„Netzwerkfreigabe verloren“ (unter *Benachrichtigungen* abonnieren, Modul
+Mediendateien). Ist er wieder da, erledigt sie sich von selbst, und im Verlauf
+steht „Netzwerkfreigabe wieder da“.
 
 !!! hinweis ""
     Steht unter *Speicher-Agent auf dem Server* „hat sich noch nie gemeldet“

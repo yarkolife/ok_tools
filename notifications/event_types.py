@@ -458,7 +458,9 @@ MEDIA_STORAGE_DOWN = register(EventType(
         'A storage the server mounts itself (network share or other disk) '
         'stopped answering.'),
     message=_('{name}: {error}'),
-    category=CATEGORY_PROBLEM,
+    # Action required: copies, renders and exports on this storage fail
+    # until it is back, so subscribers get it at once, not in the summary.
+    category=CATEGORY_ACTION_REQUIRED,
     source=SOURCE_SIGNAL,
     model='media_files.StorageLocation',
     settings_flag='MEDIA_FILES_ENABLED',
