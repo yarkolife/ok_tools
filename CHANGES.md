@@ -1,3 +1,12 @@
+2026-12-03 (Version 4.88.3)
+==========================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: keine Änderung
+
+* Fixed: on *System -> Update* it was not clear which version the buttons install; they stood under the notes of the oldest new version. The card now starts with "Update auf OK-Tools X" and what the whole update costs (interruptions, Migration if any version has one), the buttons name the version ("Jetzt auf X aktualisieren", "Update auf X planen"), and the notes follow under "Änderungen seit <installed>".
+
+
 2026-12-03 (Version 4.88.2)
 ==========================
 

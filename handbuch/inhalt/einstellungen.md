@@ -580,8 +580,11 @@ angefordert wurde, und führt es aus.
 
 ![Update-Seite mit installierter Version, verfügbarer Version und ihren Änderungen](bilder/e09-update.jpg "System → Update: was neu ist und was das Update kostet.")
 
-**Verfügbar** zeigt die neue Version mit den Änderungen aller Versionen seit
-der installierten. Zu jeder Version stehen zwei Zeilen:
+**Verfügbar** nennt oben die Version, auf die das Update geht (*Update auf
+OK-Tools 4.88.2*), und was es insgesamt kostet; die Knöpfe nennen dieselbe
+Version. Zwischenversionen werden nicht einzeln installiert: die neueste
+enthält sie. Darunter stehen unter *Änderungen seit …* die Änderungen aller
+Versionen seit der installierten, jede mit zwei Zeilen:
 
 - *Unterbrechung*: wie lange die Web-Oberfläche weg ist (meist etwa eine
   Minute) oder *keine*.
@@ -590,8 +593,8 @@ der installierten. Zu jeder Version stehen zwei Zeilen:
 
 | Knopf | Wirkung |
 |---|---|
-| Jetzt aktualisieren | Der Server beginnt innerhalb einer Minute. Läuft gerade ein Export, Render oder Download, wartet er bis zu 30 Minuten darauf. |
-| Update planen | Datum und Uhrzeit wählen (vorgeschlagen: nächste Nacht 03:30). *Geplantes Update aufheben* nimmt es zurück. |
+| Jetzt auf X aktualisieren | Der Server beginnt innerhalb einer Minute. Läuft gerade ein Export, Render oder Download, wartet er bis zu 30 Minuten darauf. |
+| Update auf X planen | Datum und Uhrzeit wählen (vorgeschlagen: nächste Nacht 03:30). *Geplantes Update aufheben* nimmt es zurück. |
 | Jetzt nach Updates suchen | Der Server schaut sofort nach (sonst stündlich). |
 | Zurück auf … | Geht auf die vorher installierte Version zurück, siehe unten. |
 

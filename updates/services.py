@@ -153,6 +153,8 @@ def page_state() -> dict:
     installed = report.get('installed') or {}
     if installed.get('at'):
         installed = {**installed, 'at_dt': parse_datetime(installed['at'])}
+    notes = [{**n, 'html': notes_html(n.get('text') or '')}
+             for n in report.get('notes') or [] if isinstance(n, dict)]
     return {
         'host': host,
         'online': agent_online(host),
@@ -161,8 +163,8 @@ def page_state() -> dict:
         'channel': report.get('channel') or 'stable',
         'available': [a for a in report.get('available') or [] if isinstance(a, dict)],
         'newest': _newest_signed(report),
-        'notes': [{**n, 'html': notes_html(n.get('text') or '')}
-                  for n in report.get('notes') or [] if isinstance(n, dict)],
+        'notes': notes,
+        'summary': _summary(notes),
         'checked_at': parse_datetime(report['checked_at']) if report.get('checked_at') else None,
         'last_run': last_run,
         'scheduled': scheduled,
@@ -171,6 +173,17 @@ def page_state() -> dict:
         'open_request': UpdateRequest.objects.filter(state__in=UpdateRequest.OPEN_STATES).first(),
         'recent': UpdateRequest.objects.select_related('requested_by')[:10],
     }
+
+
+def _summary(notes: list) -> dict:
+    """What the whole update brings: every interruption named, a migration if any version has one."""
+    interruptions = []
+    for n in notes:
+        if n.get('interruption') and n['interruption'] not in interruptions:
+            interruptions.append(n['interruption'])
+    databases = [n.get('database') for n in notes if n.get('database')]
+    database = 'Migration' if 'Migration' in databases else (databases[0] if databases else '')
+    return {'interruption': ' / '.join(interruptions), 'database': database}
 
 
 def create_request(user, action: str, tag: str = '', run_at=None,

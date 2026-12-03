@@ -461,7 +461,17 @@ html.dark .ok-btn--destructive:hover { background: #dc2626; }
 .ok-badge--danger { background: var(--ok-danger-soft); border-color: var(--ok-danger-line); color: var(--ok-danger-ink); }
 .ok-badge--success { background: var(--ok-success-soft); border-color: var(--ok-success-line); color: var(--ok-success-ink); }
 
-/* Change log of a release (Markdown rendered to HTML; System -> Update) */
+/* System -> Update: the version an update installs, then its change log
+   (Markdown rendered to HTML) under its own heading. */
+.ok-update-target { margin: 0 0 4px; color: var(--ok-ink); font-size: 18px; font-weight: 600; }
+.ok-update-target .ok-muted { font-size: 13px; font-weight: 400; }
+.ok-update-box { margin: 12px 0 0; }
+.ok-update-box > .ok-actions { margin: 0 0 8px; }
+.ok-subheading {
+    margin: 20px 0 10px; padding-top: 16px; border-top: 1px solid var(--ok-line);
+    color: var(--ok-ink); font-size: 14px; font-weight: 600;
+}
+.ok-card__footer { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--ok-line); }
 .ok-release + .ok-release { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--ok-line); }
 .ok-release .ok-actions { margin: 0 0 6px; }
 .ok-notes { color: var(--ok-ink-2); font-size: 13px; }

@@ -177,6 +177,9 @@ def test__updates__page_for_superusers_shows_versions_notes_and_buttons(superuse
     assert 'value="apply"' in html and 'value="schedule"' in html
     assert 'value="rollback"' in html and 'stable-v4.87.2' in html
     assert 'stable-v4.91.0' in html  # the unsigned one is named, not offered
+    # The buttons name the version they install; the notes come after them.
+    assert 'Update to 4.90.0 now' in html or 'Jetzt auf 4.90.0 aktualisieren' in html
+    assert html.index('value="apply"') < html.index('rental: something new')
 
 
 @pytest.mark.django_db

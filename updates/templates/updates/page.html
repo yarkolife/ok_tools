@@ -46,19 +46,14 @@
   <section class="ok-card">
     <h2 class="ok-card__title">{% translate "Available" %}</h2>
     {% if s.newest %}
-      <p class="ok-card__help">OK-Tools {{ s.newest.version }} · {{ s.newest.tag }}</p>
-      {% for n in s.notes %}
-        <div class="ok-release">
-          <p class="ok-actions">
-            <strong>{{ n.version }}</strong>
-            <span class="ok-muted">{{ n.date }}</span>
-            {% if n.interruption %}<span class="ok-badge">{% translate "Interruption" %}: {{ n.interruption }}</span>{% endif %}
-            {% if n.database %}<span class="ok-badge{% if n.database == 'Migration' %} ok-badge--warning{% endif %}">{% translate "Database" %}: {{ n.database }}</span>{% endif %}
-          </p>
-          <div class="ok-notes">{{ n.html|safe }}</div>
-        </div>
-      {% endfor %}
+      <p class="ok-update-target">{% blocktranslate with v=s.newest.version %}Update to OK-Tools {{ v }}{% endblocktranslate %} <span class="ok-muted">{{ s.newest.tag }}</span></p>
+      <p class="ok-actions">
+        {% if s.notes|length > 1 %}<span class="ok-muted">{% blocktranslate with n=s.notes|length v=s.installed.version|default:OK_VERSION %}brings the changes of {{ n }} versions since {{ v }}{% endblocktranslate %}</span>{% endif %}
+        {% if s.summary.interruption %}<span class="ok-badge">{% translate "Interruption" %}: {{ s.summary.interruption }}</span>{% endif %}
+        {% if s.summary.database %}<span class="ok-badge{% if s.summary.database == 'Migration' %} ok-badge--warning{% endif %}">{% translate "Database" %}: {{ s.summary.database }}</span>{% endif %}
+      </p>
 
+      <div class="ok-update-box">
       {% if s.scheduled %}
         <form method="post" class="ok-actions">{% csrf_token %}
           <input type="hidden" name="action" value="{{ UpdateRequest.CANCEL }}">
@@ -70,7 +65,7 @@
           <form method="post" class="ok-actions">{% csrf_token %}
             <input type="hidden" name="action" value="{{ UpdateRequest.APPLY }}">
             <input type="hidden" name="tag" value="{{ s.newest.tag }}">
-            <button type="submit" class="ok-btn">{% translate "Update now" %}</button>
+            <button type="submit" class="ok-btn">{% blocktranslate with v=s.newest.version %}Update to {{ v }} now{% endblocktranslate %}</button>
           </form>
           <form method="post" class="ok-actions">{% csrf_token %}
             <input type="hidden" name="action" value="{{ UpdateRequest.SCHEDULE }}">
@@ -81,18 +76,34 @@
                 <input type="time" name="time" value="{{ default_time }}" aria-label="{% translate 'Time' %}">
               </div>
             </div>
-            <button type="submit" class="ok-btn ok-btn--secondary">{% translate "Plan update" %}</button>
+            <button type="submit" class="ok-btn ok-btn--secondary">{% blocktranslate with v=s.newest.version %}Plan update to {{ v }}{% endblocktranslate %}</button>
           </form>
         </div>
       {% endif %}
       <p class="ok-muted">{% translate "Before the update the server saves the database and the running version. If the new version does not start properly, it goes back on its own." %}</p>
+      </div>
+
+      {% if s.notes %}
+      <h3 class="ok-subheading">{% blocktranslate with v=s.installed.version|default:OK_VERSION %}Changes since {{ v }}{% endblocktranslate %}</h3>
+      {% for n in s.notes %}
+        <div class="ok-release">
+          <p class="ok-actions">
+            <strong>{{ n.version }}</strong>
+            <span class="ok-muted">{{ n.date }}</span>
+            {% if n.interruption %}<span class="ok-badge">{% translate "Interruption" %}: {{ n.interruption }}</span>{% endif %}
+            {% if n.database %}<span class="ok-badge{% if n.database == 'Migration' %} ok-badge--warning{% endif %}">{% translate "Database" %}: {{ n.database }}</span>{% endif %}
+          </p>
+          <div class="ok-notes">{{ n.html|safe }}</div>
+        </div>
+      {% endfor %}
+      {% endif %}
     {% else %}
       <p class="ok-muted">{% translate "No newer version is available." %}</p>
     {% endif %}
     {% for a in s.available %}{% if not a.signed %}
       <p class="ok-text-danger">{% blocktranslate with tag=a.tag %}{{ tag }} is not signed with a release key and is not offered.{% endblocktranslate %}</p>
     {% endif %}{% endfor %}
-    <form method="post" class="ok-actions">{% csrf_token %}
+    <form method="post" class="ok-actions ok-card__footer">{% csrf_token %}
       <input type="hidden" name="action" value="{{ UpdateRequest.CHECK }}">
       <button type="submit" class="ok-btn ok-btn--secondary">{% translate "Look for updates now" %}</button>
     </form>

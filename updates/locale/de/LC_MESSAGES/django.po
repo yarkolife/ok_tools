@@ -208,3 +208,18 @@ msgstr "Bitte Datum und Uhrzeit des Updates angeben."
 
 msgid "%(tag)s failed before and was rolled back; it is not installed again."
 msgstr "%(tag)s ist schon einmal fehlgeschlagen und wurde zurückgesetzt; diese Version wird nicht noch einmal installiert."
+
+msgid "Update to OK-Tools %(v)s"
+msgstr "Update auf OK-Tools %(v)s"
+
+msgid "brings the changes of %(n)s versions since %(v)s"
+msgstr "bringt die Änderungen von %(n)s Versionen seit %(v)s"
+
+msgid "Update to %(v)s now"
+msgstr "Jetzt auf %(v)s aktualisieren"
+
+msgid "Plan update to %(v)s"
+msgstr "Update auf %(v)s planen"
+
+msgid "Changes since %(v)s"
+msgstr "Änderungen seit %(v)s"
