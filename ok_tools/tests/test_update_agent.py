@@ -335,3 +335,18 @@ def test__update_agent__falls_back_to_cron_without_root(setup):
     assert 'User={user}' in units['oktools-update-sync.service']
     assert 'TimeoutStartSec=infinity' in units['oktools-update-sync.service']
     assert 'Persistent=true' in units['oktools-update-check.timer']
+
+
+def test__update_agent__an_update_without_root_keeps_systemd_timers(setup, monkeypatch):
+    monkeypatch.setattr(setup.module.os, 'geteuid', lambda: 1000)  # update.sh as the deploy user
+    monkeypatch.setattr(setup.module, '_systemd_active', lambda: True)
+    monkeypatch.setattr(setup.module, '_install_cron', lambda target: pytest.fail('cron'))
+    home = setup.module.install(setup.project, setup.production, 'stable')
+    assert json.loads((home / 'config.json').read_text())['timer'] == 'systemd'
+    assert setup.module.Agent(home).status()['timer'] == 'systemd'
+
+
+def test__update_agent__no_timer_at_all_is_said(setup, monkeypatch):
+    monkeypatch.setattr(setup.module, '_install_cron', lambda target: False)
+    home = setup.module.install(setup.project, setup.production, 'stable')
+    assert json.loads((home / 'config.json').read_text())['timer'] == 'none'

@@ -738,14 +738,19 @@ def install(project: Path, production: Path, channel: str) -> Path:
     _ensure_token(production / '.env')
 
     user = _owner(production)
-    if _install_systemd_as_root(target, home, user):
+    # Timers set up once with sudo stay: the units call the copy in update/bin,
+    # so an update run without root only replaces that copy.
+    if (os.geteuid() != 0 and _systemd_active()) or _install_systemd_as_root(target, home, user):
         _remove_cron()
         data['timer'] = 'systemd'
         print('Timer: systemd (oktools-update-sync.timer, oktools-update-check.timer)')
-    else:
-        _install_cron(target)
+    elif _install_cron(target):
         data['timer'] = 'cron'
         print('Timer: crontab of this user (no root). For systemd timers run once:')
+        print(f'  sudo {sys.executable} {target} install-systemd --user {user}')
+    else:
+        data['timer'] = 'none'
+        print('No timer: the agent does not run. Set up systemd timers once with:')
         print(f'  sudo {sys.executable} {target} install-systemd --user {user}')
     cfg.write_text(json.dumps(data, indent=2), encoding='utf-8')
     Agent(home).save(timer=data['timer'], channel=data['channel'])
@@ -808,8 +813,23 @@ def install_systemd(user: str, home: Path, target: Path) -> int:
         print(out)
         return rc
     _remove_cron(user)  # the fallback lines, if the agent ran from cron so far
+    cfg = Path(home) / 'config.json'
+    if cfg.is_file():  # the page shows how the agent runs
+        data = json.loads(cfg.read_text(encoding='utf-8'))
+        data['timer'] = 'systemd'
+        cfg.write_text(json.dumps(data, indent=2), encoding='utf-8')
+        Agent(Path(home)).save(timer='systemd')
+        for path in [Path(home), *Path(home).rglob('*')]:  # written as root, used by `user`
+            os.chown(path, entry.pw_uid, entry.pw_gid)
     print(f'systemd timers enabled, services run as {user}')
     return 0
+
+
+def _systemd_active() -> bool:
+    if not shutil.which('systemctl'):
+        return False
+    rc, _ = run(['systemctl', 'is-enabled', '--quiet', 'oktools-update-sync.timer'])
+    return rc == 0
 
 
 def _remove_cron(user: str = None) -> None:
@@ -824,16 +844,17 @@ def _remove_cron(user: str = None) -> None:
                    text=True)
 
 
-def _install_cron(target: Path) -> None:
+def _install_cron(target: Path) -> bool:
     if not shutil.which('crontab'):
-        print('crontab not found: run `oktools-update.py sync` every minute some other way')
-        return
+        print('crontab not found')
+        return False
     rc, current = run(['crontab', '-l'])
     lines = [l for l in (current.splitlines() if rc == 0 else []) if CRON_MARK not in l]
     py = shutil.which('python3') or sys.executable
     lines += [f'* * * * * {py} {target} sync >/dev/null 2>&1 {CRON_MARK}',
               f'17 * * * * {py} {target} check >/dev/null 2>&1 {CRON_MARK}']
     subprocess.run(['crontab', '-'], input='\n'.join(lines) + '\n', text=True, check=True)
+    return True
 
 
 def locate_home(args) -> Path:
