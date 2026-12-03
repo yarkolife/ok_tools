@@ -393,7 +393,7 @@ def foto(request, token, variant):
     if photo.beitrag.status not in Beitrag.PHOTOS_PUBLIC and not preview_allowed(photo, request.GET.get('s')):
         raise Http404()
     cache = Path(settings.MEDIA_ROOT) / '.beitraege' / 'cache'
-    target = cache / f'{photo.token}-{variant}-{photo.fokus_y}.jpg'
+    target = cache / f'{photo.token}-{variant}-{photo.fokus_y}-v{images.RENDITION_VERSION}.jpg'
     if not target.exists():
         cache.mkdir(parents=True, exist_ok=True)
         with photo.bild.open('rb') as handle:

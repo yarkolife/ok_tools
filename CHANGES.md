@@ -1,3 +1,12 @@
+2026-12-03 (Version 4.88.2)
+==========================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: keine Änderung
+
+* Fixed: a post with a detailed photo did not reach Instagram ("Das Herunterladen der Medien dauert zu lange", code -2) while Facebook, the website and Mastodon worked: Meta gives up fetching a photo after a few seconds and the server sends it slowly. The Instagram photo now stays under about 250 KB (lower JPEG quality only for photos that need it, same 1080 x 1350 crop), and when Meta still reports a passing fault (codes -2, 1, 2) OK-Tools asks again after growing pauses of about 20 s, 1 min and 3 min (each varied by up to a quarter) before the platform is marked as failed.
+
+
 2026-12-03 (Version 4.88.1)
 ==========================
 

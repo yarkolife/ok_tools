@@ -171,6 +171,44 @@ def test_instagram_rendition_is_4_5_without_gps():
     assert not image.getexif()
 
 
+def test_detailed_photo_for_instagram_stays_small_enough_for_meta_to_fetch():
+    import random
+
+    rng = random.Random(1)
+    noisy = Image.frombytes('RGB', (1080, 1350), rng.randbytes(1080 * 1350 * 3))
+    source = BytesIO()
+    noisy.save(source, 'JPEG', quality=95)
+    simple = images.rendition(BytesIO(_jpeg((1080, 1350))), 'instagram')
+    detailed = images.rendition(BytesIO(source.getvalue()), 'instagram')
+    assert len(simple) < images.INSTAGRAM_MAX_BYTES  # plain photos keep the full quality
+    # Pure noise never fits: the lowest quality is used, far below the web rendition.
+    assert len(detailed) < 0.7 * len(images.rendition(BytesIO(source.getvalue()), 'web'))
+    assert Image.open(BytesIO(detailed)).size == images.INSTAGRAM_SIZE
+
+
+def test_instagram_asks_again_after_growing_pauses_when_meta_is_too_slow():
+    from tools.services.instagram import InstagramError
+
+    slow = InstagramError('Das Herunterladen der Medien dauert zu lange. (code -2)')
+    call = mock.Mock(side_effect=[slow, slow, 'CONTAINER'])
+    with mock.patch.object(workflow.time, 'sleep') as sleep:
+        assert workflow._with_retries(call, 'config', image_url='u') == 'CONTAINER'
+    pauses = [c.args[0] for c in sleep.call_args_list]
+    assert len(pauses) == 2 and pauses[1] > 2 * pauses[0]  # growing, not evenly spaced
+    assert 15 <= pauses[0] <= 25
+
+    call = mock.Mock(side_effect=slow)
+    with mock.patch.object(workflow.time, 'sleep'), pytest.raises(InstagramError):
+        workflow._with_retries(call, 'config')
+    assert call.call_count == len(workflow.INSTAGRAM_RETRY_PAUSES) + 1
+
+    refused = InstagramError('Application does not have permission (code 10)')
+    call = mock.Mock(side_effect=refused)
+    with mock.patch.object(workflow.time, 'sleep') as sleep, pytest.raises(InstagramError):
+        workflow._with_retries(call, 'config')
+    assert call.call_count == 1 and not sleep.called
+
+
 def test_web_rendition_is_limited_and_heic_is_read():
     import pillow_heif  # noqa: F401  (registers the HEIC opener)
 

@@ -32,6 +32,12 @@ INSTAGRAM_MAX_HASHTAGS = 5
 # Photo containers are usually ready within seconds.
 INSTAGRAM_CHECKS = 20
 INSTAGRAM_CHECK_PAUSE = 3
+# Meta could not fetch the photo in time (code -2) or had a passing fault
+# (codes 1, 2): asked again after growing pauses with some randomness
+# (about 20 s, 1 min, 3 min), so a slow minute on either side passes.
+INSTAGRAM_TRANSIENT = re.compile(r'\(code (-2|1|2)\)\s*$')
+INSTAGRAM_RETRY_PAUSES = (20, 60, 180)
+INSTAGRAM_RETRY_JITTER = 0.25
 
 
 # ---------------------------------------------------------------------------
@@ -403,9 +409,11 @@ def _publish_instagram(beitrag: Beitrag, ziel: BeitragZiel):
     fotos = list(beitrag.fotos.all())
     urls = [_require_https(photo_url(f, 'instagram')) for f in fotos]
     if len(urls) == 1:
-        container = instagram.create_image_container(config, image_url=urls[0], caption=ziel.text)
+        container = _with_retries(instagram.create_image_container, config,
+                                  image_url=urls[0], caption=ziel.text)
     else:
-        children = [instagram.create_image_container(config, image_url=u, carousel_item=True)
+        children = [_with_retries(instagram.create_image_container, config,
+                                  image_url=u, carousel_item=True)
                     for u in urls]
         for child in children:
             _wait_for_container(config, child)
@@ -413,6 +421,22 @@ def _publish_instagram(beitrag: Beitrag, ziel: BeitragZiel):
     _wait_for_container(config, container)
     media_id = instagram.publish_container(config, container)
     return media_id, instagram.media_permalink(config, media_id)
+
+
+def _with_retries(call, *args, **kwargs):
+    """``call`` again after growing, slightly random pauses on passing Meta faults."""
+    import random
+    from tools.services import instagram
+
+    for pause in (*INSTAGRAM_RETRY_PAUSES, None):
+        try:
+            return call(*args, **kwargs)
+        except instagram.InstagramError as exc:
+            if pause is None or not INSTAGRAM_TRANSIENT.search(str(exc)):
+                raise
+            wait = pause * random.uniform(1 - INSTAGRAM_RETRY_JITTER, 1 + INSTAGRAM_RETRY_JITTER)
+            logger.info('Instagram: %s - trying again in %.0f s', exc, wait)
+            time.sleep(wait)
 
 
 def _wait_for_container(config, container_id: str) -> None:

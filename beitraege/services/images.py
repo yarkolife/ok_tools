@@ -5,7 +5,10 @@ Every rendition is turned upright, converted to RGB, stripped of all metadata
 (no GPS on the internet) and saved as JPEG:
 
 - ``instagram``: 4:5 crop (1080 x 1350), the crop moved by ``fokus_y``;
-  Instagram rejects ratios taller than 4:5 and only takes JPEG.
+  Instagram rejects ratios taller than 4:5 and only takes JPEG. Kept under
+  ``INSTAGRAM_MAX_BYTES``: Meta gives up downloading a photo after a few
+  seconds ("Das Herunterladen der Medien dauert zu lange", code -2), and
+  the server's upload is slow; detailed photos get a lower JPEG quality.
 - ``web``: at most 2048 px on the long side, used for Facebook and the
   website.
 """
@@ -21,7 +24,11 @@ logger = logging.getLogger('django')
 INSTAGRAM_SIZE = (1080, 1350)
 WEB_LONG_SIDE = 2048
 QUALITY = 88
+INSTAGRAM_MAX_BYTES = 250_000
+INSTAGRAM_QUALITIES = (QUALITY, 82, 76, 70, 65, 60)  # tried in turn until the photo fits
 VARIANTS = ('instagram', 'web')
+# Part of the cached file name; raise it when renditions change.
+RENDITION_VERSION = 2
 
 try:
     import pillow_heif
@@ -70,11 +77,15 @@ def rendition(source, variant: str, fokus_y: int = 50) -> bytes:
         image.thumbnail((WEB_LONG_SIDE, WEB_LONG_SIDE), Image.Resampling.LANCZOS)
     else:
         raise ValueError(f'Unknown photo variant: {variant}')
-    output = BytesIO()
     # A fresh image carries no EXIF, GPS or ICC data of the original.
     clean = Image.new('RGB', image.size)
     clean.paste(image)
-    clean.save(output, 'JPEG', quality=QUALITY, optimize=True, progressive=True)
+    qualities = INSTAGRAM_QUALITIES if variant == 'instagram' else (QUALITY,)
+    for quality in qualities:
+        output = BytesIO()
+        clean.save(output, 'JPEG', quality=quality, optimize=True, progressive=True)
+        if variant != 'instagram' or output.tell() <= INSTAGRAM_MAX_BYTES:
+            break
     return output.getvalue()
 
 
