@@ -338,5 +338,18 @@ EOF
     print_info "Override file generated successfully"
 fi
 
+# Update agent on servers whose update.sh is older than the agent: that
+# update.sh runs this script from the new checkout but has no install step
+# itself. Later updates install it from update.sh / install.sh.
+UPDATE_AGENT="$(dirname "$SCRIPT_DIR")/update/oktools-update.py"
+if [ -f "$UPDATE_AGENT" ] && [ -f "$PRODUCTION_DIR/.env" ] \
+    && [ ! -f "$PRODUCTION_DIR/update/bin/oktools-update.py" ] \
+    && [ "${OKTOOLS_SKIP_UPDATE_AGENT:-0}" != "1" ] && command -v python3 >/dev/null 2>&1; then
+    print_info "Installing the update agent (System -> Update)..."
+    python3 "$UPDATE_AGENT" install --project-dir "$(dirname "$(dirname "$SCRIPT_DIR")")" \
+        --production-dir "$(cd "$PRODUCTION_DIR" && pwd)" \
+        || print_warning "Update agent not installed - see above"
+fi
+
 print_info "Override file location: $OVERRIDE_FILE"
 print_info "To apply changes, run: docker compose -f docker-compose.production.yml -f docker-compose.override.yml up -d"

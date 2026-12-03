@@ -1,3 +1,13 @@
+2026-12-03 (Version 4.88.1)
+==========================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: keine Änderung
+
+* Fixed: the first `update.sh` to 4.88 ran its old copy after `git pull`, so the update agent was not installed and the server logo was handled the old way. `update.sh` now continues with the new version when the pull changed it (the database backup is not made twice); servers still on an older `update.sh` get the agent from `generate-override.sh`.
+* Fixed: after `install-systemd` the update agent still said it ran from cron, and an update without passwordless sudo switched it back to cron (also on servers without `crontab`). Systemd timers set up once now stay; without any timer the agent says so.
+
+
 2026-12-02 (Version 4.88.0)
 ==========================
 

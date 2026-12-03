@@ -5,6 +5,9 @@ set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_DIR="$(dirname "$(dirname "$SCRIPT_DIR")")"
+# This file as it was at the start; when the pull changes it, the new one runs.
+SELF_SCRIPT="$SCRIPT_DIR/$(basename "${BASH_SOURCE[0]}")"
+SELF_HASH="$(sha256sum "$SELF_SCRIPT" 2>/dev/null | cut -d' ' -f1)"
 PRODUCTION_DIR="$(dirname "$PROJECT_DIR")/ok_tools_production"
 
 # Color functions
@@ -662,7 +665,9 @@ print_info "Backing up database..."
 cd "$PRODUCTION_DIR"
 
 # Check if database container is running
-if ! docker compose ps db | grep -q "Up"; then
+if [ "${OKTOOLS_UPDATE_REEXEC:-0}" = "1" ] && [ -n "${OKTOOLS_UPDATE_DB_BACKUP:-}" ]; then
+    print_info "Database already backed up before the pull: $OKTOOLS_UPDATE_DB_BACKUP"
+elif ! docker compose ps db | grep -q "Up"; then
     print_warning "Database container is not running, skipping database backup"
 else
     # Wait for database to be ready (up to 30 seconds)
@@ -985,6 +990,8 @@ if [ -z "${LOCAL_UPDATE_CALLED:-}" ]; then
     if [ ! -d ".git" ]; then
         print_warning "Not a git repository - skipping git pull"
         print_info "To enable updates from git, initialize repository: git init && git remote add origin <url>"
+    elif [ "${OKTOOLS_UPDATE_REEXEC:-0}" = "1" ]; then
+        print_info "Continuing with the update script of $(git describe --tags --always 2>/dev/null)"
     elif [ "${OKTOOLS_UPDATE_NO_GIT:-0}" = "1" ]; then
         # The update agent (deployment/update/oktools-update.py) checked out
         # a verified release tag; a pull would move away from it.
@@ -1005,6 +1012,17 @@ if [ -z "${LOCAL_UPDATE_CALLED:-}" ]; then
         print_warning "Continuing update without git pull - using current code"
     else
         print_success "Code updated from repository"
+        # Bash keeps running the old copy of this file: new steps of the
+        # release (agents, checks) would only run with the next update.
+        if [ -n "$SELF_HASH" ] && [ "$(sha256sum "$SELF_SCRIPT" 2>/dev/null | cut -d' ' -f1)" != "$SELF_HASH" ]; then
+            print_info "update.sh changed with this pull - continuing with the new version"
+            DB_BACKUP_DONE=""
+            [ -s "$BACKUP_DIR/database.sql" ] && DB_BACKUP_DONE="$BACKUP_DIR/database.sql"
+            OKTOOLS_UPDATE_REEXEC=1 OKTOOLS_UPDATE_DB_BACKUP="$DB_BACKUP_DONE" \
+                OKTOOLS_UPDATE_FORCE="$FORCE_UPDATE" OKTOOLS_UPDATE_NO_CACHE="$BUILD_NO_CACHE" \
+                OKTOOLS_UPDATE_NO_PAUSE="$([ "$PAUSE_CONSUMERS" = 1 ] && echo 0 || echo 1)" \
+                exec bash "$SELF_SCRIPT"
+        fi
     fi
 fi
 
