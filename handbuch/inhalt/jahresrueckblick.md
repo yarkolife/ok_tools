@@ -1,4 +1,4 @@
-Zum Jahresende bekommt jede und jeder, deren Sendungen im Jahr liefen, einen
+Zum Jahresende bekommt jede und jede:r, deren Sendungen im Jahr liefen, einen
 persönlichen **Jahresrückblick**: ein paar Karten mit den eigenen Zahlen –
 vor allem die neuen Filme und die Zeit im Programm, dazu Aufrufe in der
 Mediathek, die Sendung mit der meisten Sendezeit, der stärkste Monat,
@@ -25,7 +25,7 @@ Dashboard.
 Texttafeln (Screen Board) zählen nicht. Eine Karte ohne Zahl entsteht gar
 nicht: Wer nichts ausgeliehen hat, bekommt keine Technik-Karte. Einen
 Rückblick bekommt nur, wer im Jahr **mindestens eine Ausstrahlung** hatte.
-Auf jeder Karte stehen Vor- und Nachname aus dem Profil.
+Auf jede:r Karte stehen Vor- und Nachname aus dem Profil.
 
 Auf „Neu im Programm“ stehen höchstens zwei Bilder mit dem Filmtitel darunter,
 auch wenn es mehr neue Filme gibt: die zwei mit der meisten Sendezeit. Gibt es
@@ -97,7 +97,45 @@ nicht im öffentlichen Medienordner, sondern werden nur über diesen Link
 ausgeliefert. Soll ein Rückblick nicht mehr erreichbar sein, löschen Sie ihn
 in der Liste.
 
-## 4. Häufige Fragen {#fragen}
+## 4. Jahresrückblick des Kanals {#kanal}
+
+Neben den persönlichen Karten gibt es einen Rückblick auf das Jahr des ganzen
+Kanals: *Weitere → Jahresrückblick des Kanals*, Knopf **Karten des Kanals
+… erstellen** (das Jahr aus den Einstellungen). Nach etwa einer Minute
+die Liste neu laden; die Detailansicht zeigt die Karten klein als Bilder, der Link
+**Öffnen** zeigt sie wie den persönlichen Rückblick (Teilen, Speichern, ZIP).
+
+![Karte „Medienbildung“ des Kanal-Rückblicks im Format 16:9 mit der Zahl der Projekte, Teilnehmenden und der größten Altersgruppe (Demo-Daten)](bilder/j03-kanal-rueckblick.jpg "Eine Karte des Kanal-Rückblicks, hier mit Demo-Zahlen.")
+
+| Karte | Was gezählt wird |
+|---|---|
+| Menschen | Alle mit aktivem Konto und mindestens einer Ausstrahlung im Jahr; dazu neue Nutzer:innen (im Jahr registriert und **bestätigt**) und wie viele davon gleich Mitglied wurden. |
+| Neu im Programm | Filme mit der ersten Ausstrahlung im Jahr – ohne Filme aus dem Programmaustausch und ohne Infoblöcke –, mit zwei Bildern der Filme mit der meisten Sendezeit. |
+| Im Programm | Alle Stunden auf Sendung, Zahl der Sendungen und Ausstrahlungen, Live-Sendungen. |
+| Freistellungen | Bestätigte Freistellungen des Jahres (ohne Austausch) und wie viele davon digital unterschrieben wurden. |
+| Mediathek | Aufrufe aller Videos des Kanals im Jahr, angesehene Stunden, bis zum Ende gesehen, das meistgesehene Video (aus der Auswertung oder der Mediathek-Statistik). |
+| Medienbildung | Projekte mit Datum im Jahr, Teilnehmende, die größte Altersgruppe, Projekte außer Haus. |
+| Reels | Reel-Dateien (`<Nummer>_Reel_<Datum>.mp4`) in den Speicherorten der Mediendateien, nach ihrem Dateidatum. |
+| Programmaustausch | Filme anderer Kanäle, die im Jahr übernommen wurden, und eigene Filme, die zum ersten Mal weitergegeben wurden. |
+| Technik, Räume | Alle Ausleihen und Raumstunden des Jahres, neue Geräte im Inventar. |
+| Stärkster Monat | Der Monat mit den meisten neuen Filmen. |
+
+Karten ohne Zahl entfallen, z. B. ohne das Modul Projekte.
+
+Der Rückblick des Kanals ist zuerst nur für Mitarbeitende sichtbar. Ein Haken
+bei **Öffentlich** (in der Liste oder in der Detailansicht) gibt ihn frei:
+dann öffnet ihn jede:r ohne Anmeldung unter
+`/jahresrueckblick/kanal/<Jahr>/` (fürs Handy `…/story/`, im Querformat
+`…/wide/`), z. B. als Link auf der Website. Haken wieder entfernen, und die
+Seite ist nicht mehr erreichbar.
+
+!!! hinweis ""
+    **Warum die Zahlen größer sind als die Summe der persönlichen Karten:**
+    Der Kanal zählt alle Ausstrahlungen, auch von Profilen ohne aktives Konto
+    oder ohne E-Mail-Adresse und von übernommenen Filmen. Persönliche Karten
+    bekommen nur aktive Nutzer:innen.
+
+## 5. Häufige Fragen {#fragen}
 
 | Frage | Antwort |
 |---|---|

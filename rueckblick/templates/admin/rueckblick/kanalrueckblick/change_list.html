@@ -1,0 +1,14 @@
+{% extends "admin/change_list.html" %}
+{% load i18n %}
+
+{% block object-tools-items %}
+  {% if ADMIN_UNFOLD_ENABLED %}<ul class="object-tools flex flex-row flex-wrap items-center gap-2">{% endif %}
+  {{ block.super }}
+  <li>
+    <form method="post" action="{% url 'admin:rueckblick_kanalrueckblick_build' %}" style="display:inline">
+      {% csrf_token %}
+      <button type="submit" class="{% if ADMIN_UNFOLD_ENABLED %}font-medium inline-flex items-center gap-1 rounded-default px-3 py-2 border border-base-200 bg-white shadow-xs text-important dark:border-base-700 dark:bg-transparent hover:bg-base-100/80 cursor-pointer{% else %}addlink{% endif %}" title="{% trans 'Counts the numbers of the whole channel and renders the cards again.' %}">{% blocktranslate with year=review_year %}Make the channel cards {{ year }}{% endblocktranslate %}</button>
+    </form>
+  </li>
+  {% if ADMIN_UNFOLD_ENABLED %}</ul>{% endif %}
+{% endblock %}

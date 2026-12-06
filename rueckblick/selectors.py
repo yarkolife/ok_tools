@@ -49,6 +49,7 @@ class YearStats:
     photo_titles: List[str] = field(default_factory=list)     # their titles, shown under the pictures
     months: List[int] = field(default_factory=lambda: [0] * 12)
     month_airtime: List[int] = field(default_factory=lambda: [0] * 12)   # minutes
+    premiere_months: List[int] = field(default_factory=lambda: [0] * 12)  # new films by first broadcast
     views: int = 0
     views_in_year: bool = False                # False: views so far, not only of the year
     watch_seconds: int = 0
@@ -61,6 +62,7 @@ class YearStats:
     top_item: str = ''
     room_hours: int = 0
     top_room: str = ''
+    rental_people: int = 0
 
     def as_dict(self) -> dict:
         """JSON-friendly numbers (airtime in seconds) for the admin."""
@@ -104,12 +106,17 @@ def recipients(year: int):
             .order_by('pk'))
 
 
-def _broadcast_stats(stats: YearStats, user) -> None:
+def _broadcast_stats(stats: YearStats, user, guests=frozenset()) -> None:
+    """Count the broadcasts of one user, or of the whole channel when ``user`` is None.
+
+    Films in ``guests`` (taken over from other channels) count on air but are
+    no new films of the channel.
+    """
     start, end = year_bounds(stats.year)
-    airings = list(_airings(stats.year)
-                   .filter(license__profile__okuser=user)
-                   .select_related('license')
-                   .order_by('broadcast_date'))
+    airings = _airings(stats.year)
+    if user is not None:
+        airings = airings.filter(license__profile__okuser=user)
+    airings = list(airings.select_related('license').order_by('broadcast_date'))
     if not airings:
         return
     tz = timezone.get_current_timezone()
@@ -134,9 +141,12 @@ def _broadcast_stats(stats: YearStats, user) -> None:
     first = dict(_films().filter(pk__in=per_show)
                  .annotate(first=Min('contribution__broadcast_date'))
                  .values_list('pk', 'first'))
-    premieres = sorted((pk for pk in per_show if first.get(pk) and first[pk] >= start),
+    premieres = sorted((pk for pk in per_show
+                        if first.get(pk) and first[pk] >= start and pk not in guests),
                        key=lambda pk: first[pk])
     stats.premieres = len(premieres)
+    for pk in premieres:
+        stats.premiere_months[first[pk].astimezone(tz).month - 1] += 1
     stats.premiere_titles = [titles[pk] for pk in premieres]
     durations = {a.license_id: a.license.duration or timedelta(0) for a in airings}
     stats.premiere_runtime = int(sum(durations[pk].total_seconds() for pk in premieres))
@@ -161,11 +171,11 @@ def _broadcast_stats(stats: YearStats, user) -> None:
 
 def _waiting(stats: YearStats, user) -> None:
     start, end = year_bounds(stats.year)
-    stats.waiting = (_films()
-                     .filter(profile__okuser=user, confirmed=True,
-                             created_at__gte=start, created_at__lt=end,
-                             contribution__isnull=True)
-                     .count())
+    films = _films().filter(confirmed=True, created_at__gte=start, created_at__lt=end,
+                            contribution__isnull=True)
+    if user is not None:
+        films = films.filter(profile__okuser=user)
+    stats.waiting = films.count()
 
 
 def _clip(begin, finish, start, end):
@@ -178,6 +188,7 @@ def _clip(begin, finish, start, end):
 
 
 def _rental_stats(stats: YearStats, user) -> None:
+    """Rentals and room hours of one user, or of everybody when ``user`` is None."""
     if not apps.is_installed('rental'):
         return
     from rental.models import RentalItem
@@ -186,17 +197,19 @@ def _rental_stats(stats: YearStats, user) -> None:
 
     start, end = year_bounds(stats.year)
     tz = timezone.get_current_timezone()
-    requests = (RentalRequest.objects
-                .filter(user=user, status__in=RENTED)
-                .exclude(rental_type='room'))
+    requests = RentalRequest.objects.filter(status__in=RENTED).exclude(rental_type='room')
+    if user is not None:
+        requests = requests.filter(user=user)
     days = set()
     counted = 0
+    people = set()
     for request in requests:
         span = _clip(request.actual_start_date or request.requested_start_date,
                      request.actual_end_date or request.requested_end_date, start, end)
         if span is None:
             continue
         counted += 1
+        people.add(request.user_id)
         day = span[0].astimezone(tz).date()
         last = span[1].astimezone(tz).date()
         while day <= last:
@@ -204,6 +217,7 @@ def _rental_stats(stats: YearStats, user) -> None:
             day += timedelta(days=1)
     stats.rentals = counted
     stats.rental_days = len(days)
+    stats.rental_people = len(people)
     if counted:
         items = Counter()
         for item in (RentalItem.objects
@@ -214,12 +228,14 @@ def _rental_stats(stats: YearStats, user) -> None:
                 # By description, so two cameras of the same model count together.
                 items[item.inventory_item.description or str(item.inventory_item)] += 1
         if items:
-            stats.top_item = items.most_common(1)[0][0]
+            # The first line only: descriptions often list the accessories below.
+            stats.top_item = items.most_common(1)[0][0].strip().splitlines()[0].strip()
 
     seconds = Counter()
-    for room in (RoomRental.objects
-                 .filter(rental_request__user=user, rental_request__status__in=RENTED)
-                 .select_related('room', 'rental_request')):
+    rooms = RoomRental.objects.filter(rental_request__status__in=RENTED)
+    if user is not None:
+        rooms = rooms.filter(rental_request__user=user)
+    for room in rooms.select_related('room', 'rental_request'):
         span = _clip(room.requested_start_date or room.rental_request.requested_start_date,
                      room.requested_end_date or room.rental_request.requested_end_date, start, end)
         if span is None:
@@ -269,4 +285,154 @@ def year_stats(user, year: int, fetch_views=None) -> YearStats:
         if fetch_views and stats.airings:
             _mediathek_stats(stats, user, fetch_views)
     _rental_stats(stats, user)
+    return stats
+
+
+# --- the channel's own year ----------------------------------------------------------
+
+REEL_MARK = '_Reel_'     # reels are stored as <number>_Reel_<yymmdd>.mp4 next to the programme
+
+
+@dataclass
+class ChannelStats(YearStats):
+    """The numbers of the whole channel: the broadcasts of everybody plus the other modules."""
+
+    producers: int = 0             # people with a broadcast in the year
+    new_profiles: int = 0          # verified profiles registered in the year
+    new_members: int = 0           # of them, members from the start
+    guest_films: int = 0           # films taken over from other channels in the year
+    exported: int = 0              # own films given to the exchange for the first time
+    licenses: int = 0              # releases of the year that are confirmed
+    signed_digital: int = 0        # of them, signed on a tablet or phone
+    live: int = 0                  # live broadcasts
+    projects: int = 0
+    participants: int = 0
+    project_hours: int = 0
+    top_age: str = ''              # the age group with most participants, e.g. '11-14'
+    top_age_count: int = 0
+    projects_outside: int = 0      # projects at an outside place
+    reels: int = 0
+    reel_films: int = 0
+    new_items: int = 0             # devices added to the inventory
+    library_videos: int = 0
+
+
+AGE_GROUPS = (
+    ('tn_0_bis_6', '0–6'), ('tn_7_bis_10', '7–10'), ('tn_11_bis_14', '11–14'),
+    ('tn_15_bis_18', '15–18'), ('tn_19_bis_34', '19–34'), ('tn_35_bis_50', '35–50'),
+    ('tn_51_bis_65', '51–65'), ('tn_ueber_65', '65+'),
+)
+
+
+def _not_new(year: int) -> set:
+    """Films on air that are no new films of the channel: taken over from the exchange, info blocks."""
+    films = set(_films().filter(infoblock=True).values_list('pk', flat=True))
+    if apps.is_installed('austausch'):
+        from austausch.models import ExchangeImport
+
+        films |= set(ExchangeImport.objects.filter(status='completed', license__isnull=False)
+                     .values_list('license_id', flat=True))
+    return films
+
+
+def _people_stats(stats: ChannelStats, start, end) -> None:
+    from registration.models import Profile
+
+    new = Profile.objects.filter(created_at__gte=start, created_at__lt=end, verified=True)
+    stats.new_profiles = new.count()
+    stats.new_members = new.filter(member=True).count()
+
+
+def _license_stats(stats: ChannelStats, start, end) -> None:
+    films = _films().filter(created_at__gte=start, created_at__lt=end, confirmed=True)
+    if apps.is_installed('austausch'):
+        from austausch.models import ExchangeImport
+
+        films = films.exclude(pk__in=ExchangeImport.objects.filter(license__isnull=False)
+                              .values('license_id'))
+    stats.licenses = films.count()
+    stats.signed_digital = films.exclude(signature_signed_at__isnull=True).count()
+    stats.live = _airings(stats.year).filter(license__is_live=True).count()
+
+
+def _exchange_stats(stats: ChannelStats, start, end) -> None:
+    if not apps.is_installed('austausch'):
+        return
+    from austausch.models import ExchangeImport
+    from austausch.models import ExportedLicense
+
+    stats.guest_films = (ExchangeImport.objects
+                         .filter(status='completed', completed_at__gte=start, completed_at__lt=end)
+                         .values('license_id').distinct().count())
+    stats.exported = ExportedLicense.objects.filter(first_exported_at__gte=start,
+                                                    first_exported_at__lt=end).count()
+
+
+def _project_stats(stats: ChannelStats, start, end) -> None:
+    if not apps.is_installed('projects'):
+        return
+    from django.db.models import Sum
+    from projects.models import Project
+
+    projects = Project.objects.filter(date__gte=start.date(), date__lt=end.date())
+    stats.projects = projects.count()
+    if not stats.projects:
+        return
+    names = [name for name, _label in AGE_GROUPS] + ['tn_age_not_given']
+    sums = projects.aggregate(**{name: Sum(name) for name in names}, time=Sum('duration'))
+    stats.participants = sum(sums[name] or 0 for name in names)
+    stats.project_hours = round((sums['time'] or timedelta(0)).total_seconds() / 3600)
+    best = max(AGE_GROUPS, key=lambda group: sums[group[0]] or 0)
+    stats.top_age, stats.top_age_count = best[1], sums[best[0]] or 0
+    stats.projects_outside = projects.filter(external_venue=True).count()
+
+
+def _reel_stats(stats: ChannelStats, start, end) -> None:
+    if not apps.is_installed('media_files'):
+        return
+    from media_files.models import VideoFile
+
+    reels = VideoFile.objects.filter(filename__contains=REEL_MARK,
+                                     last_modified__gte=start, last_modified__lt=end)
+    stats.reels = reels.count()
+    stats.reel_films = reels.values('number').distinct().count()
+
+
+def _inventory_stats(stats: ChannelStats, start, end) -> None:
+    if not apps.is_installed('inventory'):
+        return
+    from inventory.models import InventoryItem
+
+    stats.new_items = InventoryItem.objects.filter(date_added__gte=start.date(),
+                                                   date_added__lt=end.date()).count()
+
+
+def _library_stats(stats: ChannelStats, totals) -> None:
+    if not totals:
+        return
+    stats.views = totals.get('views', 0)
+    stats.watch_seconds = totals.get('watch_seconds', 0)
+    stats.completed = totals.get('completed', 0)
+    stats.library_videos = totals.get('videos', 0)
+    stats.top_viewed = totals.get('top_title', '')
+    stats.top_viewed_views = totals.get('top_views', 0)
+    stats.views_in_year = True
+
+
+def channel_stats(year: int, library=None) -> ChannelStats:
+    """Count the channel's year; ``library`` are the media library totals of the year."""
+    stats = ChannelStats(year=year)
+    start, end = year_bounds(year)
+    if apps.is_installed('contributions'):
+        _broadcast_stats(stats, None, guests=_not_new(year))
+        _waiting(stats, None)
+        stats.producers = recipients(year).count()
+        _license_stats(stats, start, end)
+    _people_stats(stats, start, end)
+    _exchange_stats(stats, start, end)
+    _project_stats(stats, start, end)
+    _reel_stats(stats, start, end)
+    _inventory_stats(stats, start, end)
+    _rental_stats(stats, None)
+    _library_stats(stats, library)
     return stats

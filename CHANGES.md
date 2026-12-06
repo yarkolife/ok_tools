@@ -1,3 +1,14 @@
+2026-12-06 (Version 4.92.0)
+==========================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: Migration
+
+* **rueckblick: the channel's own year in review, for staff and as a public page**
+  * *Weitere → Jahresrückblick des Kanals*, button "Karten des Kanals <year> erstellen" (year from the settings): cards of the whole channel in 9:16 and 16:9, counted from all modules. People on air, new verified users and how many became members right away; new films (first broadcast in the year, without exchange films and info blocks) with two film pictures; hours on air, programmes, broadcasts, live broadcasts; confirmed releases of the year and how many were signed digitally; media library views, hours watched, views to the end and the most watched video of the channel (export of the year, else the nightly statistics); projects with participants, the largest age group and projects elsewhere; reels (files `<number>_Reel_<date>.mp4` in the media files, by file date); films taken over from other channels and own films passed on for the first time; all rentals, room hours and new devices in the inventory; the month with most new films. Cards without a number are left out.
+  * Only staff see the cards until "Öffentlich" is ticked; then anybody opens them without login at `/jahresrueckblick/kanal/<year>/` (also `story/` and `wide/`), with share, save and ZIP (`kanal-jahresrueckblick-<year>.zip`). The detail view shows the cards as small pictures.
+
+
 2026-12-06 (Version 4.91.1)
 ==========================
 

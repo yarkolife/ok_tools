@@ -1,5 +1,6 @@
 """Admin of the year in review: settings, the list of reviews and the two big buttons."""
 
+from .models import KanalRueckblick
 from .models import Rueckblick
 from .models import RueckblickConfig
 from django.conf import settings
@@ -187,3 +188,82 @@ class RueckblickAdmin(ModelAdmin):
                           % {'year': year}, messages.SUCCESS)
         return redirect('admin:rueckblick_rueckblick_changelist')
 
+
+
+@admin.register(KanalRueckblick)
+class KanalRueckblickAdmin(ModelAdmin):
+    """The channel's own year: make the cards, look at them, make the page public."""
+
+    list_display = ['year', 'card_count', 'rendered_at', 'public', 'page_link', 'public_link']
+    list_editable = ['public']
+    fields = ['year', 'public', 'page_link', 'public_link', 'previews', 'card_list', 'rendered_at', 'stats']
+    readonly_fields = ['year', 'page_link', 'public_link', 'previews', 'card_list', 'rendered_at', 'stats']
+    change_list_template = 'admin/rueckblick/kanalrueckblick/change_list.html'
+
+    def has_add_permission(self, request):
+        """Made by the button, never by hand."""
+        return False
+
+    @admin.display(description=_('Cards'))
+    def card_count(self, obj):
+        """How many cards there are."""
+        return len(obj.cards or [])
+
+    @admin.display(description=_('Cards'))
+    def card_list(self, obj):
+        """What every card says, one per line."""
+        return format_html('<br>'.join('{}' for _card in obj.cards or []),
+                           *[card.get('text', card['key']) for card in obj.cards or []])
+
+    @admin.display(description=_('Pictures'))
+    def previews(self, obj):
+        """The 16:9 cards, small."""
+        from .views import _picture_url
+
+        if not obj.rendered_at:
+            return '-'
+        return format_html('<div style="display:flex;flex-wrap:wrap;gap:8px">{}</div>', format_html(''.join(
+            '<a href="{0}" target="_blank" rel="noopener"><img src="{0}" alt="" '
+            'style="width:240px;border-radius:6px"></a>' for _card in obj.cards),
+            *[_picture_url(obj, card['key'], 'wide') for card in obj.cards]))
+
+    @admin.display(description=_('Page'))
+    def page_link(self, obj):
+        """The page for staff (and, once public, for everybody with the link)."""
+        if not obj.rendered_at:
+            return '-'
+        return format_html('<a href="{}" target="_blank" rel="noopener">{}</a>',
+                           reverse('rueckblick:show', args=[obj.token]),
+                           pgettext('year in review', 'Open'))
+
+    @admin.display(description=_('Public address'))
+    def public_link(self, obj):
+        """The plain address for the website, once public."""
+        if not obj.public or not obj.rendered_at:
+            return '-'
+        url = reverse('rueckblick:channel', args=[obj.year])
+        return format_html('<a href="{0}" target="_blank" rel="noopener">{0}</a>', url)
+
+    def get_urls(self):
+        """Add the button above the list."""
+        info = self.model._meta.app_label, self.model._meta.model_name
+        return [
+            path('build/', self.admin_site.admin_view(self.build_view), name='%s_%s_build' % info),
+        ] + super().get_urls()
+
+    def changelist_view(self, request, extra_context=None):
+        """Name the configured year on the button."""
+        extra_context = {**(extra_context or {}), 'review_year': RueckblickConfig.get_config().year}
+        return super().changelist_view(request, extra_context)
+
+    def build_view(self, request):
+        """Count and render the channel's year of the settings in the background."""
+        from .tasks import build_channel_task
+
+        if request.method != 'POST' or not self.has_change_permission(request):
+            raise PermissionDenied()
+        year = RueckblickConfig.get_config().year
+        build_channel_task.delay(year)
+        self.message_user(request, _('The channel cards for %(year)s are being made in the background; '
+                                     'reload this list in a minute.') % {'year': year}, messages.SUCCESS)
+        return redirect('admin:rueckblick_kanalrueckblick_changelist')

@@ -17,3 +17,11 @@ def send_all_task(year: int) -> int:
     from .services.mail import send_all
 
     return send_all(year)
+
+
+@shared_task
+def build_channel_task(year: int) -> bool:
+    """Count and render the channel's own year."""
+    from .services.build import build_channel
+
+    return bool(build_channel(year))

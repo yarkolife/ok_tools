@@ -344,3 +344,105 @@ def test_a_peertube_export_gives_the_numbers_of_the_year(year_of_films, media):
     card = next(c for c in build_cards(stats, 'John') if c.key == 'mediathek')
     assert card.value == '40' and card.label == f'views in {YEAR}'
     assert card.lines[:2] == ['3 h watched', '12 times watched to the end']
+
+
+# --- the channel's own year -------------------------------------------------------------
+
+@pytest.fixture
+def channel_year(year_of_films, user, license_dict, user_dict):
+    """The films above plus a guest film, a project, two reels, members and a rental-free year."""
+    from austausch.models import ExchangeImport
+    from austausch.models import ExchangeItem
+    from austausch.models import ExportedLicense
+    from media_files.models import StorageLocation
+    from media_files.models import VideoFile
+    from projects.models import Project
+    from projects.models import ProjectLeader
+    from registration.models import Profile
+
+    guest = _film(user, license_dict, 'Guest film', minutes=20)
+    _air(guest, YEAR, 6)
+    item = ExchangeItem.objects.create(contribution_id=1, filename='g.mp4', file_path='/g.mp4', file_type='video')
+    ExchangeImport.objects.create(exchange_item=item, status='completed', license=guest,
+                                  completed_at=datetime(YEAR, 6, 1, tzinfo=TZ))
+    ExportedLicense.objects.create(license_number=4711)
+    ExportedLicense.objects.update(first_exported_at=datetime(YEAR, 2, 1, tzinfo=TZ))
+
+    leader = ProjectLeader.objects.create(name='Leader')
+    Project.objects.create(title='Workshop', date=date(YEAR, 5, 4), external_venue=True,
+                           jugendmedienschutz=False, project_leader=leader, duration=timedelta(hours=3),
+                           tn_7_bis_10=4, tn_11_bis_14=12, tn_19_bis_34=2)
+    Project.objects.create(title='Last year', date=date(YEAR - 1, 5, 4), external_venue=False,
+                           jugendmedienschutz=False, project_leader=leader, tn_11_bis_14=99)
+
+    storage = StorageLocation.objects.create(name='Preview', path='/tmp/')
+    for number, day in ((101, 3), (102, 4)):
+        VideoFile.objects.create(number=number, filename=f'{number}_Reel_25010{day}.mp4', storage_location=storage,
+                                 file_path=f'{number}_Reel.mp4', last_modified=datetime(YEAR, 1, day, tzinfo=TZ))
+    VideoFile.objects.create(number=103, filename='103_film.mp4', storage_location=storage,
+                             file_path='103_film.mp4', last_modified=datetime(YEAR, 1, 5, tzinfo=TZ))
+
+    Profile.objects.filter(okuser=user).update(created_at=datetime(YEAR, 3, 1, tzinfo=TZ), verified=True,
+                                               member=True)
+    unverified = create_user(dict(user_dict, email='new@example.org'))
+    Profile.objects.filter(okuser=unverified).update(created_at=datetime(YEAR, 4, 1, tzinfo=TZ), verified=False)
+    return user
+
+
+@pytest.mark.django_db
+def test_channel_numbers_come_from_all_modules(channel_year):
+    from rueckblick.selectors import channel_stats
+
+    stats = channel_stats(YEAR, library={'views': 1200, 'watch_seconds': 7200, 'completed': 300,
+                                         'videos': 2, 'top_title': 'New film', 'top_views': 900})
+    assert stats.producers == 1
+    assert stats.new_profiles == 1               # only verified profiles count
+    assert stats.new_members == 1
+    assert stats.airings == 6                    # the guest film is on air ...
+    assert stats.premieres == 1                  # ... but no new film of the channel
+    assert stats.guest_films == 1 and stats.exported == 1
+    assert stats.projects == 1 and stats.participants == 18 and stats.project_hours == 3
+    assert (stats.top_age, stats.top_age_count) == ('11–14', 12)
+    assert stats.projects_outside == 1
+    assert (stats.reels, stats.reel_films) == (2, 2)
+    assert stats.views == 1200 and stats.top_viewed == 'New film'
+
+
+@pytest.mark.django_db
+def test_channel_cards(channel_year, media):
+    from rueckblick.cards import build_channel_cards
+    from rueckblick.selectors import channel_stats
+
+    cards = build_channel_cards(channel_stats(YEAR), photos=0)
+    keys = [card.key for card in cards]
+    assert keys == ['cover', 'people', 'premieres', 'airtime', 'licenses', 'projects', 'reels', 'exchange',
+                    'month', 'thanks']
+
+
+@pytest.mark.django_db
+def test_channel_page_only_for_staff_until_public(client, channel_year, media, user_dict):
+    from rueckblick.services.build import build_channel
+
+    review = build_channel(YEAR)
+    assert (review.folder / 'cover-story.png').exists()
+    show = reverse('rueckblick:show', args=[review.token])
+    plain = reverse('rueckblick:channel', args=[YEAR])
+    picture = reverse('rueckblick:picture', args=[review.token, 'cover', 'wide'])
+    assert client.get(show).status_code == 404
+    assert client.get(plain).status_code == 404
+    assert client.get(picture).status_code == 404
+
+    staff = create_user(dict(user_dict, email='staff@example.org'), is_staff=True)
+    client.force_login(staff)
+    assert client.get(show).status_code == 200
+    archive = client.get(reverse('rueckblick:archive', args=[review.token]))
+    assert archive['Content-Disposition'] == f'attachment; filename="kanal-jahresrueckblick-{YEAR}.zip"'
+    client.logout()
+
+    review.public = True
+    review.save()
+    page = client.get(plain)
+    assert page.status_code == 200
+    assert 'noindex' not in page.content.decode()
+    assert client.get(picture).status_code == 200
+    assert client.get(reverse('rueckblick:channel_story', args=[YEAR])).status_code == 200

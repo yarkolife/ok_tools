@@ -1,8 +1,11 @@
 """Make a user's review: count, build the cards, render and keep the pictures."""
 
 from ..cards import build_cards
+from ..cards import build_channel_cards
+from ..models import KanalRueckblick
 from ..models import Rueckblick
 from ..models import RueckblickConfig
+from ..selectors import channel_stats
 from ..selectors import recipients
 from ..selectors import year_stats
 from . import media
@@ -104,6 +107,37 @@ def build(user, year: int, config=None, fetch_views=None):
     return review
 
 
+def build_channel(year: int, config=None):
+    """Count and render the channel's own year; the review is kept even without numbers."""
+    config = config or RueckblickConfig.get_config()
+    stats = channel_stats(year, library=media.channel_library(year))
+    review = KanalRueckblick.objects.filter(year=year).first() or KanalRueckblick(year=year)
+    review.stats = stats.as_dict()
+    review.save()
+
+    organization = organization_name()
+    website = config.website_label()
+    photos = film_photos(stats) if stats.premieres else []
+    with translation.override(language()):
+        from django.utils.translation import pgettext
+
+        heading = pgettext('year in review', 'Year in review')
+        cards = build_channel_cards(stats, photos=len(photos))
+        letters = ''.join(str(MONTHS[i])[0] for i in range(1, 13))
+        shutil.rmtree(review.folder, ignore_errors=True)
+        review.folder.mkdir(parents=True, exist_ok=True)
+        for card in cards:
+            for fmt in FORMATS:
+                review.picture(card.key, fmt).write_bytes(
+                    render_card(card, fmt, str(heading), year, organization, website, month_letters=letters,
+                                pictures=photos if card.pictures else None))
+
+    review.cards = [{'key': card.key, 'text': card_text(card)} for card in cards]
+    review.rendered_at = timezone.now()
+    review.save(update_fields=['cards', 'rendered_at'])
+    return review
+
+
 def card_text(card) -> str:
     """Return what a card says as one line (alternative text of the picture)."""
     parts = [card.kicker, card.title, f'{card.value} {card.label}'.strip(), *card.lines]
@@ -136,6 +170,12 @@ def zip_bytes(review) -> bytes:
     return out.getvalue()
 
 
+def file_prefix(review) -> str:
+    """'jahresrueckblick-2026' or, for the channel, 'kanal-jahresrueckblick-2026'."""
+    channel = 'kanal-' if isinstance(review, KanalRueckblick) else ''
+    return f'{channel}jahresrueckblick-{review.year}'
+
+
 def download_name(review, number: int, key: str, fmt: str) -> str:
     """'jahresrueckblick-2026-02-airings-story.png'."""
-    return f'jahresrueckblick-{review.year}-{number:02d}-{key}-{fmt}.png'
+    return f'{file_prefix(review)}-{number:02d}-{key}-{fmt}.png'

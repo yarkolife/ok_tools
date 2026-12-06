@@ -4,7 +4,7 @@ ok_tools
 
 A universal set of tools to support administrative tasks for community media organizations. Originally developed for the Offener Kanal system of Medienanstalt Sachsen-Anhalt, now configurable for any organization.
 
-**Current Version**: 4.91.1
+**Current Version**: 4.92.0
 **Last Updated**: 6 December 2026
 
 Features
@@ -193,6 +193,9 @@ Features
     person on every card, as 9:16 (stories, reels) and 16:9 (YouTube, presentations)
   - Three personal links in the mail (no login): 9:16 filling the phone's screen with "Teilen", 16:9, and all cards
     as ZIP; pictures kept outside the public media
+  - The channel's own year: people on air, new verified users and members, new films, hours on air, releases,
+    media library, projects and participants, reels, programme exchange, rentals and rooms, the month with most new
+    films; for staff, and once marked public at ``/jahresrueckblick/kanal/<year>/`` without login
   - Admin: "Make all cards" and "Send mails" (background jobs), test mail to oneself, render again per person,
     who opened it; dashboard banner in a chosen period; next year only the year is changed
 

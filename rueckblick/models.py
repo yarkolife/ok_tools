@@ -123,3 +123,43 @@ class Rueckblick(models.Model):
     def picture(self, key: str, fmt: str) -> Path:
         """Path of one card picture."""
         return self.folder / f'{key}-{fmt}.png'
+
+
+class KanalRueckblick(models.Model):
+    """The channel's own year: its numbers and cards, for staff and, once released, for everybody."""
+
+    year = models.PositiveSmallIntegerField(unique=True, verbose_name=_('Year'))
+    token = models.CharField(max_length=32, unique=True, editable=False)
+    stats = models.JSONField(default=dict, blank=True, verbose_name=_('Numbers'))
+    cards = models.JSONField(default=list, blank=True, verbose_name=_('Cards'))
+    rendered_at = models.DateTimeField(null=True, blank=True, verbose_name=_('Rendered at'))
+    public = models.BooleanField(
+        default=False, verbose_name=_('Public'),
+        help_text=_('Anybody can open the page /jahresrueckblick/kanal/<year>/ without logging in, '
+                    'e.g. linked from the website. Otherwise only staff see it.'))
+
+    class Meta:
+        """Names in the admin."""
+
+        verbose_name = _("Channel's year in review")
+        verbose_name_plural = _("Channel's year in review")
+        ordering = ['-year']
+
+    def __str__(self):
+        """Return a short label for lists."""
+        return f'{_("Channel")} {self.year}'
+
+    def save(self, *args, **kwargs):
+        """Give a new review its random token."""
+        if not self.token:
+            self.token = uuid.uuid4().hex
+        super().save(*args, **kwargs)
+
+    @property
+    def folder(self) -> Path:
+        """Where the pictures are kept, next to the personal ones."""
+        return Path(settings.MEDIA_ROOT) / '.rueckblick' / str(self.year) / f'kanal-{self.token}'
+
+    def picture(self, key: str, fmt: str) -> Path:
+        """Path of one card picture."""
+        return self.folder / f'{key}-{fmt}.png'

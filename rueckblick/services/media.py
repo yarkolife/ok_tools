@@ -230,3 +230,56 @@ def collected_numbers(year: int):
         numbers = period(License.objects.filter(pk=video.license_id), date(year, 1, 1), date(year + 1, 1, 1))
         return dict(numbers, in_year=True)
     return fetch
+
+
+def _titles_by_uuid() -> dict:
+    """``{video uuid: film title}`` of every release with a media library link."""
+    from licenses.models import License
+
+    titles = {}
+    for url, title in (License.objects.exclude(mediathek_url__isnull=True).exclude(mediathek_url='')
+                       .values_list('mediathek_url', 'title')):
+        key = video_uuid(url)
+        if key:
+            titles[key] = title
+    return titles
+
+
+def channel_library(year: int) -> Optional[dict]:
+    """Return the media library numbers of the whole channel in the year, or None.
+
+    From the export of the year (every video of the channel), else from the
+    numbers collected every night (no "to the end" there).
+    """
+    videos = load_export(year)
+    if videos is not None:
+        watched = [video for video in videos.values() if video.get('viewers')]
+        if not watched:
+            return None
+        top = max(watched, key=lambda video: int(video.get('viewers') or 0))
+        return {
+            'views': sum(int(video.get('viewers') or 0) for video in watched),
+            'watch_seconds': sum(int(video.get('watch_seconds') or 0) for video in watched),
+            'completed': sum(int(video.get('completed') or 0) for video in watched),
+            'videos': len(watched),
+            'top_title': _titles_by_uuid().get(top.get('uuid'), ''),
+            'top_views': int(top.get('viewers') or 0),
+        }
+    try:
+        from django.db.models import Sum
+        from licenses.models import MediathekDay
+    except Exception:
+        return None
+    days = MediathekDay.objects.filter(date__year=year)
+    totals = days.aggregate(views=Sum('viewers'), seconds=Sum('watch_seconds'))
+    if not totals['views']:
+        return None
+    top = (days.values('video__license__title').annotate(total=Sum('viewers')).order_by('-total').first())
+    return {
+        'views': totals['views'],
+        'watch_seconds': totals['seconds'] or 0,
+        'completed': 0,
+        'videos': days.filter(viewers__gt=0).values('video').distinct().count(),
+        'top_title': (top['video__license__title'] or '') if top else '',
+        'top_views': top['total'] if top else 0,
+    }

@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex, nofollow">
+{% if not channel %}<meta name="robots" content="noindex, nofollow">{% endif %}
 <meta name="theme-color" content="#00222D">
-<title>{% blocktranslate with year=review.year %}Your year {{ year }}{% endblocktranslate %}</title>
+<title>{% if channel %}{% blocktranslate with name=name year=review.year %}{{ name }} · year in review {{ year }}{% endblocktranslate %}{% else %}{% blocktranslate with year=review.year %}Your year {{ year }}{% endblocktranslate %}{% endif %}</title>
 <style>
   :root { --bg: #00222D; --card: #0A3A48; --line: #1B4957; --text: #E4EDEF; --muted: #A9C2C9; --accent: #CF9A5E; }
   * { box-sizing: border-box; }
@@ -59,7 +59,7 @@
 <body{% if fixed == 'story' %} class="full"{% endif %}>
   <div class="bar" aria-hidden="true">{% for card in cards %}<span></span>{% endfor %}</div>
   <div class="top">
-    <h1>{% blocktranslate with name=review.name year=review.year %}{{ name }} · year in review {{ year }}{% endblocktranslate %}</h1>
+    <h1>{% blocktranslate with name=name year=review.year %}{{ name }} · year in review {{ year }}{% endblocktranslate %}</h1>
     <div class="formats" role="group" aria-label="{% trans 'Format' %}"{% if fixed %} hidden{% endif %}>
       <button type="button" data-format="story" aria-pressed="true">9:16</button>
       <button type="button" data-format="wide" aria-pressed="false">16:9</button>

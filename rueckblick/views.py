@@ -4,11 +4,16 @@ The link carries the review's random token, so it opens without logging in
 (also on the phone, where people share the pictures). Pictures are kept in a
 dot folder of the media that nginx does not serve; only these views give
 them out.
+
+The channel's own review has a token as well, but opens only for staff
+until it is made public; then also at ``kanal/<year>/``.
 """
 
+from .models import KanalRueckblick
 from .models import Rueckblick
 from .models import RueckblickConfig
 from .services.build import download_name
+from .services.build import file_prefix
 from .services.build import zip_bytes
 from .services.render import FORMATS
 from django.contrib.auth.decorators import login_required
@@ -19,11 +24,17 @@ from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
 from django.shortcuts import render
 from django.utils import timezone
+from django.utils.translation import gettext as _
 from django.views.decorators.cache import never_cache
 
 
-def _review(token) -> Rueckblick:
-    review = get_object_or_404(Rueckblick, token=token)
+def _review(request, token):
+    """The personal review of the token, or the channel's for staff and once it is public."""
+    review = Rueckblick.objects.filter(token=token).first()
+    if review is None:
+        review = get_object_or_404(KanalRueckblick, token=token)
+        if not review.public and not getattr(request.user, 'is_staff', False):
+            raise Http404()
     if not review.rendered_at:
         raise Http404()
     return review
@@ -36,9 +47,26 @@ def show(request, token, fmt=None):
     With ``fmt`` the page keeps to one format: ``story`` fills a phone's
     screen, ``wide`` shows the 16:9 pictures. Without it the visitor chooses.
     """
-    review = _review(token)
-    if not review.opened_at:
+    review = _review(request, token)
+    if isinstance(review, Rueckblick) and not review.opened_at:
         Rueckblick.objects.filter(pk=review.pk).update(opened_at=timezone.now())
+    return _page(request, review, fmt)
+
+
+@never_cache
+def channel(request, year, fmt=None):
+    """The channel's review of a year at a plain address, once it is public."""
+    review = get_object_or_404(KanalRueckblick, year=year, public=True, rendered_at__isnull=False)
+    return _page(request, review, fmt)
+
+
+def _page(request, review, fmt):
+    if isinstance(review, KanalRueckblick):
+        from .services.build import organization_name
+
+        name = organization_name() or _('Our channel')
+    else:
+        name = review.name
     cards = [
         {
             'number': number,
@@ -49,7 +77,10 @@ def show(request, token, fmt=None):
         }
         for number, card in enumerate(review.cards, 1)
     ]
-    return render(request, 'rueckblick/show.html', {'review': review, 'cards': cards, 'fixed': fmt})
+    return render(request, 'rueckblick/show.html', {
+        'review': review, 'cards': cards, 'fixed': fmt, 'name': name,
+        'channel': isinstance(review, KanalRueckblick),
+    })
 
 
 def _picture_url(review, key, fmt) -> str:
@@ -62,7 +93,7 @@ def _picture_url(review, key, fmt) -> str:
 
 def picture(request, token, key, fmt):
     """One card picture; ``?download=1`` saves it under a readable name."""
-    review = _review(token)
+    review = _review(request, token)
     keys = [card['key'] for card in review.cards]
     if fmt not in FORMATS or key not in keys:
         raise Http404()
@@ -79,9 +110,9 @@ def picture(request, token, key, fmt):
 
 def archive(request, token):
     """All pictures of the review as one ZIP."""
-    review = _review(token)
+    review = _review(request, token)
     response = HttpResponse(zip_bytes(review), content_type='application/zip')
-    response['Content-Disposition'] = f'attachment; filename="jahresrueckblick-{review.year}.zip"'
+    response['Content-Disposition'] = f'attachment; filename="{file_prefix(review)}.zip"'
     return response
 
 

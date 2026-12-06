@@ -108,6 +108,7 @@ MODEL_SECTIONS: dict[str, str] = {
     "beitraege.Thema": "settings",
     # Once a year, so not among the daily work
     "rueckblick.Rueckblick": "more",
+    "rueckblick.KanalRueckblick": "more",
     # System: logs, imports, background jobs
     "notifications.NotificationsStats": "system",
     "updates.SystemUpdate": "system",
@@ -179,6 +180,7 @@ MODEL_ICONS: dict[str, str] = {
     "beitraege.Beitrag": "campaign",
     "beitraege.Thema": "sell",
     "rueckblick.Rueckblick": "auto_awesome",
+    "rueckblick.KanalRueckblick": "celebration",
     "handbuch.Handbuch": "menu_book",
     "tools.InstagramPartner": "handshake",
     "tools.SlideshowProject": "slideshow",
