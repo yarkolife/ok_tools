@@ -38,21 +38,33 @@
   .more a { color: var(--accent); }
   button:focus-visible, a:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
   [hidden] { display: none !important; }
+  /* 9:16 link: the card fills the phone's screen, the buttons sit under it */
+  body.full { height: 100dvh; min-height: 0; overflow: hidden; position: relative; }
+  .full .bar { position: absolute; z-index: 2; left: 0; right: 0; top: env(safe-area-inset-top); padding: 10px 12px; }
+  .full .bar span { background: rgba(255,255,255,.3); }
+  .full .bar span.done { background: rgba(255,255,255,.85); }
+  .full .bar span.now { background: var(--accent); }
+  .full .bar { margin: 0 auto; max-width: min(100vw, calc((100dvh - 76px) * 9 / 16)); }
+  .full .top, .full .more { display: none; }
+  .full .stage { padding: 0; }
+  .full .stage img { max-height: 100%; max-width: 100vw; height: auto; border-radius: 0; box-shadow: none; }
+  .full .actions { padding: 10px 12px; }
+  @media (min-aspect-ratio: 3/4) { .full .stage { padding: 12px 0 0; } .full .stage img { border-radius: 14px; } }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 </style>
 </head>
-<body>
+<body{% if fixed == 'story' %} class="full"{% endif %}>
   <div class="bar" aria-hidden="true">{% for card in cards %}<span></span>{% endfor %}</div>
   <div class="top">
     <h1>{% blocktranslate with name=review.name year=review.year %}{{ name }} · year in review {{ year }}{% endblocktranslate %}</h1>
-    <div class="formats" role="group" aria-label="{% trans 'Format' %}">
+    <div class="formats" role="group" aria-label="{% trans 'Format' %}"{% if fixed %} hidden{% endif %}>
       <button type="button" data-format="story" aria-pressed="true">9:16</button>
       <button type="button" data-format="wide" aria-pressed="false">16:9</button>
     </div>
   </div>
 
   <main class="stage">
-    <img id="picture" src="{{ cards.0.formats.story }}" alt="{{ cards.0.text }}">
+    <img id="picture" src="{% if fixed == 'wide' %}{{ cards.0.formats.wide }}{% else %}{{ cards.0.formats.story }}{% endif %}" alt="{{ cards.0.text }}">
     <button type="button" class="tap prev" aria-label="{% trans 'Previous card' %}"></button>
     <button type="button" class="tap next" aria-label="{% trans 'Next card' %}"></button>
     <p class="sr" id="position" aria-live="polite"></p>
@@ -76,7 +88,8 @@
     var download = document.getElementById('download');
     var position = document.getElementById('position');
     var index = 0;
-    var format = window.matchMedia('(min-aspect-ratio: 4/3)').matches ? 'wide' : 'story';
+    var fixed = '{{ fixed|default:"" }}';
+    var format = fixed || (window.matchMedia('(min-aspect-ratio: 4/3)').matches ? 'wide' : 'story');
     var canShareFiles = !!(navigator.canShare && window.File &&
       navigator.canShare({ files: [new File([''], 'x.png', { type: 'image/png' })] }));
     share.hidden = !canShareFiles;

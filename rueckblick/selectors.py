@@ -6,6 +6,11 @@ repeated count too. A film is new in the year when its very first broadcast
 falls into the year: imported old releases carry the import date in
 ``created_at``, their first broadcast is older. Screen boards (text panels)
 are no films and are left out.
+
+The cards tell time on air rather than counts, so the months and the
+programme of the year are measured in airtime. Views come from the
+PeerTube media library (``License.mediathek_url``), only what its public
+API gives: the number of views of each video so far.
 """
 
 from collections import Counter
@@ -37,7 +42,16 @@ class YearStats:
     older_shows: int = 0
     top_show: str = ''
     top_show_airings: int = 0
+    top_show_airtime: int = 0                  # seconds
+    premiere_titles: List[str] = field(default_factory=list)
+    premiere_runtime: int = 0                  # seconds, length of the new films together
+    photo_licenses: List[int] = field(default_factory=list)   # license numbers to take a frame from
     months: List[int] = field(default_factory=lambda: [0] * 12)
+    month_airtime: List[int] = field(default_factory=lambda: [0] * 12)   # minutes
+    views: int = 0
+    viewed_films: int = 0
+    top_viewed: str = ''
+    top_viewed_views: int = 0
     rentals: int = 0
     rental_days: int = 0
     top_item: str = ''
@@ -98,10 +112,15 @@ def _broadcast_stats(stats: YearStats, user) -> None:
     per_show = Counter()
     time_per_show = Counter()
     titles = {}
+    numbers = {}
+    month_seconds = [0.0] * 12
     for airing in airings:
         license = airing.license
         stats.airtime += license.duration or timedelta(0)
-        stats.months[airing.broadcast_date.astimezone(tz).month - 1] += 1
+        month = airing.broadcast_date.astimezone(tz).month - 1
+        stats.months[month] += 1
+        month_seconds[month] += (license.duration or timedelta(0)).total_seconds()
+        numbers[license.pk] = license.number
         per_show[license.pk] += 1
         time_per_show[license.pk] += (license.duration or timedelta(0)).total_seconds()
         titles[license.pk] = license.title or str(license)
@@ -111,15 +130,27 @@ def _broadcast_stats(stats: YearStats, user) -> None:
     first = dict(_films().filter(pk__in=per_show)
                  .annotate(first=Min('contribution__broadcast_date'))
                  .values_list('pk', 'first'))
-    stats.premieres = sum(1 for pk in per_show if first.get(pk) and first[pk] >= start)
+    premieres = sorted((pk for pk in per_show if first.get(pk) and first[pk] >= start),
+                       key=lambda pk: first[pk])
+    stats.premieres = len(premieres)
+    stats.premiere_titles = [titles[pk] for pk in premieres]
+    durations = {a.license_id: a.license.duration or timedelta(0) for a in airings}
+    stats.premiere_runtime = int(sum(durations[pk].total_seconds() for pk in premieres))
     stats.older_shows = stats.shows - stats.premieres
     stats.repeats = stats.airings - stats.premieres
+    stats.month_airtime = [round(seconds / 60) for seconds in month_seconds]
 
-    # The most broadcast programme; on a tie the one with more airtime, then the first aired.
+    # The programme longest on air; on a tie the one aired more often, then the first aired.
     order = {pk: i for i, pk in enumerate(dict.fromkeys(a.license_id for a in airings))}
-    best = max(per_show, key=lambda pk: (per_show[pk], time_per_show[pk], -order[pk]))
+    best = max(per_show, key=lambda pk: (time_per_show[pk], per_show[pk], -order[pk]))
     stats.top_show = titles[best]
     stats.top_show_airings = per_show[best]
+    stats.top_show_airtime = int(time_per_show[best])
+
+    # Frames for the pictures: the new films longest on air first, then the rest.
+    by_time = sorted(per_show, key=lambda pk: (-time_per_show[pk], order[pk]))
+    chosen = [pk for pk in by_time if pk in premieres] + [pk for pk in by_time if pk not in premieres]
+    stats.photo_licenses = [numbers[pk] for pk in chosen[:4]]
 
 
 def _waiting(stats: YearStats, user) -> None:
@@ -193,11 +224,33 @@ def _rental_stats(stats: YearStats, user) -> None:
         stats.top_room = seconds.most_common(1)[0][0]
 
 
-def year_stats(user, year: int) -> YearStats:
-    """Count the numbers of one user's year."""
+def _mediathek_stats(stats: YearStats, user, fetch_views) -> None:
+    """Add the views of the user's films on air in the year that have a library link."""
+    start, end = year_bounds(stats.year)
+    films = (_films()
+             .filter(profile__okuser=user,
+                     contribution__broadcast_date__gte=start,
+                     contribution__broadcast_date__lt=min(end, timezone.now()))
+             .exclude(mediathek_url__isnull=True).exclude(mediathek_url='')
+             .distinct())
+    best = (0, '')
+    for film in films:
+        views = fetch_views(film.mediathek_url)
+        if views is None:
+            continue
+        stats.views += views
+        stats.viewed_films += 1
+        best = max(best, (views, film.title or str(film)))
+    stats.top_viewed_views, stats.top_viewed = best
+
+
+def year_stats(user, year: int, fetch_views=None) -> YearStats:
+    """Count the numbers of one user's year; ``fetch_views(url)`` reads media library views."""
     stats = YearStats(year=year)
     if apps.is_installed('contributions'):
         _broadcast_stats(stats, user)
         _waiting(stats, user)
+        if fetch_views and stats.airings:
+            _mediathek_stats(stats, user, fetch_views)
     _rental_stats(stats, user)
     return stats

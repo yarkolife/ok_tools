@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-03 23:44+0100\n"
+"POT-Creation-Date: 2026-12-06 19:36+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -119,185 +119,202 @@ msgstr "Die E-Mails für %(year)s werden im Hintergrund verschickt."
 msgid "Year in review"
 msgstr "Jahresrückblick"
 
-#: cards.py:38
+#: cards.py:43
 #, python-format
 msgid "%(h)s h %(m)s min"
 msgstr "%(h)s Std. %(m)s Min."
 
-#: cards.py:40
+#: cards.py:45
 #, python-format
 msgid "%(h)s h"
 msgstr "%(h)s Std."
 
-#: cards.py:41
+#: cards.py:46
 #, python-format
 msgid "%(m)s min"
 msgstr "%(m)s Min."
 
-#: cards.py:49
+#: cards.py:50
+#, python-format
+msgid "“%(title)s”"
+msgstr "„%(title)s“"
+
+#: cards.py:64
 msgctxt "year in review"
 msgid "Year in review"
 msgstr "Jahresrückblick"
 
-#: cards.py:50
+#: cards.py:65
 #, python-format
 msgid "%(name)s, your year %(year)s"
 msgstr "%(name)s, dein Jahr %(year)s"
 
-#: cards.py:51
+#: cards.py:66
 msgid "This is what you made happen with us this year."
 msgstr "Das hast du dieses Jahr bei uns bewegt."
 
-#: cards.py:57
-msgctxt "year in review"
-msgid "On air"
-msgstr "Im Programm"
-
-#: cards.py:59
-msgid "broadcast"
-msgid_plural "broadcasts"
-msgstr[0] "Ausstrahlung"
-msgstr[1] "Ausstrahlungen"
-
-#: cards.py:61
+#: cards.py:74
 #, python-format
-msgid "%(time)s on air"
-msgstr "%(time)s Sendezeit"
+msgid "and %(n)s more"
+msgid_plural "and %(n)s more"
+msgstr[0] "und %(n)s weiterer"
+msgstr[1] "und %(n)s weitere"
 
-#: cards.py:62
+#: cards.py:76
 #, python-format
-msgid "%(n)s programme"
-msgid_plural "%(n)s different programmes"
-msgstr[0] "%(n)s Sendung"
-msgstr[1] "%(n)s verschiedene Sendungen"
+msgid "%(time)s of new programme"
+msgstr "%(time)s neues Programm"
 
-#: cards.py:69
-#, python-format
-msgid "premiered in %(year)s"
-msgstr "mit Premiere %(year)s"
-
-#: cards.py:72
+#: cards.py:79
 #, python-format
 msgid "+%(n)s is still waiting for its premiere"
 msgid_plural "+%(n)s are still waiting for their premiere"
 msgstr[0] "+%(n)s wartet noch auf die Premiere"
 msgstr[1] "+%(n)s warten noch auf ihre Premiere"
 
-#: cards.py:77
+#: cards.py:84
 msgctxt "year in review"
 msgid "New on air"
 msgstr "Neu im Programm"
 
-#: cards.py:79
+#: cards.py:86
 msgid "new film"
 msgid_plural "new films"
 msgstr[0] "neuer Film"
 msgstr[1] "neue Filme"
 
-#: cards.py:87
-#, python-format
-msgid "%(n)s older programme was on again"
-msgid_plural "%(n)s older programmes were on again"
-msgstr[0] "%(n)s ältere Sendung lief wieder"
-msgstr[1] "%(n)s ältere Sendungen liefen wieder"
-
-#: cards.py:92
-msgctxt "year in review"
-msgid "Once more"
-msgstr "Noch einmal"
-
 #: cards.py:94
-msgid "repeat"
-msgid_plural "repeats"
-msgstr[0] "Wiederholung"
-msgstr[1] "Wiederholungen"
-
-#: cards.py:101
 msgctxt "year in review"
-msgid "Your hit"
-msgstr "Dein Hit"
+msgid "On air"
+msgstr "Im Programm"
 
-#: cards.py:103
+#: cards.py:96
+msgid "of your programmes on air"
+msgstr "deiner Sendungen im Programm"
+
+#: cards.py:97
 #, python-format
-msgid "on air %(n)s times"
-msgstr "lief %(n)s× im Programm"
+msgid "%(n)s programme"
+msgid_plural "%(n)s different programmes"
+msgstr[0] "%(n)s Sendung"
+msgstr[1] "%(n)s verschiedene Sendungen"
 
-#: cards.py:110
-msgctxt "year in review"
-msgid "Your strongest month"
-msgstr "Dein stärkster Monat"
-
-#: cards.py:112 cards.py:142
+#: cards.py:98
 #, python-format
 msgid "%(n)s broadcast"
 msgid_plural "%(n)s broadcasts"
 msgstr[0] "%(n)s Ausstrahlung"
 msgstr[1] "%(n)s Ausstrahlungen"
 
-#: cards.py:119
+#: cards.py:102
+#, python-format
+msgid "of %(n)s film in the media library"
+msgid_plural "of %(n)s films in the media library"
+msgstr[0] "von %(n)s Film in der Mediathek"
+msgstr[1] "von %(n)s Filmen in der Mediathek"
+
+#: cards.py:105
+#, python-format
+msgid "Most watched: %(title)s"
+msgstr "Am meisten gesehen: %(title)s"
+
+#: cards.py:108
+msgctxt "year in review"
+msgid "Media library"
+msgstr "Mediathek"
+
+#: cards.py:110
+msgid "view"
+msgid_plural "views"
+msgstr[0] "Aufruf"
+msgstr[1] "Aufrufe"
+
+#: cards.py:117
+msgctxt "year in review"
+msgid "Longest on air"
+msgstr "Am längsten im Programm"
+
+#: cards.py:119 cards.py:129 cards.py:160
+#, python-format
+msgid "%(time)s on air"
+msgstr "%(time)s Sendezeit"
+
+#: cards.py:127
+msgctxt "year in review"
+msgid "Your strongest month"
+msgstr "Dein stärkster Monat"
+
+#: cards.py:135
 #, python-format
 msgid "%(n)s day out with our equipment"
 msgid_plural "%(n)s days out with our equipment"
 msgstr[0] "%(n)s Tag mit unserer Technik unterwegs"
 msgstr[1] "%(n)s Tage mit unserer Technik unterwegs"
 
-#: cards.py:122
+#: cards.py:138
 #, python-format
 msgid "Most often with you: %(item)s"
 msgstr "Am häufigsten dabei: %(item)s"
 
-#: cards.py:125
+#: cards.py:141
 msgctxt "year in review"
 msgid "Equipment"
 msgstr "Technik"
 
-#: cards.py:127
+#: cards.py:143
 msgid "rental"
 msgid_plural "rentals"
 msgstr[0] "Ausleihe"
 msgstr[1] "Ausleihen"
 
-#: cards.py:134
+#: cards.py:150
 msgctxt "year in review"
 msgid "Rooms"
 msgstr "Räume"
 
-#: cards.py:136
+#: cards.py:152
 msgid "hour in our rooms"
 msgid_plural "hours in our rooms"
 msgstr[0] "Stunde in unseren Räumen"
 msgstr[1] "Stunden in unseren Räumen"
 
-#: cards.py:137
+#: cards.py:153
 #, python-format
 msgid "Most often: %(room)s"
 msgstr "Am häufigsten: %(room)s"
 
-#: cards.py:144
+#: cards.py:158
 #, python-format
-msgid "%(n)s premiere"
-msgid_plural "%(n)s premieres"
-msgstr[0] "%(n)s Premiere"
-msgstr[1] "%(n)s Premieren"
+msgid "%(n)s new film"
+msgid_plural "%(n)s new films"
+msgstr[0] "%(n)s neuer Film"
+msgstr[1] "%(n)s neue Filme"
 
-#: cards.py:146
+#: cards.py:162
+#, python-format
+msgid "%(n)s view in the media library"
+msgid_plural "%(n)s views in the media library"
+msgstr[0] "%(n)s Aufruf in der Mediathek"
+msgstr[1] "%(n)s Aufrufe in der Mediathek"
+
+#: cards.py:165
 #, python-format
 msgid "%(n)s rental"
 msgid_plural "%(n)s rentals"
 msgstr[0] "%(n)s Ausleihe"
 msgstr[1] "%(n)s Ausleihen"
 
-#: cards.py:149
+#: cards.py:168
 msgctxt "year in review"
 msgid "Thank you"
 msgstr "Danke"
 
-#: cards.py:150
+#: cards.py:169
 #, python-format
 msgid "Thank you, %(name)s!"
 msgstr "Danke, %(name)s!"
 
-#: cards.py:151
+#: cards.py:170
 #, python-format
 msgid "See you in %(year)s."
 msgstr "Wir sehen uns %(year)s."
@@ -417,29 +434,33 @@ msgstr "Hallo %(name)s,"
 #, python-format
 msgid ""
 "thank you for your programmes in %(year)s! We have put your year at %(org)s "
-"together on a few cards: your broadcasts, your premieres, your strongest "
-"month and more."
+"together on a few cards: your new films, your time on air and more."
 msgstr ""
-"danke für deine Sendungen im Jahr %(year)s! Wir haben dein Jahr bei uns "
-"(%(org)s) auf ein paar Karten zusammengestellt: deine Ausstrahlungen, deine "
-"Premieren, deinen stärksten Monat und mehr."
+"danke für deine Sendungen im Jahr %(year)s! Wir haben dein Jahr bei uns auf "
+"ein paar Karten zusammengestellt: deine neuen Filme, deine Zeit im Programm "
+"und mehr."
 
 #: templates/email/rueckblick_body.txt:7
-msgid "Look at your cards and download them for your story or your channel:"
+msgid ""
+"For your phone, 9:16 (stories, reels) – open it on the phone and share the "
+"cards straight away:"
 msgstr ""
-"Schau dir deine Karten an und lade sie für deine Story oder deinen Kanal "
-"herunter:"
+"Fürs Handy, 9:16 (Storys, Reels) – am Handy öffnen und die Karten direkt "
+"teilen:"
 
 #: templates/email/rueckblick_body.txt:10
-msgid ""
-"The cards come as 9:16 (stories, reels) and 16:9 (YouTube, presentations). "
-"The link is personal; whoever has it can see your cards."
-msgstr ""
-"Die Karten gibt es als 9:16 (Storys, Reels) und 16:9 (YouTube, "
-"Präsentationen). Der Link ist persönlich; wer ihn hat, kann deine Karten "
-"sehen."
+msgid "16:9 (YouTube, presentations):"
+msgstr "16:9 (YouTube, Präsentationen):"
 
-#: templates/email/rueckblick_body.txt:12
+#: templates/email/rueckblick_body.txt:13
+msgid "All cards in both formats as ZIP:"
+msgstr "Alle Karten in beiden Formaten als ZIP:"
+
+#: templates/email/rueckblick_body.txt:16
+msgid "The links are personal; whoever has them can see your cards."
+msgstr "Die Links sind persönlich: Wer sie hat, sieht deine Karten."
+
+#: templates/email/rueckblick_body.txt:18
 #, python-format
 msgid ""
 "Best wishes for the new year,\n"
@@ -458,35 +479,31 @@ msgstr "Dein Jahr %(year)s im Programm – deine Karten zum Teilen"
 msgid "Your year %(year)s"
 msgstr "Dein Jahr %(year)s"
 
-#: templates/rueckblick/show.html:47
+#: templates/rueckblick/show.html:57
 #, python-format
 msgid "%(name)s · year in review %(year)s"
 msgstr "%(name)s · Jahresrückblick %(year)s"
 
-#: templates/rueckblick/show.html:48
+#: templates/rueckblick/show.html:58
 msgid "Format"
 msgstr "Format"
 
-#: templates/rueckblick/show.html:56 templates/rueckblick/show.html:62
+#: templates/rueckblick/show.html:66 templates/rueckblick/show.html:72
 msgid "Previous card"
 msgstr "Vorherige Karte"
 
-#: templates/rueckblick/show.html:57 templates/rueckblick/show.html:65
+#: templates/rueckblick/show.html:67 templates/rueckblick/show.html:75
 msgid "Next card"
 msgstr "Nächste Karte"
 
-#: templates/rueckblick/show.html:63
+#: templates/rueckblick/show.html:73
 msgid "Share"
 msgstr "Teilen"
 
-#: templates/rueckblick/show.html:64
+#: templates/rueckblick/show.html:74
 msgid "Download"
 msgstr "Herunterladen"
 
-#: templates/rueckblick/show.html:67
+#: templates/rueckblick/show.html:77
 msgid "All cards in both formats as ZIP"
 msgstr "Alle Karten in beiden Formaten als ZIP"
-
-#, python-format
-#~ msgid "at %(org)s"
-#~ msgstr "beim %(org)s"

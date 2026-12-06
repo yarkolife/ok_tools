@@ -78,9 +78,15 @@ def test_broadcasts_of_the_year_count_old_and_new_films(year_of_films):
     assert stats.older_shows == 1
     assert stats.repeats == 4
     assert stats.waiting == 1
-    assert stats.top_show == 'New film'
-    assert stats.top_show_airings == 3
+    assert stats.premiere_titles == ['New film']
+    assert stats.premiere_runtime == 30 * 60
+    # Longest on air, not most often: 2 x 60 minutes beat 3 x 30.
+    assert stats.top_show == 'Old film'
+    assert stats.top_show_airtime == 2 * 60 * 60
     assert stats.months[9] == 3                 # October
+    assert stats.month_airtime[9] == 30 + 30 + 60
+    new, old = (License.objects.get(title=t) for t in ('New film', 'Old film'))
+    assert stats.photo_licenses == [new.number, old.number]   # the new film first
     assert list(recipients(YEAR)) == [year_of_films]
     assert list(recipients(YEAR + 1)) == []
 
@@ -96,7 +102,7 @@ def test_scheduled_broadcasts_do_not_count_yet(user, license_dict):
 @pytest.mark.django_db
 def test_cards_without_numbers_are_left_out(year_of_films):
     keys = [card.key for card in build_cards(year_stats(year_of_films, YEAR), 'John')]
-    assert keys == ['cover', 'airings', 'premieres', 'repeats', 'hit', 'month', 'thanks']
+    assert keys == ['cover', 'premieres', 'airtime', 'hit', 'month', 'thanks']
 
 
 @pytest.mark.parametrize('fmt, size', [('story', (1080, 1920)), ('wide', (1920, 1080))])
@@ -174,7 +180,8 @@ def test_mail_links_the_page_and_a_test_mail_does_not_count(year_of_films, media
     assert send_all(YEAR) == 1
     message = mail.outbox[-1]
     assert message.to == [year_of_films.email]
-    assert f'https://portal.example.org/jahresrueckblick/{review.token}/' in message.body
+    for path in ('story/', 'wide/', 'alle/'):
+        assert f'https://portal.example.org/jahresrueckblick/{review.token}/{path}' in message.body
     assert send_all(YEAR) == 0                  # nobody gets it twice
 
 
@@ -204,3 +211,55 @@ def test_a_user_of_another_year_gets_no_mail(media, user_dict, license_dict):
     _air(_film(other, license_dict, 'Film'), YEAR - 1, 6)
     assert build(other, YEAR) is None
     assert send_all(YEAR) == 0
+
+
+@pytest.mark.django_db
+def test_media_library_views_make_a_card(year_of_films):
+    License.objects.filter(title='New film').update(mediathek_url='https://lokalmedial.de/w/abc')
+    License.objects.filter(title='Old film').update(mediathek_url='https://lokalmedial.de/w/def')
+    views = {'https://lokalmedial.de/w/abc': 80, 'https://lokalmedial.de/w/def': 20}
+    stats = year_stats(year_of_films, YEAR, fetch_views=views.get)
+    assert (stats.views, stats.viewed_films, stats.top_viewed) == (100, 2, 'New film')
+    card = next(c for c in build_cards(stats, 'John') if c.key == 'mediathek')
+    assert card.value == '100'
+
+    unreadable = year_stats(year_of_films, YEAR, fetch_views=lambda url: None)
+    assert unreadable.views == 0
+    assert 'mediathek' not in [c.key for c in build_cards(unreadable, 'John')]
+
+
+@pytest.mark.django_db
+def test_film_frames_go_on_the_new_films_and_the_cover(year_of_films, media):
+    frame = Image.new('RGB', (1280, 720), (120, 90, 60))
+    with mock.patch('rueckblick.services.media.film_photo', return_value=frame) as photo:
+        review = build(year_of_films, YEAR)
+    assert photo.call_count == 2
+    cards = build_cards(year_stats(year_of_films, YEAR), 'John', photos=2)
+    assert {c.key: c.photo for c in cards if c.photo is not None} == {'cover': 1, 'premieres': 0}
+    # The frame shows: the top of the 9:16 cover is no longer the plain background.
+    cover = Image.open(review.picture('cover', 'story'))
+    assert cover.getpixel((540, 500)) != Image.open(review.picture('airtime', 'story')).getpixel((540, 500))
+
+
+def test_media_library_links_and_dull_frames():
+    from rueckblick.services.media import _score
+    from rueckblick.services.media import _video_api
+
+    assert _video_api('https://lokalmedial.de/w/dv71KHPbtoTzH47uS79bEA') == (
+        'https://lokalmedial.de', 'dv71KHPbtoTzH47uS79bEA')
+    assert _video_api('https://lokalmedial.de/videos/watch/1a2b-3c') == ('https://lokalmedial.de', '1a2b-3c')
+    assert _video_api('nonsense') is None
+    assert _score(Image.new('RGB', (64, 36), (0, 0, 0))) == 0      # black fade
+    assert _score(Image.new('RGB', (64, 36), (128, 128, 128))) == 0  # flat grey: no contrast
+
+
+@pytest.mark.django_db
+def test_story_and_wide_links_keep_to_one_format(client, year_of_films, media):
+    review = build(year_of_films, YEAR)
+    story = client.get(reverse('rueckblick:story', args=[review.token]))
+    assert story.status_code == 200
+    assert b'class="full"' in story.content
+    assert reverse('rueckblick:picture', args=[review.token, 'cover', 'story']).encode() in story.content
+    wide = client.get(reverse('rueckblick:wide', args=[review.token]))
+    assert reverse('rueckblick:picture', args=[review.token, 'cover', 'wide']).encode() in wide.content
+    assert b'class="full"' not in wide.content

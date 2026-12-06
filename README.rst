@@ -4,7 +4,7 @@ ok_tools
 
 A universal set of tools to support administrative tasks for community media organizations. Originally developed for the Offener Kanal system of Medienanstalt Sachsen-Anhalt, now configurable for any organization.
 
-**Current Version**: 4.89.0
+**Current Version**: 4.90.0
 **Last Updated**: 6 December 2026
 
 Features
@@ -177,13 +177,17 @@ Features
 - **Year in review (Jahresrückblick)** - Cards with each user's year on air, to download and share (optional,
   ``RUECKBLICK_ENABLED``)
 
-  - For everybody with at least one broadcast in the year: broadcasts and airtime (older programmes that were
-    repeated included), new films (first broadcast in the year), repeats, the most broadcast programme, the strongest
-    month with bars, equipment rentals and room hours; cards without a number are left out
+  - For everybody with at least one broadcast in the year, new films and time on air first: the new films (first
+    broadcast in the year) with their titles, airtime (older programmes that were repeated included; the number of
+    broadcasts only as a side note), views in the media library (PeerTube, for releases with a media library link),
+    the programme longest on air, the strongest month by airtime, equipment rentals and room hours; cards without a
+    number are left out
+  - A frame of the person's own film on the cover and the new-films card (from the video file in the archive, else
+    the media library preview)
   - Rendered on the server with Pillow in the dark look of the website (Archivo, petrol and orange), name of the
     person on every card, as 9:16 (stories, reels) and 16:9 (YouTube, presentations)
-  - Personal page by link (no login): browse the cards, choose the format, share on the phone, download one PNG or
-    all as ZIP; pictures kept outside the public media
+  - Three personal links in the mail (no login): 9:16 filling the phone's screen with "Teilen", 16:9, and all cards
+    as ZIP; pictures kept outside the public media
   - Admin: "Make all cards" and "Send mails" (background jobs), test mail to oneself, render again per person,
     who opened it; dashboard banner in a chosen period; next year only the year is changed
 

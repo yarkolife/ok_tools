@@ -30,8 +30,12 @@ def _review(token) -> Rueckblick:
 
 
 @never_cache
-def show(request, token):
-    """Show the cards one after another, with download and share buttons."""
+def show(request, token, fmt=None):
+    """Show the cards one after another, with download and share buttons.
+
+    With ``fmt`` the page keeps to one format: ``story`` fills a phone's
+    screen, ``wide`` shows the 16:9 pictures. Without it the visitor chooses.
+    """
     review = _review(token)
     if not review.opened_at:
         Rueckblick.objects.filter(pk=review.pk).update(opened_at=timezone.now())
@@ -45,7 +49,7 @@ def show(request, token):
         }
         for number, card in enumerate(review.cards, 1)
     ]
-    return render(request, 'rueckblick/show.html', {'review': review, 'cards': cards})
+    return render(request, 'rueckblick/show.html', {'review': review, 'cards': cards, 'fixed': fmt})
 
 
 def _picture_url(review, key, fmt) -> str:

@@ -1,10 +1,12 @@
 Zum Jahresende bekommt jede und jeder, deren Sendungen im Jahr liefen, einen
 persönlichen **Jahresrückblick**: ein paar Karten mit den eigenen Zahlen –
-Ausstrahlungen, neue Filme, Wiederholungen, der meistgesendete Beitrag, der
-stärkste Monat, Ausleihen und Raumstunden. Die Karten gibt es als Bild im
-Format 9:16 (Storys, Reels) und 16:9 (YouTube, Präsentationen), zum
-Herunterladen und Teilen. Ein Link kommt per E-Mail; angemeldet steht er
-außerdem als Hinweis auf dem Dashboard.
+vor allem die neuen Filme und die Zeit im Programm, dazu Aufrufe in der
+Mediathek, die Sendung mit der meisten Sendezeit, der stärkste Monat,
+Ausleihen und Raumstunden. Auf dem Titel und der Karte der neuen Filme ist ein
+Bild aus dem eigenen Film. Die Karten gibt es als Bild im Format 9:16 (Storys,
+Reels) und 16:9 (YouTube, Präsentationen), zum Herunterladen und Teilen. Die
+Links kommen per E-Mail; angemeldet steht einer außerdem als Hinweis auf dem
+Dashboard.
 
 [TOC]
 
@@ -12,11 +14,11 @@ außerdem als Hinweis auf dem Dashboard.
 
 | Karte | Gezählt wird |
 |---|---|
-| Im Programm | Alle Ausstrahlungen im Jahr, egal wann die Freistellung angelegt wurde – auch ältere Sendungen, die wiederholt wurden. Sendezeit ist die Summe der Längen. Nur was schon gelaufen ist: geplante Termine zählen erst danach. |
-| Neu im Programm | Filme, deren **allererste** Ausstrahlung im Jahr war (Premiere). Dazu als Zeile: Freistellungen des Jahres, die bestätigt sind, aber noch nie liefen („warten noch auf ihre Premiere“). |
-| Noch einmal | Alle übrigen Ausstrahlungen (Wiederholungen) und wie viele ältere Sendungen wieder liefen. |
-| Dein Hit | Die Sendung mit den meisten Ausstrahlungen (nur wenn es mehrere Sendungen gab). |
-| Dein stärkster Monat | Der Monat mit den meisten Ausstrahlungen, mit allen zwölf Monaten als Balken. |
+| Neu im Programm | Filme, deren **allererste** Ausstrahlung im Jahr war (Premiere), mit bis zu drei Titeln und ihrer Länge zusammen. Dazu als Zeile: Freistellungen des Jahres, die bestätigt sind, aber noch nie liefen („warten noch auf ihre Premiere“). |
+| Im Programm | Die Sendezeit: Länge aller Ausstrahlungen im Jahr, egal wann die Freistellung angelegt wurde – auch ältere Sendungen, die wiederholt wurden. Die Zahl der Ausstrahlungen steht nur klein darunter. Nur was schon gelaufen ist: geplante Termine zählen erst danach. |
+| Mediathek | Aufrufe der Filme, die im Jahr liefen und bei der Freistellung einen **Mediathek-Link** haben (bisherige Aufrufe laut Mediathek), und der meistgesehene Film. Sehdauer und wie viele bis zum Ende schauen, gibt die Mediathek nur dem Kanal-Inhaber und fehlt daher. |
+| Am längsten im Programm | Die Sendung mit der meisten Sendezeit im Jahr (nur wenn es mehrere Sendungen gab). |
+| Dein stärkster Monat | Der Monat mit der meisten Sendezeit, mit allen zwölf Monaten als Balken. |
 | Technik | Ausleihen, die im Jahr begannen (ausgegeben, zurückgegeben oder abgeschlossen), die Tage mit Technik und das häufigste Gerät. |
 | Räume | Stunden der Raumbuchungen im Jahr und der häufigste Raum. |
 
@@ -24,6 +26,11 @@ Texttafeln (Screen Board) zählen nicht. Eine Karte ohne Zahl entsteht gar
 nicht: Wer nichts ausgeliehen hat, bekommt keine Technik-Karte. Einen
 Rückblick bekommt nur, wer im Jahr **mindestens eine Ausstrahlung** hatte.
 Auf jeder Karte stehen Vor- und Nachname aus dem Profil.
+
+Das Bild auf dem Titel und auf „Neu im Programm“ ist ein Standbild aus dem
+Film: aus der Videodatei im Archiv (von mehreren Stellen die mit dem meisten
+Kontrast, keine Schwarzblende), ohne Datei das Vorschaubild aus der Mediathek.
+Zuerst kommen die neuen Filme mit der meisten Sendezeit an die Reihe.
 
 ## 2. Karten erstellen und verschicken {#verschicken}
 
@@ -42,7 +49,7 @@ Auf jeder Karte stehen Vor- und Nachname aus dem Profil.
    **Test-E-Mail des ersten ausgewählten Rückblicks an mich senden**. Die
    E-Mail geht an die eigene Adresse und zählt nicht als verschickt.
 5. **E-Mails senden (n offen)** schickt allen, die noch keine E-Mail
-   bekommen haben, ihren Link. Niemand bekommt sie zweimal; wer später
+   bekommen haben, ihre drei Links (9:16 fürs Handy, 16:9, ZIP). Niemand bekommt sie zweimal; wer später
    dazukommt (Karten neu erstellt), bekommt sie beim nächsten Klick.
 
 !!! hinweis ""
@@ -57,14 +64,19 @@ wiederholen; die Rückblicke der Vorjahre bleiben mit ihren Links erhalten.
 
 ## 3. Was die Empfänger sehen {#seite}
 
-![Seite des Jahresrückblicks: Fortschrittsbalken, die Karte „Dein stärkster Monat“ und die Knöpfe Teilen und Herunterladen](bilder/j02-jahresrueckblick-seite.jpg "Die persönliche Seite: blättern, Format wählen, teilen oder herunterladen.")
+![Seite des Jahresrückblicks im Format 9:16: Fortschrittsbalken, die Karte „Neu im Programm“ mit drei Filmtiteln und darunter die Knöpfe Teilen und Herunterladen](bilder/j02-jahresrueckblick-seite.jpg "Der Link für das Handy: die Karte füllt den Bildschirm, darunter Teilen und Herunterladen.")
 
-Der Link aus der E-Mail öffnet die Seite ohne Anmeldung. Oben wählt man das
-Format (**9:16** oder **16:9**), mit den Pfeilen, durch Tippen auf die
-rechte oder linke Bildhälfte oder mit den Pfeiltasten wird geblättert.
-**Teilen** öffnet am Handy das Teilen-Menü (Instagram, WhatsApp, Fotos
-sichern …), **Herunterladen** speichert die Karte als PNG, und **Alle Karten
-in beiden Formaten als ZIP** lädt alles auf einmal.
+Die E-Mail enthält drei Links, alle ohne Anmeldung:
+
+- **9:16 fürs Handy** (`…/story/`): die Karte füllt den Bildschirm, darunter
+  **Teilen** (Teilen-Menü: Instagram-Story, WhatsApp, Fotos sichern …) und
+  **Herunterladen**. Geblättert wird durch Tippen auf die rechte oder linke
+  Bildhälfte.
+- **16:9** (`…/wide/`): die Karten im Querformat, mit Pfeilen oder
+  Pfeiltasten.
+- **ZIP**: alle Karten in beiden Formaten auf einmal.
+
+Über den Link auf dem Dashboard kann man das Format oben selbst wählen.
 
 Der Link ist persönlich: Wer ihn hat, sieht die Karten. Die Bilder liegen
 nicht im öffentlichen Medienordner, sondern werden nur über diesen Link

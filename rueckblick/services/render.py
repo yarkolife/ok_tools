@@ -3,12 +3,15 @@
 Two formats: ``story`` (1080x1920, Instagram/Facebook stories and reels) and
 ``wide`` (1920x1080, 16:9 for YouTube, presentations and the screen board).
 Colours and the Archivo typeface follow the dark theme of the website.
+A card may carry a frame of one of the person's films: on top in 9:16, on
+the right in 16:9, fading into the background so the text stays readable.
 """
 
 from PIL import Image
 from PIL import ImageDraw
 from PIL import ImageFilter
 from PIL import ImageFont
+from PIL import ImageOps
 from functools import lru_cache
 from pathlib import Path
 from typing import List
@@ -33,6 +36,10 @@ FORMATS = {
 }
 
 REGULAR, MEDIUM, BOLD, BLACK = 400, 500, 700, 900
+
+PHOTO_STORY_HEIGHT = 940         # the frame on top of a 9:16 card
+PHOTO_WIDE_WIDTH = 1100           # the frame on the right of a 16:9 card
+PHOTO_BRIGHTNESS = 0.78
 
 
 @lru_cache(maxsize=64)
@@ -111,6 +118,50 @@ def _background(width, height, wide) -> Image.Image:
     return small.resize((width, height), Image.BICUBIC)
 
 
+def _ramp(length, solid_from, solid_to, rising=True):
+    """Return alpha values along one axis: 0 outside, 255 in the solid part, smooth between."""
+    values = []
+    for i in range(length):
+        if rising:
+            t = 1.0 if i >= solid_from else max(0.0, i / max(1, solid_from))
+        else:
+            t = 1.0 if i < solid_to else max(0.0, (length - i) / max(1, length - solid_to))
+        values.append(int(255 * (t * t * (3 - 2 * t))))      # smoothstep
+    return values
+
+
+def _photo(image, photo, wide):
+    """Lay the film frame into the card, dimmed and fading into the background."""
+    width, height = image.size
+    if wide:
+        box = (PHOTO_WIDE_WIDTH, height)
+        left = width - box[0]
+        fitted = ImageOps.fit(photo, box, Image.LANCZOS, centering=(0.5, 0.45))
+        ramp = _ramp(box[0], int(box[0] * 0.5), box[0])
+        mask = Image.new('L', (box[0], 1))
+        mask.putdata(ramp)
+        mask = mask.resize(box)
+        position = (left, 0)
+    else:
+        box = (width, PHOTO_STORY_HEIGHT)
+        fitted = ImageOps.fit(photo, box, Image.LANCZOS, centering=(0.5, 0.4))
+        ramp = _ramp(box[1], 0, int(box[1] * 0.55), rising=False)
+        mask = Image.new('L', (1, box[1]))
+        mask.putdata(ramp)
+        mask = mask.resize(box)
+        position = (0, 0)
+    fitted = Image.eval(fitted, lambda v: int(v * PHOTO_BRIGHTNESS))
+    # Shades on top (name, year) and, in 16:9, at the bottom (organization, website)
+    # keep the text readable on a bright frame.
+    bottom = 300 if wide else 0
+    shade = Image.new('L', (1, box[1]))
+    shade.putdata([int(max(150 * max(0.0, 1 - i / 260),
+                           200 * max(0.0, 1 - (box[1] - i) / bottom) if bottom else 0))
+                   for i in range(box[1])])
+    fitted = Image.composite(Image.new('RGB', box, (0, 0, 0)), fitted, shade.resize(box))
+    image.paste(fitted, position, mask)
+
+
 def _frame(draw, size, owner, year, organization, website, margin):
     """Name and year on top, organization and website at the bottom."""
     width, height = size
@@ -160,7 +211,7 @@ def _bars(draw, box, values, highlight, labels):
                   font=label_face, fill=TEXT if i == highlight else MUTED)
 
 
-def _stack(draw, card, x, y, width, wide) -> int:
+def _stack(draw, card, x, y, width, wide, compact=False) -> int:
     """Kicker, value or title, label and lines from top to bottom; returns the end."""
     _tracked(draw, (x, y), card.kicker.upper(), font(46 if not wide else 40, BOLD), ACCENT, tracking=5)
     y += 110 if not wide else 90
@@ -173,7 +224,10 @@ def _stack(draw, card, x, y, width, wide) -> int:
             y += step
         y += 30
     if card.value:
-        face = _fit(draw, card.value, width, 330 if len(card.value) < 5 else 200, BLACK)
+        start = 330 if len(card.value) < 5 else 200
+        if compact:
+            start = min(start, 240 if not wide else 220)
+        face = _fit(draw, card.value, width, start, BLACK)
         top = face.getbbox(card.value)[1]
         draw.text((x, y - top), card.value, font=face, fill=ACCENT)
         y += face.getbbox(card.value)[3] - top + 50
@@ -183,7 +237,7 @@ def _stack(draw, card, x, y, width, wide) -> int:
             draw.text((x, y), line, font=face, fill=TEXT)
             y += int(face.size * 1.15)
         y += 30
-    body = font(48 if not wide else 44, REGULAR)
+    body = font(48 if not wide else (40 if compact else 44), REGULAR)
     for text in card.lines:
         for line in _wrap(draw, text, body, width):
             draw.text((x, y), line, font=body, fill=BODY)
@@ -192,18 +246,34 @@ def _stack(draw, card, x, y, width, wide) -> int:
 
 
 def render_card(card, fmt: str, owner: str, year: int, organization: str, website: str = '',
-                month_letters: str = 'JFMAMJJASOND') -> bytes:
+                month_letters: str = 'JFMAMJJASOND', photo=None) -> bytes:
     """Render the card as PNG bytes in the given format ('story' or 'wide')."""
     width, height = FORMATS[fmt]
     wide = fmt == 'wide'
     image = _background(width, height, wide)
+    if photo is not None:
+        _photo(image, photo, wide)
     draw = ImageDraw.Draw(image)
     margin = 90 if wide else 80
     _frame(draw, (width, height), owner, year, organization, website, margin)
+    probe = Image.new('RGB', (width, height))
 
-    if wide:
+    if photo is not None:
+        if wide:
+            column = width - PHOTO_WIDE_WIDTH - margin + 60
+            end = _stack(ImageDraw.Draw(probe), card, margin, 0, column, wide, compact=True)
+            top = max(margin + 120, (height - end) // 2 - 20)
+        else:
+            column = width - 2 * margin
+            end = _stack(ImageDraw.Draw(probe), card, margin, 0, column, wide, compact=True)
+            area_top, area_bottom = 900, height - 270
+            if end > area_bottom - area_top:
+                top = max(area_top - 120, area_bottom - end)
+            else:
+                top = area_top + (area_bottom - area_top - end) // 2
+        _stack(draw, card, margin, top, column, wide, compact=True)
+    elif wide:
         column = 1000 if card.bars else width - 2 * margin - 200
-        probe = Image.new('RGB', (width, height))
         end = _stack(ImageDraw.Draw(probe), card, margin, 0, column, wide)
         top = max(margin + 120, (height - end) // 2 - 20)
         _stack(draw, card, margin, top, column, wide)
@@ -211,7 +281,6 @@ def render_card(card, fmt: str, owner: str, year: int, organization: str, websit
             _bars(draw, (1200, 260, width - margin, height - 190), card.bars, card.highlight, month_letters)
     else:
         column = width - 2 * margin
-        probe = Image.new('RGB', (width, height))
         end = _stack(ImageDraw.Draw(probe), card, margin, 0, column, wide)
         area_top, area_bottom = 260, (1250 if card.bars else height - 260)
         top = max(area_top, area_top + (area_bottom - area_top - end) // 2)

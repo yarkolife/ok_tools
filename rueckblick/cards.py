@@ -2,7 +2,8 @@
 
 A card holds text only; ``services/render.py`` lays it out as a picture. A card
 whose number is zero is not built, so everybody gets only cards with something
-on them.
+on them. New films and time on air come first; the number of broadcasts is
+only a side note, repeats get no card of their own.
 """
 
 from dataclasses import dataclass
@@ -16,6 +17,8 @@ from typing import List
 from typing import Optional
 
 
+MAX_TITLES = 3
+
 @dataclass
 class Card:
     """One card: a kicker, then a big value or a title, then a few lines."""
@@ -28,10 +31,13 @@ class Card:
     lines: List[str] = field(default_factory=list)
     bars: Optional[List[int]] = None
     highlight: Optional[int] = None
+    photo: Optional[int] = None      # index into the film photos of the review
 
 
-def format_airtime(value: timedelta) -> str:
+def format_airtime(value) -> str:
     """'18 Std. 40 Min.', '45 Min.' or '3 Std.'; seconds are dropped."""
+    if not isinstance(value, timedelta):
+        value = timedelta(seconds=value or 0)
     minutes = int(value.total_seconds() // 60)
     hours, minutes = divmod(minutes, 60)
     if hours and minutes:
@@ -41,32 +47,34 @@ def format_airtime(value: timedelta) -> str:
     return _('%(m)s min') % {'m': minutes}
 
 
-def build_cards(stats, name: str) -> List[Card]:
-    """All cards with something to show, in the order they are told."""
+def _quoted(title: str) -> str:
+    return _('“%(title)s”') % {'title': title}
+
+
+def build_cards(stats, name: str, photos: int = 0) -> List[Card]:
+    """All cards with something to show, in the order they are told.
+
+    ``photos`` is the number of film pictures available: the first goes to
+    the new films (or the cover without them), the second to the cover.
+    """
     year = stats.year
+    new_photo = 0 if photos and stats.premieres else None
+    cover_photo = (1 if photos > 1 else 0) if photos and new_photo is not None else (0 if photos else None)
     cards = [Card(
         key='cover',
         kicker=pgettext('year in review', 'Year in review'),
         title=_('%(name)s, your year %(year)s') % {'name': name, 'year': year},
         lines=[_('This is what you made happen with us this year.')],
+        photo=cover_photo,
     )]
 
-    if stats.airings:
-        cards.append(Card(
-            key='airings',
-            kicker=pgettext('year in review', 'On air'),
-            value=str(stats.airings),
-            label=ngettext('broadcast', 'broadcasts', stats.airings),
-            lines=[
-                _('%(time)s on air') % {'time': format_airtime(stats.airtime)},
-                ngettext('%(n)s programme', '%(n)s different programmes', stats.shows) % {'n': stats.shows},
-            ],
-        ))
-
     if stats.premieres or stats.waiting:
-        lines = []
-        if stats.premieres:
-            lines.append(_('premiered in %(year)s') % {'year': year})
+        lines = [_quoted(title) for title in stats.premiere_titles[:MAX_TITLES]]
+        more = len(stats.premiere_titles) - MAX_TITLES
+        if more > 0:
+            lines.append(ngettext('and %(n)s more', 'and %(n)s more', more) % {'n': more})
+        if stats.premiere_runtime:
+            lines.append(_('%(time)s of new programme') % {'time': format_airtime(stats.premiere_runtime)})
         if stats.waiting:
             lines.append(ngettext(
                 '+%(n)s is still waiting for its premiere',
@@ -78,40 +86,49 @@ def build_cards(stats, name: str) -> List[Card]:
             value=str(stats.premieres),
             label=ngettext('new film', 'new films', stats.premieres),
             lines=lines,
+            photo=new_photo,
         ))
 
-    if stats.repeats:
-        lines = []
-        if stats.older_shows:
-            lines.append(ngettext(
-                '%(n)s older programme was on again',
-                '%(n)s older programmes were on again',
-                stats.older_shows) % {'n': stats.older_shows})
+    if stats.airings:
         cards.append(Card(
-            key='repeats',
-            kicker=pgettext('year in review', 'Once more'),
-            value=str(stats.repeats),
-            label=ngettext('repeat', 'repeats', stats.repeats),
+            key='airtime',
+            kicker=pgettext('year in review', 'On air'),
+            value=format_airtime(stats.airtime),
+            label=_('of your programmes on air'),
+            lines=[ngettext('%(n)s programme', '%(n)s different programmes', stats.shows) % {'n': stats.shows}
+                   + ' · ' + ngettext('%(n)s broadcast', '%(n)s broadcasts', stats.airings) % {'n': stats.airings}],
+        ))
+
+    if stats.views:
+        lines = [ngettext('of %(n)s film in the media library', 'of %(n)s films in the media library',
+                          stats.viewed_films) % {'n': stats.viewed_films}]
+        if stats.top_viewed and stats.viewed_films > 1:
+            lines.append(_('Most watched: %(title)s') % {'title': _quoted(stats.top_viewed)})
+        cards.append(Card(
+            key='mediathek',
+            kicker=pgettext('year in review', 'Media library'),
+            value=str(stats.views),
+            label=ngettext('view', 'views', stats.views),
             lines=lines,
         ))
 
-    if stats.top_show and stats.top_show_airings > 1 and stats.shows > 1:
+    if stats.top_show and stats.shows > 1 and stats.top_show_airtime:
         cards.append(Card(
             key='hit',
-            kicker=pgettext('year in review', 'Your hit'),
+            kicker=pgettext('year in review', 'Longest on air'),
             title=stats.top_show,
-            lines=[_('on air %(n)s times') % {'n': stats.top_show_airings}],
+            lines=[_('%(time)s on air') % {'time': format_airtime(stats.top_show_airtime)}],
         ))
 
-    if stats.airings and any(stats.months):
-        best = max(range(12), key=lambda i: (stats.months[i], -i))
+    months = list(stats.month_airtime) if any(stats.month_airtime) else None
+    if stats.airings and months:
+        best = max(range(12), key=lambda i: (months[i], -i))
         cards.append(Card(
             key='month',
             kicker=pgettext('year in review', 'Your strongest month'),
             value=str(MONTHS[best + 1]),
-            label=ngettext('%(n)s broadcast', '%(n)s broadcasts', stats.months[best]) % {
-                'n': stats.months[best]},
-            bars=list(stats.months),
+            label=_('%(time)s on air') % {'time': format_airtime(timedelta(minutes=months[best]))},
+            bars=months,
             highlight=best,
         ))
 
@@ -138,10 +155,13 @@ def build_cards(stats, name: str) -> List[Card]:
         ))
 
     summary = []
-    if stats.airings:
-        summary.append(ngettext('%(n)s broadcast', '%(n)s broadcasts', stats.airings) % {'n': stats.airings})
     if stats.premieres:
-        summary.append(ngettext('%(n)s premiere', '%(n)s premieres', stats.premieres) % {'n': stats.premieres})
+        summary.append(ngettext('%(n)s new film', '%(n)s new films', stats.premieres) % {'n': stats.premieres})
+    if stats.airings:
+        summary.append(_('%(time)s on air') % {'time': format_airtime(stats.airtime)})
+    if stats.views:
+        summary.append(ngettext('%(n)s view in the media library', '%(n)s views in the media library',
+                                stats.views) % {'n': stats.views})
     if stats.rentals:
         summary.append(ngettext('%(n)s rental', '%(n)s rentals', stats.rentals) % {'n': stats.rentals})
     cards.append(Card(

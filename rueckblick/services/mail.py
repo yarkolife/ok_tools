@@ -15,12 +15,12 @@ import logging
 logger = logging.getLogger('django')
 
 
-def review_url(review) -> str:
-    """Absolute address of the review page (``SITE_BASE_URL`` + path)."""
+def review_url(review, name='show') -> str:
+    """Absolute address of a review page (``SITE_BASE_URL`` + path)."""
     base = (getattr(settings, 'SITE_BASE_URL', '') or '').rstrip('/')
     if not base:
         raise RuntimeError('SITE_BASE_URL is not set; the mail needs an absolute link.')
-    return base + reverse('rueckblick:show', args=[review.token])
+    return base + reverse(f'rueckblick:{name}', args=[review.token])
 
 
 def send(review, to_email=None) -> None:
@@ -35,6 +35,9 @@ def send(review, to_email=None) -> None:
         'organization': organization_name(),
         'mail_text': config.mail_text.strip(),
         'url': review_url(review),
+        'story_url': review_url(review, 'story'),
+        'wide_url': review_url(review, 'wide'),
+        'zip_url': review_url(review, 'archive'),
     }
     with translation.override(language()):
         send_mail(

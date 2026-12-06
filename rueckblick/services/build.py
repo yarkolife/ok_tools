@@ -5,6 +5,7 @@ from ..models import Rueckblick
 from ..models import RueckblickConfig
 from ..selectors import recipients
 from ..selectors import year_stats
+from . import media
 from .render import FORMATS
 from .render import render_card
 from django.conf import settings
@@ -47,10 +48,29 @@ def organization_name() -> str:
     return name.strip()
 
 
+PHOTOS = 2      # film pictures per review: the new films and the cover
+
+
+def film_photos(stats) -> list:
+    """Return up to two pictures of different films, new films longest on air first."""
+    photos = []
+    for number in stats.photo_licenses:
+        try:
+            photo = media.film_photo(number)
+        except Exception:
+            logger.exception('Year in review: no picture of release %s', number)
+            photo = None
+        if photo is not None:
+            photos.append(photo)
+        if len(photos) == PHOTOS:
+            break
+    return photos
+
+
 def build(user, year: int, config=None):
     """Count, render and store the review; None (and nothing kept) without a broadcast."""
     config = config or RueckblickConfig.get_config()
-    stats = year_stats(user, year)
+    stats = year_stats(user, year, fetch_views=media.peertube_views)
     existing = Rueckblick.objects.filter(user=user, year=year).first()
     if not stats.airings:
         if existing:
@@ -66,15 +86,17 @@ def build(user, year: int, config=None):
 
     organization = organization_name()
     website = config.website_label()
+    photos = film_photos(stats)
     with translation.override(language()):
-        cards = build_cards(stats, first)
+        cards = build_cards(stats, first, photos=len(photos))
         letters = ''.join(str(MONTHS[i])[0] for i in range(1, 13))
         shutil.rmtree(review.folder, ignore_errors=True)
         review.folder.mkdir(parents=True, exist_ok=True)
         for card in cards:
             for fmt in FORMATS:
                 review.picture(card.key, fmt).write_bytes(
-                    render_card(card, fmt, full, year, organization, website, month_letters=letters))
+                    render_card(card, fmt, full, year, organization, website, month_letters=letters,
+                                photo=photos[card.photo] if card.photo is not None else None))
 
     review.cards = [{'key': card.key, 'text': card_text(card)} for card in cards]
     review.rendered_at = timezone.now()
