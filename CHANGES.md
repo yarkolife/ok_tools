@@ -1,3 +1,12 @@
+2026-12-07 (Version 4.92.1)
+==========================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: keine Änderung
+
+* Changed: the "Programmaustausch" card of the channel's year in review led with the films taken over from other channels. It now shows first how many own films the channel passed on to other channels, the films taken over are the line below.
+
+
 2026-12-06 (Version 4.92.0)
 ==========================
 

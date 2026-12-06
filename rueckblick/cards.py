@@ -322,14 +322,24 @@ def build_channel_cards(stats, photos: int = 0) -> List[Card]:
                    % {'n': _n(stats.reel_films)}] if stats.reel_films else [],
         ))
 
-    if stats.guest_films:
+    # What the channel gives to the others comes first, what it takes over is the side line.
+    if stats.exported or stats.guest_films:
+        if stats.exported:
+            value = stats.exported
+            label = ngettext('own film passed on to other channels', 'own films passed on to other channels',
+                             stats.exported)
+            lines = [ngettext('%(n)s film of other channels taken over', '%(n)s films of other channels taken over',
+                              stats.guest_films) % {'n': _n(stats.guest_films)}] if stats.guest_films else []
+        else:
+            value = stats.guest_films
+            label = ngettext('film from other channels', 'films from other channels', stats.guest_films)
+            lines = []
         cards.append(Card(
             key='exchange',
             kicker=pgettext('year in review', 'Exchange'),
-            value=_n(stats.guest_films),
-            label=ngettext('film from other channels', 'films from other channels', stats.guest_films),
-            lines=[ngettext('%(n)s own film passed on', '%(n)s own films passed on', stats.exported)
-                   % {'n': _n(stats.exported)}] if stats.exported else [],
+            value=_n(value),
+            label=label,
+            lines=lines,
         ))
 
     if stats.rentals:

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-06 23:43+0100\n"
+"POT-Creation-Date: 2026-12-07 00:04+0100\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -20,11 +20,11 @@ msgstr ""
 
 #: admin.py:27
 msgid ""
-"Cards are made for everybody with at least one broadcast in the year. Create"
-" and send them in \"Year in review\" (list of reviews)."
+"Cards are made for everybody with at least one broadcast in the year. Create "
+"and send them in \"Year in review\" (list of reviews)."
 msgstr ""
-"Karten bekommt, wer im Jahr mindestens eine Ausstrahlung hatte. Erstellt und"
-" verschickt werden sie unter „Jahresrückblick“ (Liste der Rückblicke)."
+"Karten bekommt, wer im Jahr mindestens eine Ausstrahlung hatte. Erstellt und "
+"verschickt werden sie unter „Jahresrückblick“ (Liste der Rückblicke)."
 
 #: admin.py:30
 msgid "Dashboard banner"
@@ -34,8 +34,7 @@ msgstr "Hinweis auf dem Dashboard"
 msgid "Mail"
 msgstr "E-Mail"
 
-#: admin.py:58 admin.py:68 admin.py:207 admin.py:212 models.py:93
-#: models.py:134
+#: admin.py:58 admin.py:68 admin.py:207 admin.py:212 models.py:93 models.py:134
 msgid "Cards"
 msgstr "Karten"
 
@@ -43,11 +42,11 @@ msgstr "Karten"
 msgid "Broadcasts"
 msgstr "Ausstrahlungen"
 
-#: admin.py:74 admin.py:230
+#: admin.py:74 admin.py:233
 msgid "Page"
 msgstr "Seite"
 
-#: admin.py:81 admin.py:237
+#: admin.py:81 admin.py:240
 msgctxt "year in review"
 msgid "Open"
 msgstr "Öffnen"
@@ -105,8 +104,8 @@ msgstr "Test-E-Mail an %(mail)s gesendet."
 #: admin.py:171
 #, python-format
 msgid ""
-"The cards for %(year)s are being made in the background; reload this list in"
-" a few minutes."
+"The cards for %(year)s are being made in the background; reload this list in "
+"a few minutes."
 msgstr ""
 "Die Karten für %(year)s werden im Hintergrund erstellt; laden Sie diese "
 "Liste in ein paar Minuten neu."
@@ -120,15 +119,15 @@ msgstr "Die E-Mails für %(year)s werden im Hintergrund verschickt."
 msgid "Pictures"
 msgstr "Bilder"
 
-#: admin.py:239
+#: admin.py:242
 msgid "Public address"
 msgstr "Öffentliche Adresse"
 
-#: admin.py:267
+#: admin.py:270
 #, python-format
 msgid ""
-"The channel cards for %(year)s are being made in the background; reload this"
-" list in a minute."
+"The channel cards for %(year)s are being made in the background; reload this "
+"list in a minute."
 msgstr ""
 "Die Karten des Kanals für %(year)s werden im Hintergrund erstellt; diese "
 "Liste in einer Minute neu laden."
@@ -271,7 +270,7 @@ msgctxt "year in review"
 msgid "Longest on air"
 msgstr "Am längsten im Programm"
 
-#: cards.py:135 cards.py:145 cards.py:176 cards.py:367 cards.py:376
+#: cards.py:135 cards.py:145 cards.py:176 cards.py:387
 #, python-format
 msgid "%(time)s on air"
 msgstr "%(time)s Sendezeit"
@@ -293,34 +292,34 @@ msgstr[1] "%(n)s Tage mit unserer Technik unterwegs"
 msgid "Most often with you: %(item)s"
 msgstr "Am häufigsten dabei: %(item)s"
 
-#: cards.py:157 cards.py:345
+#: cards.py:157 cards.py:355
 msgctxt "year in review"
 msgid "Equipment"
 msgstr "Technik"
 
-#: cards.py:159 cards.py:347
+#: cards.py:159 cards.py:357
 msgid "rental"
 msgid_plural "rentals"
 msgstr[0] "Ausleihe"
 msgstr[1] "Ausleihen"
 
-#: cards.py:166 cards.py:354
+#: cards.py:166 cards.py:364
 msgctxt "year in review"
 msgid "Rooms"
 msgstr "Räume"
 
-#: cards.py:168 cards.py:356
+#: cards.py:168 cards.py:366
 msgid "hour in our rooms"
 msgid_plural "hours in our rooms"
 msgstr[0] "Stunde in unseren Räumen"
 msgstr[1] "Stunden in unseren Räumen"
 
-#: cards.py:169 cards.py:357
+#: cards.py:169 cards.py:367
 #, python-format
 msgid "Most often: %(room)s"
 msgstr "Am häufigsten: %(room)s"
 
-#: cards.py:174 cards.py:374
+#: cards.py:174 cards.py:378 cards.py:385
 #, python-format
 msgid "%(n)s new film"
 msgid_plural "%(n)s new films"
@@ -341,7 +340,7 @@ msgid_plural "%(n)s rentals"
 msgstr[0] "%(n)s Ausleihe"
 msgstr[1] "%(n)s Ausleihen"
 
-#: cards.py:184 cards.py:381
+#: cards.py:184 cards.py:392
 msgctxt "year in review"
 msgid "Thank you"
 msgstr "Danke"
@@ -351,7 +350,7 @@ msgstr "Danke"
 msgid "Thank you, %(name)s!"
 msgstr "Danke, %(name)s!"
 
-#: cards.py:186 cards.py:383
+#: cards.py:186 cards.py:394
 #, python-format
 msgid "See you in %(year)s."
 msgstr "Wir sehen uns %(year)s."
@@ -476,56 +475,62 @@ msgid_plural "from %(n)s films"
 msgstr[0] "aus %(n)s Film"
 msgstr[1] "aus %(n)s Filmen"
 
-#: cards.py:328
-msgctxt "year in review"
-msgid "Exchange"
-msgstr "Programmaustausch"
+#: cards.py:329
+msgid "own film passed on to other channels"
+msgid_plural "own films passed on to other channels"
+msgstr[0] "eigener Film an andere Kanäle weitergegeben"
+msgstr[1] "eigene Filme an andere Kanäle weitergegeben"
 
-#: cards.py:330
+#: cards.py:331
+#, python-format
+msgid "%(n)s film of other channels taken over"
+msgid_plural "%(n)s films of other channels taken over"
+msgstr[0] "%(n)s Film anderer Kanäle übernommen"
+msgstr[1] "%(n)s Filme anderer Kanäle übernommen"
+
+#: cards.py:335
 msgid "film from other channels"
 msgid_plural "films from other channels"
 msgstr[0] "Film anderer Kanäle"
 msgstr[1] "Filme anderer Kanäle"
 
-#: cards.py:331
-#, python-format
-msgid "%(n)s own film passed on"
-msgid_plural "%(n)s own films passed on"
-msgstr[0] "%(n)s eigener Film weitergegeben"
-msgstr[1] "%(n)s eigene Filme weitergegeben"
+#: cards.py:339
+msgctxt "year in review"
+msgid "Exchange"
+msgstr "Programmaustausch"
 
-#: cards.py:336
+#: cards.py:346
 #, python-format
 msgid "by %(n)s person"
 msgid_plural "by %(n)s people"
 msgstr[0] "von %(n)s Person"
 msgstr[1] "von %(n)s Personen"
 
-#: cards.py:339
+#: cards.py:349
 #, python-format
 msgid "Most often out: %(item)s"
 msgstr "Am häufigsten unterwegs: %(item)s"
 
-#: cards.py:341
+#: cards.py:351
 #, python-format
 msgid "%(n)s new device in the inventory"
 msgid_plural "%(n)s new devices in the inventory"
 msgstr[0] "%(n)s neues Gerät im Inventar"
 msgstr[1] "%(n)s neue Geräte im Inventar"
 
-#: cards.py:365
+#: cards.py:376
 msgctxt "year in review"
 msgid "Strongest month"
 msgstr "Stärkster Monat"
 
-#: cards.py:378
+#: cards.py:389
 #, python-format
 msgid "%(n)s project"
 msgid_plural "%(n)s projects"
 msgstr[0] "%(n)s Projekt"
 msgstr[1] "%(n)s Projekte"
 
-#: cards.py:382
+#: cards.py:393
 msgid "Thank you, everybody!"
 msgstr "Danke an alle!"
 
@@ -545,8 +550,8 @@ msgstr "Auf dem Dashboard ab"
 
 #: models.py:27
 msgid ""
-"From this day users with a review see a banner on their dashboard. Empty: no"
-" banner."
+"From this day users with a review see a banner on their dashboard. Empty: no "
+"banner."
 msgstr ""
 "Ab diesem Tag sehen Nutzer:innen mit Rückblick einen Hinweis auf ihrem "
 "Dashboard. Leer: kein Hinweis."
@@ -612,8 +617,8 @@ msgid ""
 "Anybody can open the page /jahresrueckblick/kanal/<year>/ without logging "
 "in, e.g. linked from the website. Otherwise only staff see it."
 msgstr ""
-"Alle können die Seite /jahresrueckblick/kanal/<Jahr>/ ohne Anmeldung öffnen,"
-" z. B. verlinkt von der Website. Sonst sehen sie nur Mitarbeitende."
+"Alle können die Seite /jahresrueckblick/kanal/<Jahr>/ ohne Anmeldung öffnen, "
+"z. B. verlinkt von der Website. Sonst sehen sie nur Mitarbeitende."
 
 #: models.py:144 models.py:145
 msgid "Channel's year in review"

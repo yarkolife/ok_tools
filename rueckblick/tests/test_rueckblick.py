@@ -415,6 +415,9 @@ def test_channel_cards(channel_year, media):
 
     cards = build_channel_cards(channel_stats(YEAR), photos=0)
     keys = [card.key for card in cards]
+    exchange = cards[keys.index('exchange')]
+    assert exchange.value == '1'                     # what the channel gave comes first
+    assert 'passed on' in exchange.label and 'taken over' in exchange.lines[0]
     assert keys == ['cover', 'people', 'premieres', 'airtime', 'licenses', 'projects', 'reels', 'exchange',
                     'month', 'thanks']
 

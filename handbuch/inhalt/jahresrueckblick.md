@@ -116,7 +116,7 @@ die Liste neu laden; die Detailansicht zeigt die Karten klein als Bilder, der Li
 | Mediathek | Aufrufe aller Videos des Kanals im Jahr, angesehene Stunden, bis zum Ende gesehen, das meistgesehene Video (aus der Auswertung oder der Mediathek-Statistik). |
 | Medienbildung | Projekte mit Datum im Jahr, Teilnehmende, die größte Altersgruppe, Projekte außer Haus. |
 | Reels | Reel-Dateien (`<Nummer>_Reel_<Datum>.mp4`) in den Speicherorten der Mediendateien, nach ihrem Dateidatum. |
-| Programmaustausch | Filme anderer Kanäle, die im Jahr übernommen wurden, und eigene Filme, die zum ersten Mal weitergegeben wurden. |
+| Programmaustausch | Eigene Filme, die im Jahr zum ersten Mal an andere Kanäle weitergegeben wurden, darunter die übernommenen Filme anderer Kanäle. |
 | Technik, Räume | Alle Ausleihen und Raumstunden des Jahres, neue Geräte im Inventar. |
 | Stärkster Monat | Der Monat mit den meisten neuen Filmen. |
 
