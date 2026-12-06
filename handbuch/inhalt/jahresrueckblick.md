@@ -28,8 +28,9 @@ Rückblick bekommt nur, wer im Jahr **mindestens eine Ausstrahlung** hatte.
 Auf jeder Karte stehen Vor- und Nachname aus dem Profil.
 
 Das Bild auf dem Titel und auf „Neu im Programm“ ist ein Standbild aus dem
-Film: aus der Videodatei im Archiv (von mehreren Stellen die mit dem meisten
-Kontrast, keine Schwarzblende), ohne Datei das Vorschaubild aus der Mediathek.
+Film: aus der Videodatei im Archiv (von mehreren Stellen die schärfste, keine
+Schwarzblende; das untere Fünftel mit Untertiteln wird abgeschnitten), ohne
+Datei das Vorschaubild aus der Mediathek.
 Zuerst kommen die neuen Filme mit der meisten Sendezeit an die Reihe.
 
 ## 2. Karten erstellen und verschicken {#verschicken}

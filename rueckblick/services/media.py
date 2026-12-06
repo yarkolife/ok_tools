@@ -2,8 +2,10 @@
 
 A frame comes from the film's video file in the archive (``VideoFile`` of the
 release, read with ffmpeg); without a file, from the preview picture of its
-media library video. Of a few moments the one with the most contrast is
-taken, so the card does not show a black fade or a test pattern.
+media library video. Of a few moments the sharpest is taken (most edges,
+so no motion blur, black fade or flat test pattern), and the bottom of the
+frame is cut off: burnt-in subtitles and lower thirds sit there and would
+run into the text of the card.
 
 Media library numbers come from a yearly export of the PeerTube database
 (``manage.py rueckblick_mediathek``, see ``deployment/scripts/peertube-year-stats.sql``):
@@ -13,6 +15,7 @@ so far, the other numbers need a login of the channel's owner.
 """
 
 from PIL import Image
+from PIL import ImageFilter
 from PIL import ImageStat
 from io import BytesIO
 from django.conf import settings
@@ -31,6 +34,7 @@ logger = logging.getLogger('django')
 
 MOMENTS = (0.2, 0.35, 0.5, 0.65)    # parts of the running time a frame is tried at
 FRAME_WIDTH = 1920
+KEEP_HEIGHT = 0.8                   # the top part of a frame that is used; subtitles sit below
 WATCH_ID = re.compile(r'/(?:w|videos/watch)/([A-Za-z0-9-]+)')
 SHORT_ALPHABET = '123456789abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ'   # PeerTube's short ids
 
@@ -123,13 +127,20 @@ def library_numbers(year: int):
     return fetch
 
 
+def _trim(image: Image.Image) -> Image.Image:
+    """Return the frame without its bottom part (subtitles, lower thirds)."""
+    width, height = image.size
+    return image.crop((0, 0, width, int(height * KEEP_HEIGHT)))
+
+
 def _score(image: Image.Image) -> float:
-    """Return the contrast of a frame; nearly black or white frames score nothing."""
-    stat = ImageStat.Stat(image.convert('L').resize((160, 90)))
-    mean, spread = stat.mean[0], stat.stddev[0]
+    """Return how sharp a frame is; nearly black, white or flat frames score nothing."""
+    grey = image.convert('L').resize((480, 270))
+    mean = ImageStat.Stat(grey).mean[0]
     if mean < 35 or mean > 225:
         return 0.0
-    return spread
+    edges = grey.filter(ImageFilter.FIND_EDGES).crop((1, 1, 479, 269))   # the filter marks the border
+    return ImageStat.Stat(edges).mean[0]
 
 
 def _grab(path: str, second: float) -> Optional[Image.Image]:
@@ -173,6 +184,7 @@ def file_frame(license_number: int) -> Optional[Image.Image]:
         frame = _grab(path, length * part)
         if frame is None:
             continue
+        frame = _trim(frame)
         score = _score(frame)
         if score > best_score:
             best, best_score = frame, score
@@ -191,7 +203,7 @@ def preview_frame(url: str) -> Optional[Image.Image]:
     try:
         response = requests.get(target[0] + path, timeout=10)
         response.raise_for_status()
-        image = Image.open(BytesIO(response.content)).convert('RGB')
+        image = _trim(Image.open(BytesIO(response.content)).convert('RGB'))
     except Exception as exc:
         logger.info('Year in review: no preview picture for %s (%s)', url, exc)
         return None

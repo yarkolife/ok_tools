@@ -153,10 +153,10 @@ def _photo(image, photo, wide):
     fitted = Image.eval(fitted, lambda v: int(v * PHOTO_BRIGHTNESS))
     # Shades on top (name, year) and, in 16:9, at the bottom (organization, website)
     # keep the text readable on a bright frame.
-    bottom = 300 if wide else 0
+    bottom = 380 if wide else 0
     shade = Image.new('L', (1, box[1]))
     shade.putdata([int(max(150 * max(0.0, 1 - i / 260),
-                           200 * max(0.0, 1 - (box[1] - i) / bottom) if bottom else 0))
+                           235 * min(1.0, 1.4 * max(0.0, 1 - (box[1] - i) / bottom)) if bottom else 0))
                    for i in range(box[1])])
     fitted = Image.composite(Image.new('RGB', box, (0, 0, 0)), fitted, shade.resize(box))
     image.paste(fitted, position, mask)

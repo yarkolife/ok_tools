@@ -1,3 +1,12 @@
+2026-12-06 (Version 4.90.1)
+==========================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: keine Änderung
+
+* Fixed: the film frame on the year in review cards could be blurred or show the film's burnt-in subtitles running into the channel name and website at the bottom of a 16:9 card. Now the sharpest of four moments is taken (most edges instead of most contrast), the bottom fifth of the frame (subtitles, lower thirds) is cut off and the bottom of a 16:9 frame is shaded darker.
+
+
 2026-12-06 (Version 4.90.0)
 ==========================
 
