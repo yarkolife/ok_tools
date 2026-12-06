@@ -34,6 +34,7 @@ TASK_DISPLAY_NAMES = {
     'austausch.tasks.import_exchange_item': _('Import exchange item'),
     'austausch.tasks.sync_exchange_folders': _('Synchronize exchange folders'),
     'celery.backend_cleanup': _('Clean up Celery task results'),
+    'licenses.tasks.collect_mediathek_stats': _('Collect media library statistics'),
     'licenses.tasks.download_nextcloud_video_file_to_storage': _('Download Nextcloud video to storage'),
     'licenses.tasks.refresh_license_mediathek_url': _('Refresh media library link'),
     'licenses.tasks.rescan_mediathek_links_from_contributions': _('Rescan media library links from contributions'),

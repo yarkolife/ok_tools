@@ -241,3 +241,37 @@ def compute_lookup_eta(publish_time: datetime | None) -> datetime:
     if publish_time is None:
         return timezone.now()
     return publish_time + timedelta(minutes=5)
+
+
+SHORT_ID_ALPHABET = '123456789abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ'   # PeerTube's short ids
+
+
+def video_target(url: str | None) -> tuple[str, str] | None:
+    """Return ``(base url, video id)`` of a watch link (``/w/<id>``, ``/videos/watch/<id>``)."""
+    import re
+    from urllib.parse import urlparse
+
+    parsed = urlparse(url or '')
+    match = re.search(r'/(?:w|videos/watch)/([A-Za-z0-9-]+)', parsed.path)
+    if not parsed.scheme or not parsed.netloc or not match:
+        return None
+    return f'{parsed.scheme}://{parsed.netloc}', match.group(1)
+
+
+def video_uuid(url: str | None) -> str | None:
+    """Return the UUID of a watch link; ``/w/<short id>`` is the UUID in base 58."""
+    import uuid
+
+    target = video_target(url)
+    if target is None:
+        return None
+    video_id = target[1]
+    try:
+        if '-' in video_id or len(video_id) == 32:
+            return str(uuid.UUID(video_id))
+        number = 0
+        for char in video_id:
+            number = number * 58 + SHORT_ID_ALPHABET.index(char)
+        return str(uuid.UUID(int=number))
+    except ValueError:
+        return None

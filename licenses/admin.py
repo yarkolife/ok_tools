@@ -8,6 +8,7 @@ from .models import ArchiveMediumType
 from .models import Category
 from .models import License
 from .models import LicensesConfig
+from .models import MediathekVideo
 from .models import NextcloudVideoFile
 from .models import YouthProtectionWindow
 from .widgets import TagsInputWidget
@@ -2822,9 +2823,29 @@ class LicensesConfigForm(forms.ModelForm):
                 self.fields['freistellung_signature_user'].queryset.filter(is_staff=True)
             )
 
+    peertube_password = forms.CharField(
+        required=False,
+        label=_('Media library password'),
+        widget=forms.PasswordInput(render_value=False, attrs={'autocomplete': 'new-password'}),
+        help_text=_(
+            'Only to log in: OK-Tools gets its own tokens with it and keeps renewing them. '
+            'The password itself is not stored.'),
+    )
+    peertube_disconnect = forms.BooleanField(
+        required=False,
+        label=_('Log out of the media library'),
+        help_text=_('Forget the tokens. The statistics collected so far stay.'),
+    )
+
     def clean_notification_media_authority_names(self):
         value = self.cleaned_data.get('notification_media_authority_names') or []
         return [str(v).strip() for v in value if v]
+
+    def clean(self):
+        data = super().clean()
+        if data.get('peertube_password') and not data.get('peertube_username'):
+            self.add_error('peertube_username', _('Enter the login that belongs to the password.'))
+        return data
 
 
 @admin.register(LicensesConfig)
@@ -2862,7 +2883,49 @@ class LicensesConfigAdmin(ModelAdmin):
         (_('Freistellung Print Form'), {
             'fields': ('freistellung_city',),
         }),
+        (_('Media library statistics'), {
+            'fields': ('mediathek_status', 'peertube_username', 'peertube_password', 'peertube_disconnect'),
+            'description': _(
+                'Views and time watched of the films in the media library (PeerTube) are only '
+                'shown to the channel owner. Log in once with that account; OK-Tools then '
+                'collects the numbers every night.'),
+        }),
     )
+    readonly_fields = ('mediathek_status',)
+
+    @admin.display(description=_('Status'))
+    def mediathek_status(self, obj):
+        """Whether OK-Tools is logged in, and how the last run went."""
+        if obj is None:
+            return '—'
+        if obj.peertube_stats_error:
+            return format_html('<span style="color:#b91c1c">{}</span>',
+                               _('Not logged in: %(error)s') % {'error': obj.peertube_stats_error})
+        if not obj.peertube_refresh_token:
+            return _('Not logged in')
+        collected = (timezone.localtime(obj.peertube_stats_collected_at).strftime('%d.%m.%Y %H:%M')
+                     if obj.peertube_stats_collected_at else _('not yet'))
+        return _('Logged in as %(user)s. Last collected: %(when)s.') % {
+            'user': obj.peertube_username, 'when': collected}
+
+    def save_model(self, request, obj, form, change):
+        """Log in or out of the media library besides saving the settings."""
+        from .services import mediathek_stats
+
+        super().save_model(request, obj, form, change)
+        data = form.cleaned_data
+        if data.get('peertube_disconnect'):
+            mediathek_stats.disconnect(obj)
+            messages.info(request, _('Logged out of the media library.'))
+        elif data.get('peertube_password'):
+            try:
+                mediathek_stats.connect(data['peertube_username'], data['peertube_password'], config=obj)
+            except Exception as exc:
+                messages.error(request, _('The media library refused the login: %(error)s') % {'error': exc})
+            else:
+                messages.success(request, _(
+                    'Logged in to the media library. The numbers are collected tonight; '
+                    'the first run reads everything since each film was published.'))
 
 
 @admin.register(YouthProtectionWindow)
@@ -2896,3 +2959,136 @@ class YouthProtectionWindowAdmin(ModelAdmin):
             if value != YouthProtectionCategory.NONE
         }
         return bool(available - configured)
+
+
+class MediathekPeriod:
+    """The period of the statistics page: ``?von=YYYY-MM-DD&bis=YYYY-MM-DD`` (both days included).
+
+    It is kept in the session, so sorting and paging (whose links do not carry
+    it) stay in the chosen period.
+    """
+
+    def __init__(self, request):
+        from datetime import date
+        from datetime import timedelta
+        from django.utils.dateparse import parse_date
+
+        today = timezone.localdate()
+        kept = request.session.get('mediathek_period') or {}
+        start = request.GET.get('von') or kept.get('von') or ''
+        last = request.GET.get('bis') or kept.get('bis') or ''
+        if 'von' in request.GET or 'bis' in request.GET:
+            request.session['mediathek_period'] = {'von': start, 'bis': last}
+        self.start = parse_date(start) or date(today.year, 1, 1)
+        self.last = parse_date(last) or today
+        if self.last < self.start:
+            self.start, self.last = self.last, self.start
+        self.end = self.last + timedelta(days=1)
+
+
+@admin.register(MediathekVideo)
+class MediathekVideoAdmin(ModelAdmin):
+    """Media library numbers per film for a chosen period, collected every night."""
+
+    change_list_template = 'admin/licenses/mediathekvideo/change_list.html'
+    list_display = ('number', 'title', 'author', 'period_viewers', 'period_hours', 'watched_share',
+                    'end_percent', 'views_total', 'collected_through')
+    list_select_related = ('license', 'license__profile')
+    search_fields = ('license__title', 'license__number', 'license__profile__first_name',
+                     'license__profile__last_name')
+    list_per_page = 100
+    period = None
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def get_queryset(self, request):
+        from django.db.models import Sum
+
+        queryset = super().get_queryset(request)
+        period = getattr(request, 'mediathek_period', None)
+        if period is None:
+            return queryset
+        days = Q(days__date__gte=period.start, days__date__lt=period.end)
+        return queryset.annotate(
+            viewers_in=Sum('days__viewers', filter=days, default=0),
+            seconds_in=Sum('days__watch_seconds', filter=days, default=0),
+        ).order_by('-viewers_in', '-views_total')
+
+    def changelist_view(self, request, extra_context=None):
+        """Read the period from the address, then show totals above the list."""
+        from .services.mediathek_stats import period as period_numbers
+
+        period = MediathekPeriod(request)
+        export = request.GET.get('export') == 'csv'
+        request.GET = request.GET.copy()
+        for key in ('von', 'bis', 'export'):
+            request.GET.pop(key, None)
+        request.mediathek_period = period
+        if export:
+            return self.export_csv(request, period)
+        totals = period_numbers(License.objects.all(), period.start, period.end)
+        config = LicensesConfig.get_config()
+        extra_context = {
+            **(extra_context or {}),
+            'period': period,
+            'totals': totals,
+            'total_hours': round(totals['watch_seconds'] / 3600),
+            'config': config,
+        }
+        return super().changelist_view(request, extra_context)
+
+    def export_csv(self, request, period):
+        """All films of the period as CSV, for reports."""
+        import csv
+        from django.http import HttpResponse
+
+        response = HttpResponse(content_type='text/csv; charset=utf-8')
+        response['Content-Disposition'] = (
+            f'attachment; filename="mediathek-{period.start:%Y-%m-%d}-{period.last:%Y-%m-%d}.csv"')
+        response.write('\ufeff')
+        writer = csv.writer(response, delimiter=';')
+        writer.writerow([_('Number'), _('Title'), _('Author'), _('Viewers'), _('Hours watched'),
+                         _('Watched on average (%)'), _('To the end (%)'), _('Views so far'), _('Link')])
+        for video in self.get_queryset(request):
+            writer.writerow([video.license.number, video.license.title, self.author(video),
+                             video.viewers_in, round(video.seconds_in / 3600, 1),
+                             self.watched_share(video), self.end_percent(video), video.views_total,
+                             video.license.mediathek_url])
+        return response
+
+    @admin.display(description=_('Number'), ordering='license__number')
+    def number(self, obj):
+        return obj.license.number
+
+    @admin.display(description=_('Title'), ordering='license__title')
+    def title(self, obj):
+        url = reverse('admin:licenses_license_change', args=[obj.license.pk])
+        return format_html('<a href="{}">{}</a>', url, obj.license.title or obj.license)
+
+    @admin.display(description=_('Author'))
+    def author(self, obj):
+        profile = obj.license.profile
+        return ' '.join(filter(None, [profile.first_name, profile.last_name])) if profile else ''
+
+    @admin.display(description=_('Viewers'), ordering='viewers_in')
+    def period_viewers(self, obj):
+        return getattr(obj, 'viewers_in', 0)
+
+    @admin.display(description=_('Hours watched'), ordering='seconds_in')
+    def period_hours(self, obj):
+        return round(getattr(obj, 'seconds_in', 0) / 3600, 1)
+
+    @admin.display(description=_('Watched on average'))
+    def watched_share(self, obj):
+        viewers, seconds = getattr(obj, 'viewers_in', 0), getattr(obj, 'seconds_in', 0)
+        if not viewers or not obj.duration:
+            return ''
+        return f'{min(100, round(100 * seconds / (viewers * obj.duration)))} %'
+
+    @admin.display(description=_('To the end'), ordering='end_share')
+    def end_percent(self, obj):
+        return '' if obj.end_share is None else f'{round(100 * obj.end_share)} %'

@@ -4,7 +4,7 @@ ok_tools
 
 A universal set of tools to support administrative tasks for community media organizations. Originally developed for the Offener Kanal system of Medienanstalt Sachsen-Anhalt, now configurable for any organization.
 
-**Current Version**: 4.90.1
+**Current Version**: 4.91.0
 **Last Updated**: 6 December 2026
 
 Features
@@ -36,6 +36,9 @@ Features
   - Metadata export for planning systems
   - Automated email notification when a published video is available in the Mediathek (with direct link)
   - Periodic Mediathek URL refresh from planning and contribution broadcast data
+  - Media library statistics: log in once with the PeerTube channel owner (only the tokens are kept, renewed
+    automatically); every night viewers and time watched per day for each release with a media library link;
+    staff list per period with CSV, authors see their numbers on the dashboard and the release page
   - License-to-video file synchronization
   - Tag-based categorization
   - Planning system integration with time extraction
@@ -180,7 +183,8 @@ Features
   - For everybody with at least one broadcast in the year, new films and time on air first: the new films (first
     broadcast in the year) with their titles, airtime (older programmes that were repeated included; the number of
     broadcasts only as a side note), views, time watched and views to the end in the media library (PeerTube export of the year loaded with
-    ``manage.py rueckblick_mediathek``, else the public views so far; for releases with a media library link),
+    ``manage.py rueckblick_mediathek``, else the nightly media library statistics, else the public views so far;
+    for releases with a media library link),
     the programme longest on air, the strongest month by airtime, equipment rentals and room hours; cards without a
     number are left out
   - Two pictures from the person's own films with their titles on the new-films card, else on the airtime card

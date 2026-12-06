@@ -9,6 +9,10 @@ from django.utils.decorators import method_decorator
 from django.utils.translation import gettext as _
 from django.views.generic import TemplateView
 import json
+import logging
+
+
+logger = logging.getLogger('django')
 
 
 # Import models from other apps
@@ -130,6 +134,15 @@ def dashboard(request):
             context['user_display_name'] = request.user.username
     else:
         context['user_display_name'] = request.user.username or request.user.email or "User"
+
+    # Media library numbers of the user's films, when they are collected.
+    context['mediathek'] = None
+    if License:
+        try:
+            from licenses.services.mediathek_stats import overview
+            context['mediathek'] = overview(License.objects.filter(profile__okuser=request.user))
+        except Exception:
+            logger.exception('Dashboard: media library numbers not available')
 
     # Year in review: a banner while it is open and the user has one.
     from django.apps import apps

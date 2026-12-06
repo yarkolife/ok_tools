@@ -7508,3 +7508,13 @@ msgstr "Dein Jahr %(year)s im Programm"
 #: ok_tools/templates/dashboard.html
 msgid "View and share your cards"
 msgstr "Karten ansehen und teilen"
+
+msgid "Media library viewers, last 30 days"
+msgstr "Mediathek-Zuschauer, letzte 30 Tage"
+
+#, python-format
+msgid "%(year)s: %(views)s viewers, %(hours)s h watched"
+msgstr "%(year)s: %(views)s Zuschauer, %(hours)s Std. angesehen"
+
+msgid "Collect media library statistics"
+msgstr "Mediathek-Statistik sammeln"

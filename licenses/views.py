@@ -1135,6 +1135,8 @@ class DetailsLicensesView(generic.detail.DetailView):
         context = super().get_context_data(**kwargs)
         context['form'] = forms.CreateLicenseForm(instance=self.object)
         context['ypc_title'] = YouthProtectionCategory.verbose_name(self.object.youth_protection_category)
+        from .services.mediathek_stats import overview
+        context['mediathek'] = overview(License.objects.filter(pk=self.object.pk))
         
         # Add Nextcloud video if exists
         if settings.NEXTCLOUD_ENABLED:

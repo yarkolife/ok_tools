@@ -824,3 +824,15 @@ def rescan_mediathek_links_from_contributions(
         only_store_in_ok_media_library=only_store_in_ok_media_library,
         missing_only=True,
     )
+
+
+@shared_task(name='licenses.tasks.collect_mediathek_stats', time_limit=6 * 3600)
+def collect_mediathek_stats(limit: int | None = None) -> dict:
+    """Collect the media library numbers of yesterday (and anything missing before)."""
+    from .services.mediathek_stats import MediathekLoginError
+    from .services.mediathek_stats import collect
+
+    try:
+        return collect(limit=limit)
+    except MediathekLoginError as exc:
+        return {'error': str(exc)}

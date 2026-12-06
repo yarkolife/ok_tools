@@ -51,6 +51,23 @@
     </div>
     {% endif %}
 
+    {% if mediathek %}
+    <div class="col-xl-4 col-md-4 mb-4">
+        <div class="dashboard-card stats-card">
+            <div class="stats-icon primary">
+                <i class="bi bi-play-btn"></i>
+            </div>
+            <div class="stats-number">{{ mediathek.last30.views }}</div>
+            <div class="stats-label">{% trans "Media library viewers, last 30 days" %}</div>
+            <div class="stats-details mt-2">
+                <small class="text-muted">
+                    {% blocktrans with year=mediathek.year_number views=mediathek.year.views hours=mediathek.year.hours %}{{ year }}: {{ views }} viewers, {{ hours }} h watched{% endblocktrans %}
+                </small>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
     {% if RENTAL_ENABLED %}
     <div class="col-xl-4 col-md-4 mb-4">
         <div class="dashboard-card stats-card">

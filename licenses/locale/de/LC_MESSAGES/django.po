@@ -3206,3 +3206,179 @@ msgstr "gesendet an %(email)s am %(sent)s"
 #: templates/admin/licenses_change_form_edit.html:641
 msgid "sent to"
 msgstr "gesendet an"
+
+msgid "Media library login"
+msgstr "Mediathek-Login"
+
+msgid "PeerTube user that owns the channel (or may see its statistics)."
+msgstr ""
+"PeerTube-Benutzer, dem der Kanal gehört (oder der seine Statistik sehen "
+"darf)."
+
+msgid "Video ID"
+msgstr "Video-ID"
+
+msgid "Length (seconds)"
+msgstr "Länge (Sekunden)"
+
+msgid "Views so far"
+msgstr "Aufrufe bisher"
+
+msgid "Share watched to the end"
+msgstr "Anteil bis zum Ende gesehen"
+
+msgid "Share of viewers still watching at 90 % of the length, over all time."
+msgstr ""
+"Anteil der Zuschauer, die bei 90 % der Länge noch zusehen, über die gesamte "
+"Zeit."
+
+msgid "Days collected through"
+msgstr "Tage erfasst bis"
+
+msgid "Updated"
+msgstr "Aktualisiert"
+
+msgid "Media library video"
+msgstr "Mediathek-Video"
+
+msgid "Media library statistics"
+msgstr "Mediathek-Statistik"
+
+msgid "Media library day"
+msgstr "Mediathek-Tag"
+
+msgid "Media library days"
+msgstr "Mediathek-Tage"
+
+msgid "Media library password"
+msgstr "Mediathek-Passwort"
+
+msgid ""
+"Only to log in: OK-Tools gets its own tokens with it and keeps renewing "
+"them. The password itself is not stored."
+msgstr ""
+"Nur zum Anmelden: OK-Tools holt sich damit eigene Tokens und erneuert sie "
+"selbst. Das Passwort wird nicht gespeichert."
+
+msgid "Log out of the media library"
+msgstr "Von der Mediathek abmelden"
+
+msgid "Forget the tokens. The statistics collected so far stay."
+msgstr "Die Tokens löschen. Die bisher gesammelte Statistik bleibt."
+
+msgid "Enter the login that belongs to the password."
+msgstr "Bitte den Login zum Passwort eintragen."
+
+msgid ""
+"Views and time watched of the films in the media library (PeerTube) are only"
+" shown to the channel owner. Log in once with that account; OK-Tools then "
+"collects the numbers every night."
+msgstr ""
+"Aufrufe und Sehdauer der Filme in der Mediathek (PeerTube) sieht nur der "
+"Inhaber des Kanals. Einmal mit diesem Konto anmelden; OK-Tools sammelt die "
+"Zahlen dann jede Nacht."
+
+#, python-format
+msgid "Not logged in: %(error)s"
+msgstr "Nicht angemeldet: %(error)s"
+
+msgid "Not logged in"
+msgstr "Nicht angemeldet"
+
+msgid "not yet"
+msgstr "noch nicht"
+
+#, python-format
+msgid "Logged in as %(user)s. Last collected: %(when)s."
+msgstr "Angemeldet als %(user)s. Zuletzt gesammelt: %(when)s."
+
+msgid "Logged out of the media library."
+msgstr "Von der Mediathek abgemeldet."
+
+#, python-format
+msgid "The media library refused the login: %(error)s"
+msgstr "Die Mediathek hat die Anmeldung abgelehnt: %(error)s"
+
+msgid ""
+"Logged in to the media library. The numbers are collected tonight; the first"
+" run reads everything since each film was published."
+msgstr ""
+"Bei der Mediathek angemeldet. Die Zahlen werden heute Nacht gesammelt; der "
+"erste Lauf liest alles seit der Veröffentlichung jedes Films."
+
+msgid "Author"
+msgstr "Autor*in"
+
+msgid "Viewers"
+msgstr "Zuschauer"
+
+msgid "Hours watched"
+msgstr "Stunden angesehen"
+
+msgid "Watched on average (%)"
+msgstr "Im Schnitt gesehen (%)"
+
+msgid "To the end (%)"
+msgstr "Bis zum Ende (%)"
+
+msgid "Link"
+msgstr "Link"
+
+msgid "Watched on average"
+msgstr "Im Schnitt gesehen"
+
+msgid "To the end"
+msgstr "Bis zum Ende"
+
+msgid "Show"
+msgstr "Anzeigen"
+
+msgid "CSV"
+msgstr "CSV"
+
+#, python-format
+msgid ""
+"%(start)s – %(last)s: %(views)s viewers, %(hours)s hours watched, about "
+"%(ended)s to the end."
+msgstr ""
+"%(start)s – %(last)s: %(views)s Zuschauer, %(hours)s Stunden angesehen, etwa"
+" %(ended)s bis zum Ende."
+
+#, python-format
+msgid ""
+"The media library login no longer works (%(error)s). Log in again under "
+"Licenses configuration."
+msgstr ""
+"Der Mediathek-Login funktioniert nicht mehr (%(error)s). Bitte unter "
+"Freistellungen-Konfiguration neu anmelden."
+
+msgid ""
+"OK-Tools is not logged in to the media library: no new numbers are "
+"collected. Log in under Licenses configuration."
+msgstr ""
+"OK-Tools ist nicht bei der Mediathek angemeldet: Es werden keine neuen "
+"Zahlen gesammelt. Anmelden unter Freistellungen-Konfiguration."
+
+msgid "In the media library"
+msgstr "In der Mediathek"
+
+msgid "Watch"
+msgstr "Ansehen"
+
+msgid "viewers in the last 30 days"
+msgstr "Zuschauer in den letzten 30 Tagen"
+
+#, python-format
+msgid "viewers in %(year)s"
+msgstr "Zuschauer %(year)s"
+
+#, python-format
+msgid "hours watched in %(year)s"
+msgstr "Stunden angesehen %(year)s"
+
+msgid "views so far"
+msgstr "Aufrufe bisher"
+
+#, python-format
+msgid "As of %(day)s, updated every night."
+msgstr "Stand %(day)s, wird jede Nacht aktualisiert."

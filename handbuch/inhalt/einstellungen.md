@@ -166,6 +166,34 @@ Kachel *Freistellungen-Konfiguration*.
 | Gültigkeit des QR-Unterschriftslinks (Minuten) | Wie lange ein QR-Code zum Unterschreiben auf dem Telefon gilt (Standard 10). Gilt für alle QR-Sitzungen. Einen Link, der mehrere Tage offen bleibt, erstellt man nur für eine einzelne Freistellung auf ihrer Seite im Admin („Link für später“). |
 | Ort im Freistellungsformular | Ortsname für „Ort, Datum“ auf dem gedruckten Formular. |
 
+### Mediathek-Statistik {#mediathek-statistik}
+
+Aufrufe und Sehdauer der Filme in der Mediathek (PeerTube) sieht nur, wer den
+Kanal besitzt. OK-Tools meldet sich dafür einmal mit diesem Konto an und
+sammelt die Zahlen dann jede Nacht (03:30 Uhr), für jede Freistellung mit
+Mediathek-Link.
+
+| Feld | Wirkung |
+|---|---|
+| Status | Ob OK-Tools angemeldet ist, als wer, und wann zuletzt gesammelt wurde. Funktioniert die Anmeldung nicht mehr, steht hier der Grund. |
+| Mediathek-Login | Der PeerTube-Benutzer, dem der Kanal gehört (bei okmq `admin_okmq`). |
+| Mediathek-Passwort | Nur zum Anmelden eintragen und speichern. OK-Tools holt sich damit eigene Zugangs-Tokens und erneuert sie selbst; das Passwort wird **nicht** gespeichert, das Feld ist danach wieder leer. |
+| Von der Mediathek abmelden | Löscht die Tokens. Die bisher gesammelten Zahlen bleiben. |
+
+Der erste Lauf liest alles seit der Veröffentlichung jedes Films und dauert
+bei einigen hundert Filmen eine Weile; danach werden nur Filme mit neuen
+Aufrufen abgefragt. Lehnt die Mediathek die Anmeldung später ab (zum Beispiel
+nach einem Passwortwechsel), kommt die Benachrichtigung „Mediathek-Login
+funktioniert nicht mehr“: dann Login und Passwort hier neu eintragen.
+
+Die Zahlen stehen unter *Freistellungen → Mediathek-Statistik*: oben Zeitraum
+wählen (Standard: dieses Jahr), darunter je Film Zuschauer, angesehene
+Stunden, wie viel im Schnitt gesehen wurde und der Anteil „bis zum Ende“
+(mindestens 90 % der Länge, über die gesamte Zeit; die Zahl „bis zum Ende“ im
+Zeitraum ist daher geschätzt). **CSV** lädt die Liste des Zeitraums herunter.
+Nutzer:innen sehen ihre eigenen Zahlen auf dem Dashboard und auf der Seite
+jeder Freistellung.
+
 ## 7. Mediendateien {#mediendateien}
 
 Kachel *Mediendateien-Konfiguration*.

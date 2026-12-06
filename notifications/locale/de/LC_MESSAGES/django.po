@@ -1886,3 +1886,16 @@ msgstr "Ein Update ist nicht gestartet, fehlgeschlagen oder wurde zurückgesetzt
 
 msgid "{action} {version}: {state} - {message}"
 msgstr "{action} {version}: {state} – {message}"
+
+msgid "Media library login no longer works"
+msgstr "Mediathek-Login funktioniert nicht mehr"
+
+msgid ""
+"The media library refused the stored login, so no statistics are collected. "
+"Log in again under Licenses configuration."
+msgstr ""
+"Die Mediathek hat den gespeicherten Login abgelehnt, daher wird keine "
+"Statistik gesammelt. Bitte unter Freistellungen-Konfiguration neu anmelden."
+
+msgid "{user}: {error}"
+msgstr "{user}: {error}"

@@ -1,3 +1,17 @@
+2026-12-06 (Version 4.91.0)
+==========================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: Migration
+
+* **licenses: media library statistics collected every night, for staff and for each author**
+  * Freistellungen-Konfiguration, section "Mediathek-Statistik": log in once with the PeerTube user that owns the channel (`peertube_username` and a password field). OK-Tools gets its own OAuth tokens with the password grant, stores only the tokens (the password is not kept) and renews them on every run; it does not touch tokens of other tools. "Von der Mediathek abmelden" forgets them. If PeerTube refuses the refresh token, the tokens are dropped, the reason is shown in the settings and staff get the in-app notification "Mediathek-Login funktioniert nicht mehr" (`licenses.mediathek_login_lost`).
+  * Nightly task `licenses.tasks.collect_mediathek_stats` (03:30, `CELERY_BEAT_COLLECT_MEDIATHEK_STATS`): for every release with a media library link, viewers and seconds watched per day from `/api/v1/videos/{id}/stats/timeseries` into `MediathekDay` (first run: since publication, in 28-day steps; later only videos whose view counter changed, the last two days asked again), views so far, length and the share still watching at 90 % of the length (`/stats/retention`, all time) into `MediathekVideo`.
+  * Staff: *Freistellungen → Mediathek-Statistik* lists every film with viewers, hours watched, average share watched and share to the end for a chosen period (default: this year, kept while sorting and paging), totals above the list and a CSV download of the period.
+  * Authors: a tile on the dashboard (viewers in the last 30 days, viewers and hours this year) and a "In der Mediathek" box on each release's page.
+  * Year in review: without an export of the year the media library card uses the collected numbers (views to the end estimated from the share); an export loaded with `rueckblick_mediathek` still comes first.
+
+
 2026-12-06 (Version 4.90.1)
 ==========================
 

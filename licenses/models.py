@@ -822,6 +822,21 @@ class LicensesConfig(models.Model):
         help_text=_('Time for "Sendezeit ab ___ Uhr" in the Freistellung print form (e.g. 22:00).'),
     )
 
+    # Media library statistics (PeerTube): a login of the channel's owner.
+    # The password is used once to get the tokens and never stored.
+    peertube_username = models.CharField(
+        max_length=150,
+        blank=True,
+        verbose_name=_('Media library login'),
+        help_text=_('PeerTube user that owns the channel (or may see its statistics).'),
+    )
+    peertube_access_token = models.CharField(max_length=255, blank=True, editable=False)
+    peertube_refresh_token = models.CharField(max_length=255, blank=True, editable=False)
+    peertube_token_expires_at = models.DateTimeField(null=True, blank=True, editable=False)
+    peertube_refresh_expires_at = models.DateTimeField(null=True, blank=True, editable=False)
+    peertube_stats_error = models.TextField(blank=True, editable=False)
+    peertube_stats_collected_at = models.DateTimeField(null=True, blank=True, editable=False)
+
     class Meta:
         verbose_name = _('Licenses Configuration')
         verbose_name_plural = _('Licenses Configuration')
@@ -1008,3 +1023,50 @@ class SigningSession(models.Model):
 
     def is_expired(self):
         return timezone.now() >= self.expires_at
+
+
+class MediathekVideo(models.Model):
+    """A release's video in the media library and its numbers so far.
+
+    Filled every night from the PeerTube API with the channel owner's login
+    (``licenses/services/mediathek_stats.py``); the views per day are in
+    ``MediathekDay``.
+    """
+
+    license = models.OneToOneField(
+        License, on_delete=models.CASCADE, related_name='mediathek_video', verbose_name=_('License'))
+    uuid = models.UUIDField(verbose_name=_('Video ID'))
+    duration = models.PositiveIntegerField(default=0, verbose_name=_('Length (seconds)'))
+    views_total = models.PositiveIntegerField(default=0, verbose_name=_('Views so far'))
+    end_share = models.FloatField(
+        null=True, blank=True, verbose_name=_('Share watched to the end'),
+        help_text=_('Share of viewers still watching at 90 % of the length, over all time.'))
+    collected_through = models.DateField(
+        null=True, blank=True, verbose_name=_('Days collected through'))
+    updated_at = models.DateTimeField(auto_now=True, verbose_name=_('Updated'))
+
+    class Meta:
+        verbose_name = _('Media library video')
+        verbose_name_plural = _('Media library statistics')
+        ordering = ['-views_total']
+
+    def __str__(self):
+        return str(self.license)
+
+
+class MediathekDay(models.Model):
+    """Viewers and time watched of one media library video on one day."""
+
+    video = models.ForeignKey(MediathekVideo, on_delete=models.CASCADE, related_name='days')
+    date = models.DateField(db_index=True)
+    viewers = models.PositiveIntegerField(default=0)
+    watch_seconds = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        verbose_name = _('Media library day')
+        verbose_name_plural = _('Media library days')
+        constraints = [models.UniqueConstraint(fields=['video', 'date'], name='mediathek_day_unique')]
+        ordering = ['date']
+
+    def __str__(self):
+        return f'{self.video} {self.date}'

@@ -74,6 +74,24 @@
                     </div>
                 </div>
             </form>
+
+            {% if mediathek %}
+            <div class="card shadow-sm border-0 mt-4" id="mediathek-stats">
+                <div class="card-header bg-transparent border-bottom d-flex justify-content-between align-items-center">
+                    <h2 class="h6 mb-0">{% trans 'In the media library' %}</h2>
+                    {% if object.mediathek_url %}<a href="{{ object.mediathek_url }}" target="_blank" rel="noopener">{% trans 'Watch' %} <i class="bi bi-box-arrow-up-right"></i></a>{% endif %}
+                </div>
+                <div class="card-body">
+                    <div class="row text-center g-3">
+                        <div class="col-6 col-md-3"><div class="fs-4 fw-bold">{{ mediathek.last30.views }}</div><div class="text-muted small">{% trans 'viewers in the last 30 days' %}</div></div>
+                        <div class="col-6 col-md-3"><div class="fs-4 fw-bold">{{ mediathek.year.views }}</div><div class="text-muted small">{% blocktrans with year=mediathek.year_number %}viewers in {{ year }}{% endblocktrans %}</div></div>
+                        <div class="col-6 col-md-3"><div class="fs-4 fw-bold">{{ mediathek.year.hours }}</div><div class="text-muted small">{% blocktrans with year=mediathek.year_number %}hours watched in {{ year }}{% endblocktrans %}</div></div>
+                        <div class="col-6 col-md-3"><div class="fs-4 fw-bold">{{ mediathek.views_total }}</div><div class="text-muted small">{% trans 'views so far' %}</div></div>
+                    </div>
+                    {% if mediathek.through %}<p class="text-muted small mb-0 mt-3">{% blocktrans with day=mediathek.through|date:"d.m.Y" %}As of {{ day }}, updated every night.{% endblocktrans %}</p>{% endif %}
+                </div>
+            </div>
+            {% endif %}
         </div>
     </div>
 </div>

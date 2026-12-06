@@ -21,13 +21,10 @@ from io import BytesIO
 from django.conf import settings
 from pathlib import Path
 from typing import Optional
-from urllib.parse import urlparse
 import json
 import logging
 import os
-import re
 import subprocess
-import uuid
 
 
 logger = logging.getLogger('django')
@@ -35,17 +32,13 @@ logger = logging.getLogger('django')
 MOMENTS = (0.2, 0.35, 0.5, 0.65)    # parts of the running time a frame is tried at
 FRAME_WIDTH = 1920
 KEEP_HEIGHT = 0.8                   # the top part of a frame that is used; subtitles sit below
-WATCH_ID = re.compile(r'/(?:w|videos/watch)/([A-Za-z0-9-]+)')
-SHORT_ALPHABET = '123456789abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ'   # PeerTube's short ids
 
 
 def _video_api(url: str):
     """Return ``(base url, video id)`` of a media library link, or None."""
-    parsed = urlparse(url or '')
-    match = WATCH_ID.search(parsed.path)
-    if not parsed.scheme or not parsed.netloc or not match:
-        return None
-    return f'{parsed.scheme}://{parsed.netloc}', match.group(1)
+    from licenses.services.peertube_service import video_target
+
+    return video_target(url)
 
 
 def _video(url: str) -> Optional[dict]:
@@ -64,19 +57,9 @@ def _video(url: str) -> Optional[dict]:
 
 def video_uuid(url: str) -> Optional[str]:
     """Return the UUID of a media library link (``/w/<short id>`` or ``/videos/watch/<uuid>``)."""
-    target = _video_api(url)
-    if target is None:
-        return None
-    video_id = target[1]
-    try:
-        if '-' in video_id or len(video_id) == 32:
-            return str(uuid.UUID(video_id))
-        number = 0
-        for char in video_id:
-            number = number * 58 + SHORT_ALPHABET.index(char)
-        return str(uuid.UUID(int=number))
-    except ValueError:
-        return None
+    from licenses.services.peertube_service import video_uuid as from_link
+
+    return from_link(url)
 
 
 def peertube_views(url: str) -> Optional[dict]:
@@ -109,11 +92,12 @@ def library_numbers(year: int):
 
     With an export of the year the numbers are of that year: views, seconds
     watched and how many watched to the end; a video missing from it was not
-    watched. Without one, the views so far from the public API.
+    watched. Without one, the numbers OK-Tools collects every night (views to
+    the end estimated), else the views so far from the public API.
     """
     videos = load_export(year)
     if videos is None:
-        return peertube_views
+        return collected_numbers(year) or peertube_views
 
     def fetch(url: str) -> Optional[dict]:
         key = video_uuid(url)
@@ -219,3 +203,30 @@ def film_photo(license_number: int) -> Optional[Image.Image]:
 
     url = License.objects.filter(number=license_number).values_list('mediathek_url', flat=True).first()
     return preview_frame(url) if url else None
+
+
+def collected_numbers(year: int):
+    """Return ``fetch(url)`` from the nightly statistics, or None if none cover the year."""
+    from datetime import date
+    from django.apps import apps
+
+    if not apps.is_installed('licenses'):
+        return None
+    from licenses.models import License
+    from licenses.models import MediathekDay
+    from licenses.models import MediathekVideo
+    from licenses.services.mediathek_stats import period
+
+    if not MediathekDay.objects.filter(date__year=year).exists():
+        return None
+
+    def fetch(url: str) -> Optional[dict]:
+        key = video_uuid(url)
+        if key is None:
+            return None
+        video = MediathekVideo.objects.filter(uuid=key).first()
+        if video is None:
+            return {'views': 0, 'in_year': True}
+        numbers = period(License.objects.filter(pk=video.license_id), date(year, 1, 1), date(year + 1, 1, 1))
+        return dict(numbers, in_year=True)
+    return fetch

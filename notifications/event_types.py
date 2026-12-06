@@ -204,6 +204,20 @@ LICENSE_UNCONFIRMED_AGING = register(EventType(
 
 # The download task is only ever started by hand from the license admin, so
 # without this nobody learns that an author uploaded something.
+LICENSE_MEDIATHEK_LOGIN_LOST = register(EventType(
+    code='licenses.mediathek_login_lost',
+    module='licenses',
+    label=_('Media library login no longer works'),
+    description=_(
+        'The media library refused the stored login, so no statistics are '
+        'collected. Log in again under Licenses configuration.'),
+    message=_('{user}: {error}'),
+    category=CATEGORY_PROBLEM,
+    source=SOURCE_SIGNAL,
+    model='licenses.LicensesConfig',
+    settings_flag='LICENSES_ENABLED',
+))
+
 LICENSE_NEXTCLOUD_PENDING = register(EventType(
     code='licenses.nextcloud_download_pending',
     module='licenses',

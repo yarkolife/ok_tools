@@ -14,9 +14,9 @@ Dashboard.
 
 | Karte | Gezählt wird |
 |---|---|
-| Neu im Programm | Filme, deren **allererste** Ausstrahlung im Jahr war (Premiere), mit bis zu drei Titeln und ihrer Länge zusammen. Dazu als Zeile: Freistellungen des Jahres, die bestätigt sind, aber noch nie liefen („warten noch auf ihre Premiere“). |
+| Neu im Programm | Filme, deren **allererste** Ausstrahlung im Jahr war (Premiere), mit zwei Bildern und ihren Titeln (ohne Bilder bis zu drei Titel) und ihrer Länge zusammen. Dazu als Zeile: Freistellungen des Jahres, die bestätigt sind, aber noch nie liefen („warten noch auf ihre Premiere“). |
 | Im Programm | Die Sendezeit: Länge aller Ausstrahlungen im Jahr, egal wann die Freistellung angelegt wurde – auch ältere Sendungen, die wiederholt wurden. Die Zahl der Ausstrahlungen steht nur klein darunter. Nur was schon gelaufen ist: geplante Termine zählen erst danach. |
-| Mediathek | Für die Filme, die im Jahr liefen und bei der Freistellung einen **Mediathek-Link** haben: Aufrufe im Jahr, angesehene Zeit, wie oft bis zum Ende gesehen (mindestens 90 % der Länge) und der meistgesehene Film. Diese Zahlen kommen aus einer Auswertung der Mediathek, die die Technik vor dem Erstellen einspielt (siehe unten). Ohne sie stehen nur die bisherigen Aufrufe aller Jahre da. |
+| Mediathek | Für die Filme, die im Jahr liefen und bei der Freistellung einen **Mediathek-Link** haben: Aufrufe im Jahr, angesehene Zeit, wie oft bis zum Ende gesehen (mindestens 90 % der Länge) und der meistgesehene Film. Diese Zahlen kommen aus der Mediathek-Statistik, die OK-Tools jede Nacht sammelt, oder aus einer genauen Auswertung der Mediathek (siehe unten). Ist OK-Tools nicht bei der Mediathek angemeldet, stehen nur die bisherigen Aufrufe aller Jahre da. |
 | Am längsten im Programm | Die Sendung mit der meisten Sendezeit im Jahr (nur wenn es mehrere Sendungen gab). |
 | Dein stärkster Monat | Der Monat mit der meisten Sendezeit, mit allen zwölf Monaten als Balken. |
 | Technik | Ausleihen, die im Jahr begannen (ausgegeben, zurückgegeben oder abgeschlossen), die Tage mit Technik und das häufigste Gerät. |
@@ -57,12 +57,14 @@ nächste Film; ohne Bild bleibt die Karte reiner Text. Der Titel hat kein Bild.
    dazukommt (Karten neu erstellt), bekommt sie beim nächsten Klick.
 
 !!! hinweis ""
-    **Zahlen der Mediathek:** Aufrufe, Sehdauer und „bis zum Ende“ des Jahres gibt die Mediathek nicht
-    öffentlich heraus. Die Technik liest sie vor Schritt 2 aus der Datenbank
-    der Mediathek (`deployment/scripts/peertube-year-stats.sql`, nur Summen je
-    Video, nichts über die Zuschauer) und spielt sie mit
-    `python manage.py rueckblick_mediathek <Jahr>` ein. Danach die Karten
-    neu erstellen.
+    **Zahlen der Mediathek:** Aufrufe, Sehdauer und „bis zum Ende“ des
+    Jahres kommen aus der [Mediathek-Statistik](../einstellungen/#mediathek-statistik),
+    die OK-Tools jede Nacht sammelt („bis zum Ende“ dann geschätzt). Für
+    genaue Zahlen kann die Technik vor Schritt 2 eine Auswertung aus der
+    Datenbank der Mediathek einspielen
+    (`deployment/scripts/peertube-year-stats.sql`, nur Summen je Video,
+    nichts über die Zuschauer; `python manage.py rueckblick_mediathek <Jahr>`);
+    sie hat Vorrang. Danach die Karten neu erstellen.
 
 !!! hinweis ""
     **Alle Karten erstellen** zählt neu und zeichnet alle Karten neu, auch
