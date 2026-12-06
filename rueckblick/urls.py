@@ -9,6 +9,6 @@ app_name = 'rueckblick'
 urlpatterns = [
     path('', views.mine, name='mine'),
     path('<str:token>/', views.show, name='show'),
-    path('<str:token>/alle.zip', views.archive, name='archive'),
+    path('<str:token>/alle/', views.archive, name='archive'),  # no .zip ending: proxies refuse those
     path('<str:token>/<slug:key>-<str:fmt>.png', views.picture, name='picture'),
 ]

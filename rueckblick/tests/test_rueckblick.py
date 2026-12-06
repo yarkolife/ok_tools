@@ -139,6 +139,8 @@ def test_personal_page_pictures_and_zip_open_with_the_link(client, year_of_films
     assert client.get(reverse('rueckblick:show', args=['0' * 32])).status_code == 404
 
     archive = client.get(reverse('rueckblick:archive', args=[review.token]))
+    assert not reverse('rueckblick:archive', args=[review.token]).endswith('.zip')
+    assert archive['Content-Disposition'] == f'attachment; filename="jahresrueckblick-{YEAR}.zip"'
     names = zipfile.ZipFile(BytesIO(archive.content)).namelist()
     assert f'jahresrueckblick-{YEAR}-01-cover-story.png' in names
     assert len(names) == 2 * len(review.cards)
