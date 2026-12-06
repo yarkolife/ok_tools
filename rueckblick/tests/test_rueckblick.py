@@ -1,0 +1,204 @@
+"""Year in review: counting, cards, pictures, the personal page and the mail."""
+
+from PIL import Image
+from contributions.models import Contribution
+from datetime import date
+from datetime import datetime
+from datetime import timedelta
+from django.core import mail
+from django.urls import reverse
+from django.utils import timezone
+from io import BytesIO
+from licenses.models import License
+from ok_tools.testing import TZ
+from ok_tools.testing import create_license
+from ok_tools.testing import create_user
+from rueckblick.cards import build_cards
+from rueckblick.models import Rueckblick
+from rueckblick.models import RueckblickConfig
+from rueckblick.selectors import recipients
+from rueckblick.selectors import year_stats
+from rueckblick.services.build import build
+from rueckblick.services.mail import send
+from rueckblick.services.mail import send_all
+from rueckblick.services.render import render_card
+from unittest import mock
+import pytest
+import zipfile
+
+
+YEAR = 2025
+
+
+def _film(user, license_dict, title, minutes=30, **extra):
+    data = dict(license_dict, title=title, duration=timedelta(minutes=minutes))
+    film = create_license(user.profile, data)
+    if extra:
+        License.objects.filter(pk=film.pk).update(**extra)
+        film.refresh_from_db()
+    return film
+
+
+def _air(film, year, month, day=1):
+    return Contribution.objects.create(
+        license=film, broadcast_date=datetime(year, month, day, 20, tzinfo=TZ), live=False)
+
+
+@pytest.fixture
+def media(settings, tmp_path):
+    settings.MEDIA_ROOT = str(tmp_path)
+    settings.SITE_BASE_URL = 'https://portal.example.org'
+    return tmp_path
+
+
+@pytest.fixture
+def year_of_films(user, license_dict):
+    """A new film (3 airings), an old one repeated (2), a screen board and a film not aired yet."""
+    new = _film(user, license_dict, 'New film', minutes=30)
+    for month in (3, 10, 10):
+        _air(new, YEAR, month)
+    old = _film(user, license_dict, 'Old film', minutes=60)
+    _air(old, YEAR - 2, 5)
+    _air(old, YEAR, 10, 2)
+    _air(old, YEAR, 11)
+    board = _film(user, license_dict, 'Screen board', is_screen_board=True)
+    _air(board, YEAR, 4)
+    _film(user, license_dict, 'Waiting film', confirmed=True,
+          created_at=datetime(YEAR, 12, 1, 10, tzinfo=TZ))
+    return user
+
+
+@pytest.mark.django_db
+def test_broadcasts_of_the_year_count_old_and_new_films(year_of_films):
+    stats = year_stats(year_of_films, YEAR)
+    assert stats.airings == 5                   # the screen board is no film
+    assert stats.airtime == timedelta(minutes=3 * 30 + 2 * 60)
+    assert stats.shows == 2
+    assert stats.premieres == 1                 # the old film premiered two years before
+    assert stats.older_shows == 1
+    assert stats.repeats == 4
+    assert stats.waiting == 1
+    assert stats.top_show == 'New film'
+    assert stats.top_show_airings == 3
+    assert stats.months[9] == 3                 # October
+    assert list(recipients(YEAR)) == [year_of_films]
+    assert list(recipients(YEAR + 1)) == []
+
+
+@pytest.mark.django_db
+def test_scheduled_broadcasts_do_not_count_yet(user, license_dict):
+    film = _film(user, license_dict, 'Planned')
+    Contribution.objects.create(license=film, broadcast_date=timezone.now() + timedelta(minutes=5),
+                                live=False)
+    assert year_stats(user, (timezone.now() + timedelta(minutes=5)).year).airings == 0
+
+
+@pytest.mark.django_db
+def test_cards_without_numbers_are_left_out(year_of_films):
+    keys = [card.key for card in build_cards(year_stats(year_of_films, YEAR), 'John')]
+    assert keys == ['cover', 'airings', 'premieres', 'repeats', 'hit', 'month', 'thanks']
+
+
+@pytest.mark.parametrize('fmt, size', [('story', (1080, 1920)), ('wide', (1920, 1080))])
+def test_cards_render_in_both_formats(fmt, size):
+    from rueckblick.cards import Card
+
+    card = Card(key='month', kicker='Your strongest month', value='October', label='3 broadcasts',
+                bars=[0, 0, 1, 0, 0, 0, 0, 0, 0, 3, 1, 0], highlight=9)
+    png = render_card(card, fmt, 'John Doe', YEAR, 'Offener Kanal Example', 'example.org')
+    assert Image.open(BytesIO(png)).size == size
+
+
+@pytest.mark.django_db
+def test_build_keeps_pictures_out_of_the_public_media(year_of_films, media):
+    review = build(year_of_films, YEAR)
+    assert review.name == 'john doe'
+    assert '.rueckblick' in review.folder.parts
+    assert len(list(review.folder.glob('*.png'))) == 2 * len(review.cards)
+
+
+@pytest.mark.django_db
+def test_build_without_broadcasts_removes_an_old_review(user, media):
+    Rueckblick.objects.create(user=user, year=YEAR)
+    assert build(user, YEAR) is None
+    assert not Rueckblick.objects.filter(user=user).exists()
+
+
+@pytest.mark.django_db
+def test_personal_page_pictures_and_zip_open_with_the_link(client, year_of_films, media):
+    review = build(year_of_films, YEAR)
+    response = client.get(reverse('rueckblick:show', args=[review.token]))
+    assert response.status_code == 200
+    review.refresh_from_db()
+    assert review.opened_at is not None
+
+    picture = client.get(reverse('rueckblick:picture', args=[review.token, 'hit', 'wide']) + '?download=1')
+    assert picture.status_code == 200
+    assert 'attachment' in picture['Content-Disposition']
+    assert client.get(reverse('rueckblick:picture', args=[review.token, 'rooms', 'wide'])).status_code == 404
+    assert client.get(reverse('rueckblick:show', args=['0' * 32])).status_code == 404
+
+    archive = client.get(reverse('rueckblick:archive', args=[review.token]))
+    names = zipfile.ZipFile(BytesIO(archive.content)).namelist()
+    assert f'jahresrueckblick-{YEAR}-01-cover-story.png' in names
+    assert len(names) == 2 * len(review.cards)
+
+
+@pytest.mark.django_db
+def test_dashboard_banner_only_while_open(client, year_of_films, media):
+    review = build(year_of_films, YEAR)
+    config = RueckblickConfig.get_config()
+    config.year = YEAR
+    config.save()
+    client.force_login(year_of_films)
+
+    assert client.get(reverse('dashboard')).context['year_in_review'] is None
+    config.show_from = timezone.localdate() - timedelta(days=1)
+    config.show_until = timezone.localdate() + timedelta(days=1)
+    config.save()
+    assert client.get(reverse('dashboard')).context['year_in_review'] == review
+    assert client.get(reverse('rueckblick:mine'))['Location'] == reverse('rueckblick:show', args=[review.token])
+    assert not config.banner_open(today=date(YEAR + 5, 1, 1))
+
+
+@pytest.mark.django_db
+def test_mail_links_the_page_and_a_test_mail_does_not_count(year_of_films, media):
+    review = build(year_of_films, YEAR)
+    send(review, to_email='staff@example.org')
+    review.refresh_from_db()
+    assert review.mailed_at is None
+    assert mail.outbox[-1].to == ['staff@example.org']
+
+    assert send_all(YEAR) == 1
+    message = mail.outbox[-1]
+    assert message.to == [year_of_films.email]
+    assert f'https://portal.example.org/jahresrueckblick/{review.token}/' in message.body
+    assert send_all(YEAR) == 0                  # nobody gets it twice
+
+
+@pytest.mark.django_db
+def test_admin_buttons_start_the_background_jobs(client, admin_user, year_of_films, media):
+    build(year_of_films, YEAR)
+    config = RueckblickConfig.get_config()
+    config.year = YEAR
+    config.save()
+    client.force_login(admin_user)
+    changelist = client.get(reverse('admin:rueckblick_rueckblick_changelist'), secure=True)
+    assert changelist.status_code == 200
+    assert changelist.context['review_unmailed'] == 1
+
+    with mock.patch('rueckblick.tasks.build_all_task.delay') as build_all, \
+            mock.patch('rueckblick.tasks.send_all_task.delay') as send_all_delay:
+        assert client.get(reverse('admin:rueckblick_rueckblick_build_all'), secure=True).status_code == 403
+        client.post(reverse('admin:rueckblick_rueckblick_build_all'), secure=True)
+        client.post(reverse('admin:rueckblick_rueckblick_send_all'), secure=True)
+    build_all.assert_called_once_with(YEAR)
+    send_all_delay.assert_called_once_with(YEAR)
+
+
+@pytest.mark.django_db
+def test_a_user_of_another_year_gets_no_mail(media, user_dict, license_dict):
+    other = create_user(dict(user_dict, email='other@example.org'))
+    _air(_film(other, license_dict, 'Film'), YEAR - 1, 6)
+    assert build(other, YEAR) is None
+    assert send_all(YEAR) == 0

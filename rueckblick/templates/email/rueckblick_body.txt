@@ -1,0 +1,14 @@
+{% load i18n %}{% autoescape off %}{% blocktranslate with name=first_name %}Hello {{ name }},{% endblocktranslate %}
+
+{% blocktranslate with year=review.year org=organization %}thank you for your programmes in {{ year }}! We have put your year at {{ org }} together on a few cards: your broadcasts, your premieres, your strongest month and more.{% endblocktranslate %}
+{% if mail_text %}
+{{ mail_text }}
+{% endif %}
+{% trans "Look at your cards and download them for your story or your channel:" %}
+{{ url }}
+
+{% trans "The cards come as 9:16 (stories, reels) and 16:9 (YouTube, presentations). The link is personal; whoever has it can see your cards." %}
+
+{% blocktranslate with org=organization %}Best wishes for the new year,
+your {{ org }}{% endblocktranslate %}
+{% endautoescape %}

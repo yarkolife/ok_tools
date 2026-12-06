@@ -7499,3 +7499,12 @@ msgstr "Benutzername ohne @. Reels Ihrer Sendungen laden dieses Konto auf Instag
 
 msgid "Update"
 msgstr "Update"
+
+#: ok_tools/templates/dashboard.html
+#, python-format
+msgid "Your year %(year)s on air"
+msgstr "Dein Jahr %(year)s im Programm"
+
+#: ok_tools/templates/dashboard.html
+msgid "View and share your cards"
+msgstr "Karten ansehen und teilen"

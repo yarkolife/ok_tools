@@ -58,8 +58,8 @@ KAPITEL: Tuple[Kapitel, ...] = (
             'Eigentümer festlegen, Etikett drucken und aufkleben, ausleihen '
             '(geführt oder mit dem Scanner) und zurücknehmen.'
         ),
-        version='4.88.0',
-        stand=date(2026, 11, 28),
+        version='4.89.0',
+        stand=date(2026, 12, 6),
         icon='inventory_2',
         requires=('inventory', 'rental'),
         pfade=(
@@ -84,8 +84,8 @@ KAPITEL: Tuple[Kapitel, ...] = (
             'eine Freigabe veröffentlicht ihn auf Instagram, Facebook und der '
             'Website, jeweils mit eigenem Text.'
         ),
-        version='4.88.0',
-        stand=date(2026, 11, 28),
+        version='4.89.0',
+        stand=date(2026, 12, 6),
         icon='campaign',
         requires=('beitraege',),
         pfade=(
@@ -99,6 +99,22 @@ KAPITEL: Tuple[Kapitel, ...] = (
         ),
     ),
     Kapitel(
+        slug='jahresrueckblick',
+        title='Jahresrückblick',
+        summary=(
+            'Zum Jahresende für alle mit Sendungen im Programm: Karten mit den '
+            'eigenen Zahlen als Bild für Storys und YouTube, erstellt und per '
+            'E-Mail verschickt mit zwei Knöpfen.'
+        ),
+        version='4.89.0',
+        stand=date(2026, 12, 6),
+        icon='auto_awesome',
+        requires=('rueckblick',),
+        pfade=(
+            'rueckblick/',
+        ),
+    ),
+    Kapitel(
         slug='einstellungen',
         title='Einstellungen für Administratoren',
         summary=(
@@ -106,8 +122,8 @@ KAPITEL: Tuple[Kapitel, ...] = (
             'Feld für Feld, Benachrichtigungen, Stammdaten, periodische Aufgaben '
             'und was nur in der .env eingestellt wird.'
         ),
-        version='4.88.0',
-        stand=date(2026, 12, 3),
+        version='4.89.0',
+        stand=date(2026, 12, 6),
         icon='settings',
         pfade=(
             'ok_tools/admin.py',
@@ -125,6 +141,7 @@ KAPITEL: Tuple[Kapitel, ...] = (
             'notifications/templates/admin/notifications/settings.html',
             'updates/views.py',
             'updates/templates/updates/page.html',
+            'rueckblick/admin.py',
         ),
     ),
 )

@@ -106,6 +106,8 @@ MODEL_SECTIONS: dict[str, str] = {
     "tools.PresetOverlay": "settings",
     "tools.InstagramPartner": "settings",
     "beitraege.Thema": "settings",
+    # Once a year, so not among the daily work
+    "rueckblick.Rueckblick": "more",
     # System: logs, imports, background jobs
     "notifications.NotificationsStats": "system",
     "updates.SystemUpdate": "system",
@@ -176,6 +178,7 @@ MODEL_ICONS: dict[str, str] = {
     "tools.ReelPost": "smart_display",
     "beitraege.Beitrag": "campaign",
     "beitraege.Thema": "sell",
+    "rueckblick.Rueckblick": "auto_awesome",
     "handbuch.Handbuch": "menu_book",
     "tools.InstagramPartner": "handshake",
     "tools.SlideshowProject": "slideshow",

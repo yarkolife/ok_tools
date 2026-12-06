@@ -6,6 +6,25 @@
 {% block page_title %}{% trans "My Dashboard" %}{% endblock %}
 
 {% block content %}
+{% if year_in_review %}
+<div class="row mb-4">
+    <div class="col-12">
+        <a class="year-in-review-banner" href="{% url 'rueckblick:show' year_in_review.token %}">
+            <span class="year-in-review-kicker">{% trans "Year in review" context "year in review" %}</span>
+            <span class="year-in-review-title">{% blocktranslate with year=year_in_review.year %}Your year {{ year }} on air{% endblocktranslate %}</span>
+            <span class="year-in-review-action">{% trans "View and share your cards" %} <i class="bi bi-arrow-right"></i></span>
+        </a>
+    </div>
+</div>
+<style>
+.year-in-review-banner { display: grid; gap: .25rem; padding: 1.25rem 1.5rem; border-radius: 1rem;
+  background: radial-gradient(120% 140% at 0% 0%, #0b5368 0%, #00222d 60%); color: #e4edef; text-decoration: none; }
+.year-in-review-banner:hover { color: #fff; box-shadow: 0 0 0 2px #cf9a5e; }
+.year-in-review-kicker { color: #cf9a5e; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; font-size: .8rem; }
+.year-in-review-title { font-size: 1.5rem; font-weight: 800; color: #fff; }
+.year-in-review-action { color: #cf9a5e; font-weight: 600; }
+</style>
+{% endif %}
 <div class="row">
     <!-- Stats Cards -->
     {% if LICENSES_ENABLED %}

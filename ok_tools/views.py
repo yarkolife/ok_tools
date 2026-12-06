@@ -131,6 +131,12 @@ def dashboard(request):
     else:
         context['user_display_name'] = request.user.username or request.user.email or "User"
 
+    # Year in review: a banner while it is open and the user has one.
+    from django.apps import apps
+    if apps.is_installed('rueckblick'):
+        from rueckblick.views import banner_review
+        context['year_in_review'] = banner_review(request.user)
+
     return render(request, 'dashboard.html', context)
 
 def get_recent_activities(request):

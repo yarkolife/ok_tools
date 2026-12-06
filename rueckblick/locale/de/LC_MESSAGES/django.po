@@ -1,0 +1,492 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-03 23:44+0100\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: admin.py:26
+msgid ""
+"Cards are made for everybody with at least one broadcast in the year. Create"
+" and send them in \"Year in review\" (list of reviews)."
+msgstr ""
+"Karten bekommt, wer im Jahr mindestens eine Ausstrahlung hatte. Erstellt und"
+" verschickt werden sie unter „Jahresrückblick“ (Liste der Rückblicke)."
+
+#: admin.py:29
+msgid "Dashboard banner"
+msgstr "Hinweis auf dem Dashboard"
+
+#: admin.py:30
+msgid "Mail"
+msgstr "E-Mail"
+
+#: admin.py:57 admin.py:67 models.py:93
+msgid "Cards"
+msgstr "Karten"
+
+#: admin.py:62
+msgid "Broadcasts"
+msgstr "Ausstrahlungen"
+
+#: admin.py:73
+msgid "Page"
+msgstr "Seite"
+
+#: admin.py:80
+msgctxt "year in review"
+msgid "Open"
+msgstr "Öffnen"
+
+#: admin.py:84
+msgid "Count and render the selected reviews again"
+msgstr "Ausgewählte Rückblicke neu zählen und erstellen"
+
+#: admin.py:94
+#, python-format
+msgid "%(n)s review rendered."
+msgid_plural "%(n)s reviews rendered."
+msgstr[0] "%(n)s Rückblick erstellt."
+msgstr[1] "%(n)s Rückblicke erstellt."
+
+#: admin.py:97
+msgid "Send the mail to the selected users"
+msgstr "E-Mail an die ausgewählten Nutzer:innen senden"
+
+#: admin.py:103 admin.py:181
+msgid "SITE_BASE_URL is not set, the mail would have no link."
+msgstr "SITE_BASE_URL ist nicht gesetzt, die E-Mail hätte keinen Link."
+
+#: admin.py:113
+#, python-format
+msgid "%(n)s mail sent."
+msgid_plural "%(n)s mails sent."
+msgstr[0] "%(n)s E-Mail gesendet."
+msgstr[1] "%(n)s E-Mails gesendet."
+
+#: admin.py:116
+#, python-format
+msgid "%(n)s mail failed, see the log."
+msgid_plural "%(n)s mails failed, see the log."
+msgstr[0] "%(n)s E-Mail fehlgeschlagen, siehe Log."
+msgstr[1] "%(n)s E-Mails fehlgeschlagen, siehe Log."
+
+#: admin.py:120
+msgid "Send a test mail of the first selected review to me"
+msgstr "Test-E-Mail des ersten ausgewählten Rückblicks an mich senden"
+
+#: admin.py:128
+msgid ""
+"No rendered review selected, no mail address of yours or SITE_BASE_URL not "
+"set."
+msgstr ""
+"Kein erstellter Rückblick ausgewählt, keine eigene E-Mail-Adresse oder "
+"SITE_BASE_URL nicht gesetzt."
+
+#: admin.py:132
+#, python-format
+msgid "Test mail sent to %(mail)s."
+msgstr "Test-E-Mail an %(mail)s gesendet."
+
+#: admin.py:170
+#, python-format
+msgid ""
+"The cards for %(year)s are being made in the background; reload this list in"
+" a few minutes."
+msgstr ""
+"Die Karten für %(year)s werden im Hintergrund erstellt; laden Sie diese "
+"Liste in ein paar Minuten neu."
+
+#: admin.py:186
+#, python-format
+msgid "The mails for %(year)s are being sent in the background."
+msgstr "Die E-Mails für %(year)s werden im Hintergrund verschickt."
+
+#: apps.py:12 models.py:101 models.py:102
+msgid "Year in review"
+msgstr "Jahresrückblick"
+
+#: cards.py:38
+#, python-format
+msgid "%(h)s h %(m)s min"
+msgstr "%(h)s Std. %(m)s Min."
+
+#: cards.py:40
+#, python-format
+msgid "%(h)s h"
+msgstr "%(h)s Std."
+
+#: cards.py:41
+#, python-format
+msgid "%(m)s min"
+msgstr "%(m)s Min."
+
+#: cards.py:49
+msgctxt "year in review"
+msgid "Year in review"
+msgstr "Jahresrückblick"
+
+#: cards.py:50
+#, python-format
+msgid "%(name)s, your year %(year)s"
+msgstr "%(name)s, dein Jahr %(year)s"
+
+#: cards.py:51
+msgid "This is what you made happen with us this year."
+msgstr "Das hast du dieses Jahr bei uns bewegt."
+
+#: cards.py:57
+msgctxt "year in review"
+msgid "On air"
+msgstr "Im Programm"
+
+#: cards.py:59
+msgid "broadcast"
+msgid_plural "broadcasts"
+msgstr[0] "Ausstrahlung"
+msgstr[1] "Ausstrahlungen"
+
+#: cards.py:61
+#, python-format
+msgid "%(time)s on air"
+msgstr "%(time)s Sendezeit"
+
+#: cards.py:62
+#, python-format
+msgid "%(n)s programme"
+msgid_plural "%(n)s different programmes"
+msgstr[0] "%(n)s Sendung"
+msgstr[1] "%(n)s verschiedene Sendungen"
+
+#: cards.py:69
+#, python-format
+msgid "premiered in %(year)s"
+msgstr "mit Premiere %(year)s"
+
+#: cards.py:72
+#, python-format
+msgid "+%(n)s is still waiting for its premiere"
+msgid_plural "+%(n)s are still waiting for their premiere"
+msgstr[0] "+%(n)s wartet noch auf die Premiere"
+msgstr[1] "+%(n)s warten noch auf ihre Premiere"
+
+#: cards.py:77
+msgctxt "year in review"
+msgid "New on air"
+msgstr "Neu im Programm"
+
+#: cards.py:79
+msgid "new film"
+msgid_plural "new films"
+msgstr[0] "neuer Film"
+msgstr[1] "neue Filme"
+
+#: cards.py:87
+#, python-format
+msgid "%(n)s older programme was on again"
+msgid_plural "%(n)s older programmes were on again"
+msgstr[0] "%(n)s ältere Sendung lief wieder"
+msgstr[1] "%(n)s ältere Sendungen liefen wieder"
+
+#: cards.py:92
+msgctxt "year in review"
+msgid "Once more"
+msgstr "Noch einmal"
+
+#: cards.py:94
+msgid "repeat"
+msgid_plural "repeats"
+msgstr[0] "Wiederholung"
+msgstr[1] "Wiederholungen"
+
+#: cards.py:101
+msgctxt "year in review"
+msgid "Your hit"
+msgstr "Dein Hit"
+
+#: cards.py:103
+#, python-format
+msgid "on air %(n)s times"
+msgstr "lief %(n)s× im Programm"
+
+#: cards.py:110
+msgctxt "year in review"
+msgid "Your strongest month"
+msgstr "Dein stärkster Monat"
+
+#: cards.py:112 cards.py:142
+#, python-format
+msgid "%(n)s broadcast"
+msgid_plural "%(n)s broadcasts"
+msgstr[0] "%(n)s Ausstrahlung"
+msgstr[1] "%(n)s Ausstrahlungen"
+
+#: cards.py:119
+#, python-format
+msgid "%(n)s day out with our equipment"
+msgid_plural "%(n)s days out with our equipment"
+msgstr[0] "%(n)s Tag mit unserer Technik unterwegs"
+msgstr[1] "%(n)s Tage mit unserer Technik unterwegs"
+
+#: cards.py:122
+#, python-format
+msgid "Most often with you: %(item)s"
+msgstr "Am häufigsten dabei: %(item)s"
+
+#: cards.py:125
+msgctxt "year in review"
+msgid "Equipment"
+msgstr "Technik"
+
+#: cards.py:127
+msgid "rental"
+msgid_plural "rentals"
+msgstr[0] "Ausleihe"
+msgstr[1] "Ausleihen"
+
+#: cards.py:134
+msgctxt "year in review"
+msgid "Rooms"
+msgstr "Räume"
+
+#: cards.py:136
+msgid "hour in our rooms"
+msgid_plural "hours in our rooms"
+msgstr[0] "Stunde in unseren Räumen"
+msgstr[1] "Stunden in unseren Räumen"
+
+#: cards.py:137
+#, python-format
+msgid "Most often: %(room)s"
+msgstr "Am häufigsten: %(room)s"
+
+#: cards.py:144
+#, python-format
+msgid "%(n)s premiere"
+msgid_plural "%(n)s premieres"
+msgstr[0] "%(n)s Premiere"
+msgstr[1] "%(n)s Premieren"
+
+#: cards.py:146
+#, python-format
+msgid "%(n)s rental"
+msgid_plural "%(n)s rentals"
+msgstr[0] "%(n)s Ausleihe"
+msgstr[1] "%(n)s Ausleihen"
+
+#: cards.py:149
+msgctxt "year in review"
+msgid "Thank you"
+msgstr "Danke"
+
+#: cards.py:150
+#, python-format
+msgid "Thank you, %(name)s!"
+msgstr "Danke, %(name)s!"
+
+#: cards.py:151
+#, python-format
+msgid "See you in %(year)s."
+msgstr "Wir sehen uns %(year)s."
+
+#: models.py:21 models.py:89
+msgid "Year"
+msgstr "Jahr"
+
+#: models.py:22
+msgid "The year the cards are made for. Next year simply enter the new year."
+msgstr ""
+"Das Jahr, für das die Karten erstellt werden. Im nächsten Jahr einfach das "
+"neue Jahr eintragen."
+
+#: models.py:26
+msgid "On the dashboard from"
+msgstr "Auf dem Dashboard ab"
+
+#: models.py:27
+msgid ""
+"From this day users with a review see a banner on their dashboard. Empty: no"
+" banner."
+msgstr ""
+"Ab diesem Tag sehen Nutzer:innen mit Rückblick einen Hinweis auf ihrem "
+"Dashboard. Leer: kein Hinweis."
+
+#: models.py:32
+msgid "On the dashboard until"
+msgstr "Auf dem Dashboard bis"
+
+#: models.py:36
+msgid "Website on the cards"
+msgstr "Website auf den Karten"
+
+#: models.py:37
+msgid ""
+"Shown at the bottom of every card, e.g. okmq.de. Empty: taken from the "
+"organization settings."
+msgstr ""
+"Steht unten auf jeder Karte, z. B. okmq.de. Leer: aus den Einstellungen der "
+"Organisation."
+
+#: models.py:42
+msgid "Extra text in the mail"
+msgstr "Zusätzlicher Text in der E-Mail"
+
+#: models.py:43
+msgid "Optional paragraph after the greeting, e.g. a date for the new year."
+msgstr "Optionaler Absatz nach der Anrede, z. B. ein Termin im neuen Jahr."
+
+#: models.py:49 models.py:50 models.py:54
+msgid "Year in review settings"
+msgstr "Einstellungen Jahresrückblick"
+
+#: models.py:88
+msgid "User"
+msgstr "Nutzer:in"
+
+#: models.py:91
+msgid "Name on the cards"
+msgstr "Name auf den Karten"
+
+#: models.py:92
+msgid "Numbers"
+msgstr "Zahlen"
+
+#: models.py:94
+msgid "Rendered at"
+msgstr "Erstellt am"
+
+#: models.py:95
+msgid "Mailed at"
+msgstr "E-Mail gesendet am"
+
+#: models.py:96
+msgid "First opened at"
+msgstr "Zuerst geöffnet am"
+
+#: templates/admin/rueckblick/rueckblick/change_list.html:7
+#, python-format
+msgid ""
+"%(year)s: %(count)s reviews made, %(unmailed)s not mailed yet, %(opened)s "
+"opened."
+msgstr ""
+"%(year)s – erstellt: %(count)s, ohne E-Mail: %(unmailed)s, geöffnet: "
+"%(opened)s"
+
+#: templates/admin/rueckblick/rueckblick/change_list.html:11
+msgid ""
+"Counts and renders the cards of everybody with a broadcast in the year; "
+"existing cards are made again."
+msgstr ""
+"Zählt und erstellt die Karten aller mit einer Ausstrahlung im Jahr; "
+"vorhandene Karten werden neu erstellt."
+
+#: templates/admin/rueckblick/rueckblick/change_list.html:11
+#, python-format
+msgid "Make all cards %(year)s"
+msgstr "Alle Karten %(year)s erstellen"
+
+#: templates/admin/rueckblick/rueckblick/change_list.html:16
+#, python-format
+msgid "Send the mail to %(n)s users now?"
+msgstr "Die E-Mail jetzt an %(n)s Nutzer:innen senden?"
+
+#: templates/admin/rueckblick/rueckblick/change_list.html:18
+#, python-format
+msgid "Send mails (%(n)s open)"
+msgstr "E-Mails senden (%(n)s offen)"
+
+#: templates/email/rueckblick_body.txt:1
+#, python-format
+msgid "Hello %(name)s,"
+msgstr "Hallo %(name)s,"
+
+#: templates/email/rueckblick_body.txt:3
+#, python-format
+msgid ""
+"thank you for your programmes in %(year)s! We have put your year at %(org)s "
+"together on a few cards: your broadcasts, your premieres, your strongest "
+"month and more."
+msgstr ""
+"danke für deine Sendungen im Jahr %(year)s! Wir haben dein Jahr bei uns "
+"(%(org)s) auf ein paar Karten zusammengestellt: deine Ausstrahlungen, deine "
+"Premieren, deinen stärksten Monat und mehr."
+
+#: templates/email/rueckblick_body.txt:7
+msgid "Look at your cards and download them for your story or your channel:"
+msgstr ""
+"Schau dir deine Karten an und lade sie für deine Story oder deinen Kanal "
+"herunter:"
+
+#: templates/email/rueckblick_body.txt:10
+msgid ""
+"The cards come as 9:16 (stories, reels) and 16:9 (YouTube, presentations). "
+"The link is personal; whoever has it can see your cards."
+msgstr ""
+"Die Karten gibt es als 9:16 (Storys, Reels) und 16:9 (YouTube, "
+"Präsentationen). Der Link ist persönlich; wer ihn hat, kann deine Karten "
+"sehen."
+
+#: templates/email/rueckblick_body.txt:12
+#, python-format
+msgid ""
+"Best wishes for the new year,\n"
+"your %(org)s"
+msgstr ""
+"Alles Gute fürs neue Jahr,\n"
+"dein %(org)s"
+
+#: templates/email/rueckblick_subject.txt:1
+#, python-format
+msgid "Your year %(year)s on air – your cards to share"
+msgstr "Dein Jahr %(year)s im Programm – deine Karten zum Teilen"
+
+#: templates/rueckblick/show.html:8
+#, python-format
+msgid "Your year %(year)s"
+msgstr "Dein Jahr %(year)s"
+
+#: templates/rueckblick/show.html:47
+#, python-format
+msgid "%(name)s · year in review %(year)s"
+msgstr "%(name)s · Jahresrückblick %(year)s"
+
+#: templates/rueckblick/show.html:48
+msgid "Format"
+msgstr "Format"
+
+#: templates/rueckblick/show.html:56 templates/rueckblick/show.html:62
+msgid "Previous card"
+msgstr "Vorherige Karte"
+
+#: templates/rueckblick/show.html:57 templates/rueckblick/show.html:65
+msgid "Next card"
+msgstr "Nächste Karte"
+
+#: templates/rueckblick/show.html:63
+msgid "Share"
+msgstr "Teilen"
+
+#: templates/rueckblick/show.html:64
+msgid "Download"
+msgstr "Herunterladen"
+
+#: templates/rueckblick/show.html:67
+msgid "All cards in both formats as ZIP"
+msgstr "Alle Karten in beiden Formaten als ZIP"
+
+#, python-format
+#~ msgid "at %(org)s"
+#~ msgstr "beim %(org)s"

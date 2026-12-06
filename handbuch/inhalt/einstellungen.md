@@ -505,6 +505,22 @@ Die periodischen Aufgaben „Posts: freigegebene Posts veröffentlichen“
 und „Posts: per E-Mail gesendete Posts abholen“ laufen alle 5 Minuten;
 sie werden beim Speichern der Post-Konfiguration eingerichtet.
 
+### Jahresrückblick {#jahresrueckblick}
+
+Nur wenn das Modul aktiv ist (`RUECKBLICK_ENABLED` in der `.env`). Wie die
+Karten erstellt und verschickt werden, steht im Kapitel
+[Jahresrückblick](../jahresrueckblick/).
+
+**Einstellungen Jahresrückblick** (Kachel):
+
+| Feld | Wirkung |
+|---|---|
+| Jahr | Für dieses Jahr werden die Karten erstellt. Im nächsten Jahr einfach das neue Jahr eintragen. |
+| Website auf den Karten | Steht unten auf jeder Karte, z. B. `okmq.de`. Leer: aus der Website der Organisationskonfiguration. |
+| Auf dem Dashboard ab / bis | In diesem Zeitraum sehen Nutzer:innen mit Rückblick einen Hinweis auf ihrem Dashboard. Ohne „ab“ kein Hinweis. |
+| Zusätzlicher Text in der E-Mail | Optionaler Absatz nach der Anrede, z. B. ein Termin im neuen Jahr. |
+
+
 ## 11. Benachrichtigungen {#benachrichtigungen}
 
 **Benachrichtigungs-Konfiguration** (Kachel): Hauptschalter für alle

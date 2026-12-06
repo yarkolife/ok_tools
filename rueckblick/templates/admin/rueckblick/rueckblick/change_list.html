@@ -1,0 +1,22 @@
+{% extends "admin/change_list.html" %}
+{% load i18n %}
+
+{% block object-tools-items %}
+  {% if ADMIN_UNFOLD_ENABLED %}<ul class="object-tools flex flex-row flex-wrap items-center gap-2">{% endif %}
+  {{ block.super }}
+  <li class="text-sm opacity-90">{% blocktranslate with year=review_year count=review_count unmailed=review_unmailed opened=review_opened %}{{ year }}: {{ count }} reviews made, {{ unmailed }} not mailed yet, {{ opened }} opened.{% endblocktranslate %}</li>
+  <li>
+    <form method="post" action="{% url 'admin:rueckblick_rueckblick_build_all' %}" style="display:inline">
+      {% csrf_token %}
+      <button type="submit" class="{% if ADMIN_UNFOLD_ENABLED %}font-medium inline-flex items-center gap-1 rounded-default px-3 py-2 border border-base-200 bg-white shadow-xs text-important dark:border-base-700 dark:bg-transparent hover:bg-base-100/80 cursor-pointer{% else %}addlink{% endif %}" title="{% trans 'Counts and renders the cards of everybody with a broadcast in the year; existing cards are made again.' %}">{% blocktranslate with year=review_year %}Make all cards {{ year }}{% endblocktranslate %}</button>
+    </form>
+  </li>
+  <li>
+    <form method="post" action="{% url 'admin:rueckblick_rueckblick_send_all' %}" style="display:inline"
+          onsubmit="return confirm('{% blocktranslate with n=review_unmailed %}Send the mail to {{ n }} users now?{% endblocktranslate %}');">
+      {% csrf_token %}
+      <button type="submit" class="{% if ADMIN_UNFOLD_ENABLED %}font-medium inline-flex items-center gap-1 rounded-default px-3 py-2 border border-base-200 bg-white shadow-xs text-important dark:border-base-700 dark:bg-transparent hover:bg-base-100/80 cursor-pointer disabled:opacity-50 disabled:cursor-default{% else %}addlink{% endif %}" {% if not review_unmailed %}disabled{% endif %}>{% blocktranslate with n=review_unmailed %}Send mails ({{ n }} open){% endblocktranslate %}</button>
+    </form>
+  </li>
+  {% if ADMIN_UNFOLD_ENABLED %}</ul>{% endif %}
+{% endblock %}

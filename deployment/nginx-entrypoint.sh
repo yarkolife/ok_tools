@@ -56,6 +56,12 @@ server {
         add_header Cache-Control "public, immutable";
     }
 
+    # Dot folders of the media (.beitraege, .rueckblick) are only served by
+    # Django, with a token or a personal link.
+    location ^~ /media/. {
+        return 404;
+    }
+
     # Media files
     location /media/ {
         alias /var/www/media/;

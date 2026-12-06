@@ -1,0 +1,126 @@
+{% load i18n %}<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE|default:'de' }}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#00222D">
+<title>{% blocktranslate with year=review.year %}Your year {{ year }}{% endblocktranslate %}</title>
+<style>
+  :root { --bg: #00222D; --card: #0A3A48; --line: #1B4957; --text: #E4EDEF; --muted: #A9C2C9; --accent: #CF9A5E; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  body { display: flex; flex-direction: column; min-height: 100dvh; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  .bar { display: flex; gap: 6px; padding: 14px 16px 8px; }
+  .bar span { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
+  .bar span.done { background: var(--text); }
+  .bar span.now { background: var(--accent); }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 16px 10px; }
+  .top h1 { margin: 0; font-size: 1rem; font-weight: 600; color: var(--muted); }
+  .formats { display: inline-flex; background: var(--card); border-radius: 999px; padding: 3px; }
+  .formats button { border: 0; background: none; color: var(--muted); font: inherit; font-size: .9rem;
+    padding: 6px 12px; border-radius: 999px; cursor: pointer; }
+  .formats button[aria-pressed="true"] { background: var(--accent); color: var(--bg); font-weight: 700; }
+  .stage { flex: 1; display: flex; align-items: center; justify-content: center; position: relative; padding: 0 16px; min-height: 0; }
+  .stage img { max-width: 100%; max-height: calc(100dvh - 190px); border-radius: 14px;
+    box-shadow: 0 10px 40px rgba(0,0,0,.45); display: block; }
+  .tap { position: absolute; top: 0; bottom: 0; width: 35%; background: none; border: 0; cursor: pointer; }
+  .tap.prev { left: 0; } .tap.next { right: 0; }
+  .actions { display: flex; align-items: center; gap: 12px; padding: 14px 16px; max-width: 720px; width: 100%; margin: 0 auto; }
+  .round { flex: none; width: 56px; height: 56px; border-radius: 50%; border: 0; background: var(--card);
+    color: var(--text); font-size: 1.5rem; cursor: pointer; }
+  .round:disabled { opacity: .35; cursor: default; }
+  .main { flex: 1; height: 56px; border-radius: 999px; border: 0; background: var(--accent); color: var(--bg);
+    font: inherit; font-size: 1.1rem; font-weight: 700; cursor: pointer; text-decoration: none;
+    display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .more { text-align: center; padding: 0 16px 14px; font-size: .95rem; }
+  .more a { color: var(--accent); }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+</style>
+</head>
+<body>
+  <div class="bar" aria-hidden="true">{% for card in cards %}<span></span>{% endfor %}</div>
+  <div class="top">
+    <h1>{% blocktranslate with name=review.name year=review.year %}{{ name }} · year in review {{ year }}{% endblocktranslate %}</h1>
+    <div class="formats" role="group" aria-label="{% trans 'Format' %}">
+      <button type="button" data-format="story" aria-pressed="true">9:16</button>
+      <button type="button" data-format="wide" aria-pressed="false">16:9</button>
+    </div>
+  </div>
+
+  <main class="stage">
+    <img id="picture" src="{{ cards.0.formats.story }}" alt="{{ cards.0.text }}">
+    <button type="button" class="tap prev" aria-label="{% trans 'Previous card' %}"></button>
+    <button type="button" class="tap next" aria-label="{% trans 'Next card' %}"></button>
+    <p class="sr" id="position" aria-live="polite"></p>
+  </main>
+
+  <div class="actions">
+    <button type="button" class="round" id="prev" aria-label="{% trans 'Previous card' %}">&lsaquo;</button>
+    <button type="button" class="main" id="share">{% trans "Share" %}</button>
+    <a class="main" id="download" href="#" download>{% trans "Download" %}</a>
+    <button type="button" class="round" id="next" aria-label="{% trans 'Next card' %}">&rsaquo;</button>
+  </div>
+  <p class="more"><a href="{% url 'rueckblick:archive' review.token %}">{% trans "All cards in both formats as ZIP" %}</a></p>
+
+  {{ cards|json_script:"cards" }}
+  <script>
+  (function () {
+    var cards = JSON.parse(document.getElementById('cards').textContent);
+    var picture = document.getElementById('picture');
+    var segments = document.querySelectorAll('.bar span');
+    var share = document.getElementById('share');
+    var download = document.getElementById('download');
+    var position = document.getElementById('position');
+    var index = 0;
+    var format = window.matchMedia('(min-aspect-ratio: 4/3)').matches ? 'wide' : 'story';
+    var canShareFiles = !!(navigator.canShare && window.File &&
+      navigator.canShare({ files: [new File([''], 'x.png', { type: 'image/png' })] }));
+    share.hidden = !canShareFiles;
+
+    function show() {
+      var card = cards[index];
+      picture.src = card.formats[format];
+      picture.alt = card.text;
+      download.href = card.formats[format] + '?download=1';
+      download.setAttribute('download', card.names[format]);
+      segments.forEach(function (s, i) {
+        s.className = i < index ? 'done' : (i === index ? 'now' : '');
+      });
+      document.getElementById('prev').disabled = index === 0;
+      document.getElementById('next').disabled = index === cards.length - 1;
+      document.querySelectorAll('.formats button').forEach(function (b) {
+        b.setAttribute('aria-pressed', String(b.dataset.format === format));
+      });
+      position.textContent = (index + 1) + ' / ' + cards.length + ': ' + card.text;
+      var next = cards[index + 1];
+      if (next) { (new Image()).src = next.formats[format]; }
+    }
+    function go(step) {
+      var target = Math.min(cards.length - 1, Math.max(0, index + step));
+      if (target !== index) { index = target; show(); }
+    }
+    document.querySelectorAll('.prev, #prev').forEach(function (b) { b.addEventListener('click', function () { go(-1); }); });
+    document.querySelectorAll('.next, #next').forEach(function (b) { b.addEventListener('click', function () { go(1); }); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowLeft') { go(-1); }
+      if (e.key === 'ArrowRight') { go(1); }
+    });
+    document.querySelectorAll('.formats button').forEach(function (b) {
+      b.addEventListener('click', function () { format = b.dataset.format; show(); });
+    });
+    share.addEventListener('click', function () {
+      var card = cards[index];
+      fetch(card.formats[format]).then(function (r) { return r.blob(); }).then(function (blob) {
+        var file = new File([blob], card.names[format], { type: 'image/png' });
+        return navigator.share({ files: [file] });
+      }).catch(function () { /* share sheet closed */ });
+    });
+    show();
+  })();
+  </script>
+</body>
+</html>

@@ -138,9 +138,10 @@ server {
         add_header Cache-Control "public, max-age=3600";
     }
 
-    # Photos of posts (originals and renditions) are only served by Django,
-    # with a token or a signed preview link.
-    location ^~ /media/.beitraege/ {
+    # Dot folders of the media are only served by Django: photos of posts
+    # (.beitraege, token or signed preview link) and year-in-review cards
+    # (.rueckblick, personal link).
+    location ^~ /media/. {
         return 404;
     }
 

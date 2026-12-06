@@ -1,0 +1,99 @@
+"""The review page and its pictures, opened with the personal link from the mail.
+
+The link carries the review's random token, so it opens without logging in
+(also on the phone, where people share the pictures). Pictures are kept in a
+dot folder of the media that nginx does not serve; only these views give
+them out.
+"""
+
+from .models import Rueckblick
+from .models import RueckblickConfig
+from .services.build import download_name
+from .services.build import zip_bytes
+from .services.render import FORMATS
+from django.contrib.auth.decorators import login_required
+from django.http import FileResponse
+from django.http import Http404
+from django.http import HttpResponse
+from django.shortcuts import get_object_or_404
+from django.shortcuts import redirect
+from django.shortcuts import render
+from django.utils import timezone
+from django.views.decorators.cache import never_cache
+
+
+def _review(token) -> Rueckblick:
+    review = get_object_or_404(Rueckblick, token=token)
+    if not review.rendered_at:
+        raise Http404()
+    return review
+
+
+@never_cache
+def show(request, token):
+    """Show the cards one after another, with download and share buttons."""
+    review = _review(token)
+    if not review.opened_at:
+        Rueckblick.objects.filter(pk=review.pk).update(opened_at=timezone.now())
+    cards = [
+        {
+            'number': number,
+            'key': card['key'],
+            'text': card.get('text', ''),
+            'formats': {fmt: _picture_url(review, card['key'], fmt) for fmt in FORMATS},
+            'names': {fmt: download_name(review, number, card['key'], fmt) for fmt in FORMATS},
+        }
+        for number, card in enumerate(review.cards, 1)
+    ]
+    return render(request, 'rueckblick/show.html', {'review': review, 'cards': cards})
+
+
+def _picture_url(review, key, fmt) -> str:
+    from django.urls import reverse
+
+    return reverse('rueckblick:picture', args=[review.token, key, fmt])
+
+
+def picture(request, token, key, fmt):
+    """One card picture; ``?download=1`` saves it under a readable name."""
+    review = _review(token)
+    keys = [card['key'] for card in review.cards]
+    if fmt not in FORMATS or key not in keys:
+        raise Http404()
+    path = review.picture(key, fmt)
+    if not path.exists():
+        raise Http404()
+    response = FileResponse(
+        path.open('rb'), content_type='image/png',
+        as_attachment=bool(request.GET.get('download')),
+        filename=download_name(review, keys.index(key) + 1, key, fmt))
+    response['Cache-Control'] = 'private, max-age=3600'
+    return response
+
+
+def archive(request, token):
+    """All pictures of the review as one ZIP."""
+    review = _review(token)
+    response = HttpResponse(zip_bytes(review), content_type='application/zip')
+    response['Content-Disposition'] = f'attachment; filename="jahresrueckblick-{review.year}.zip"'
+    return response
+
+
+@login_required
+def mine(request):
+    """Open the logged-in user's review of the configured year (dashboard banner)."""
+    year = RueckblickConfig.get_config().year
+    review = Rueckblick.objects.filter(user=request.user, year=year, rendered_at__isnull=False).first()
+    if review is None:
+        raise Http404()
+    return redirect('rueckblick:show', token=review.token)
+
+
+def banner_review(user):
+    """Return the review the dashboard banner points to, or None."""
+    if not getattr(user, 'is_authenticated', False):
+        return None
+    config = RueckblickConfig.get_config()
+    if not config.banner_open():
+        return None
+    return Rueckblick.objects.filter(user=user, year=config.year, rendered_at__isnull=False).first()

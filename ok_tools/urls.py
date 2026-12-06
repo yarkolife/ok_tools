@@ -157,6 +157,11 @@ if getattr(settings, 'BEITRAEGE_ENABLED', False):
         path('beitraege/', include('beitraege.urls', namespace='beitraege')),
     )
 
+if getattr(settings, 'RUECKBLICK_ENABLED', False):
+    urlpatterns.append(
+        path('jahresrueckblick/', include('rueckblick.urls', namespace='rueckblick')),
+    )
+
 # Add Tools URLs if module is enabled
 if getattr(settings, 'TOOLS_ENABLED', False):
     urlpatterns.append(

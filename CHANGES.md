@@ -1,3 +1,16 @@
+2026-12-06 (Version 4.89.0)
+==========================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: Migration
+
+* **rueckblick: year in review – cards with each user's year on air, by e-mail**
+  * New optional module `rueckblick` (`RUECKBLICK_ENABLED=true` in `.env`, needs the licenses module). Everybody with at least one broadcast in the year gets a personal review: broadcasts and airtime (what went on air in the year, older programmes included; scheduled dates count once they are past), new films (first broadcast ever in the year) plus confirmed releases of the year still waiting for their premiere, repeats and older programmes on air again, the most broadcast programme, the strongest month with twelve bars, equipment rentals (issued, returned or closed) with days and the most rented device, room hours with the most used room. Screen boards do not count. Cards without a number are left out.
+  * The cards are PNG pictures rendered on the server (Pillow) in the dark look of okmq.de: Archivo (OFL, reduced to Latin, `rueckblick/fonts/`), petrol background, orange accent, the person's name and the year on top, the organization and website at the bottom. Two formats: 9:16 (1080x1920) and 16:9 (1920x1080).
+  * Personal page `/jahresrueckblick/<token>/` without login: cards one after another (arrows, tapping, arrow keys), format switch, "Teilen" on phones (share sheet), "Herunterladen" per card and all cards in both formats as ZIP (`jahresrueckblick-<year>-<nn>-<card>-<format>.png`). Pictures live in `media/.rueckblick/<year>/<token>/`; nginx answers 404 for every dot folder of the media (`/media/.`), also `.beitraege` in the nginx config of `nginx-entrypoint.sh`, which lacked the rule.
+  * Admin: *Einstellungen Jahresrückblick* (year, website on the cards, dashboard banner from/until, extra mail text) and *Weitere → Jahresrückblick*: "Alle Karten <Jahr> erstellen" and "E-Mails senden (n offen)" run as Celery jobs (about 2 seconds per person); actions to render selected reviews again, send them the mail again and send a test mail to oneself (not counted as sent). The list shows when a review was rendered, mailed and first opened. The mail needs `SITE_BASE_URL`. Next year only the year is changed; older reviews keep their links.
+  * Users see a banner on their dashboard while it is open. New manual chapter "Jahresrückblick"; migration `rueckblick.0001`.
+
 2026-12-03 (Version 4.88.3)
 ==========================
 
