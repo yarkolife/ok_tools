@@ -1,3 +1,12 @@
+2026-12-06 (Version 4.91.1)
+==========================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: keine Änderung
+
+* Fixed: after "Alle Karten erstellen" the year in review page could keep showing the old cards for up to an hour, because the browser kept the pictures under the same address. The picture addresses now carry the time of the rendering, so new cards are loaded at once.
+
+
 2026-12-06 (Version 4.91.0)
 ==========================
 

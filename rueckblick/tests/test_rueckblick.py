@@ -24,6 +24,7 @@ from rueckblick.services.mail import send_all
 from rueckblick.services.render import render_card
 from unittest import mock
 import pytest
+import re
 import zipfile
 
 
@@ -151,6 +152,19 @@ def test_personal_page_pictures_and_zip_open_with_the_link(client, year_of_films
     names = zipfile.ZipFile(BytesIO(archive.content)).namelist()
     assert f'jahresrueckblick-{YEAR}-01-cover-story.png' in names
     assert len(names) == 2 * len(review.cards)
+
+
+@pytest.mark.django_db
+def test_new_cards_get_a_new_picture_address(client, year_of_films, media):
+    """A browser that kept the old cards loads the new ones after "Alle Karten erstellen"."""
+    review = build(year_of_films, YEAR)
+    url = reverse('rueckblick:show', args=[review.token])
+    plain = reverse('rueckblick:picture', args=[review.token, 'cover', 'story'])
+    before = re.search(re.escape(plain) + r'\?v=\d+', client.get(url).content.decode()).group()
+    Rueckblick.objects.filter(pk=review.pk).update(rendered_at=review.rendered_at - timedelta(hours=1))
+    after = re.search(re.escape(plain) + r'\?v=\d+', client.get(url).content.decode()).group()
+    assert before != after
+    assert client.get(after + '&download=1').status_code == 200
 
 
 @pytest.mark.django_db

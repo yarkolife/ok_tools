@@ -55,7 +55,9 @@ def show(request, token, fmt=None):
 def _picture_url(review, key, fmt) -> str:
     from django.urls import reverse
 
-    return reverse('rueckblick:picture', args=[review.token, key, fmt])
+    # The address changes with every new rendering, so a browser never keeps showing old cards.
+    version = int(review.rendered_at.timestamp()) if review.rendered_at else 0
+    return reverse('rueckblick:picture', args=[review.token, key, fmt]) + f'?v={version}'
 
 
 def picture(request, token, key, fmt):

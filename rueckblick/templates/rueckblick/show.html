@@ -101,7 +101,7 @@
       var card = cards[index];
       picture.src = card.formats[format];
       picture.alt = card.text;
-      download.href = card.formats[format] + '?download=1';
+      download.href = card.formats[format] + '&download=1';
       download.setAttribute('download', card.names[format]);
       segments.forEach(function (s, i) {
         s.className = i < index ? 'done' : (i === index ? 'now' : '');
