@@ -8,9 +8,9 @@ falls into the year: imported old releases carry the import date in
 are no films and are left out.
 
 The cards tell time on air rather than counts, so the months and the
-programme of the year are measured in airtime. Views come from the
-PeerTube media library (``License.mediathek_url``), only what its public
-API gives: the number of views of each video so far.
+programme of the year are measured in airtime. Media library numbers come
+from PeerTube (``License.mediathek_url``, see ``services/media.py``): of the
+year when its export is loaded, otherwise the views so far.
 """
 
 from collections import Counter
@@ -49,6 +49,9 @@ class YearStats:
     months: List[int] = field(default_factory=lambda: [0] * 12)
     month_airtime: List[int] = field(default_factory=lambda: [0] * 12)   # minutes
     views: int = 0
+    views_in_year: bool = False                # False: views so far, not only of the year
+    watch_seconds: int = 0
+    completed: int = 0                         # views that went (nearly) to the end
     viewed_films: int = 0
     top_viewed: str = ''
     top_viewed_views: int = 0
@@ -225,7 +228,11 @@ def _rental_stats(stats: YearStats, user) -> None:
 
 
 def _mediathek_stats(stats: YearStats, user, fetch_views) -> None:
-    """Add the views of the user's films on air in the year that have a library link."""
+    """Add the library numbers of the user's films on air in the year that have a link.
+
+    ``fetch_views(url)`` returns a dict (``views``, optionally ``watch_seconds``,
+    ``completed`` and ``in_year``) or None when the video cannot be read.
+    """
     start, end = year_bounds(stats.year)
     films = (_films()
              .filter(profile__okuser=user,
@@ -235,17 +242,23 @@ def _mediathek_stats(stats: YearStats, user, fetch_views) -> None:
              .distinct())
     best = (0, '')
     for film in films:
-        views = fetch_views(film.mediathek_url)
-        if views is None:
+        numbers = fetch_views(film.mediathek_url)
+        if numbers is None:
             continue
+        views = numbers.get('views') or 0
         stats.views += views
+        stats.watch_seconds += numbers.get('watch_seconds') or 0
+        stats.completed += numbers.get('completed') or 0
+        stats.views_in_year = stats.views_in_year or bool(numbers.get('in_year'))
         stats.viewed_films += 1
         best = max(best, (views, film.title or str(film)))
     stats.top_viewed_views, stats.top_viewed = best
+    if not stats.views:
+        stats.viewed_films = 0
 
 
 def year_stats(user, year: int, fetch_views=None) -> YearStats:
-    """Count the numbers of one user's year; ``fetch_views(url)`` reads media library views."""
+    """Count the numbers of one user's year; ``fetch_views(url)`` reads media library numbers."""
     stats = YearStats(year=year)
     if apps.is_installed('contributions'):
         _broadcast_stats(stats, user)

@@ -179,7 +179,8 @@ Features
 
   - For everybody with at least one broadcast in the year, new films and time on air first: the new films (first
     broadcast in the year) with their titles, airtime (older programmes that were repeated included; the number of
-    broadcasts only as a side note), views in the media library (PeerTube, for releases with a media library link),
+    broadcasts only as a side note), views, time watched and views to the end in the media library (PeerTube export of the year loaded with
+    ``manage.py rueckblick_mediathek``, else the public views so far; for releases with a media library link),
     the programme longest on air, the strongest month by airtime, equipment rentals and room hours; cards without a
     number are left out
   - A frame of the person's own film on the cover and the new-films card (from the video file in the archive, else

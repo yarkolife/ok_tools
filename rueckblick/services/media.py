@@ -5,20 +5,26 @@ release, read with ffmpeg); without a file, from the preview picture of its
 media library video. Of a few moments the one with the most contrast is
 taken, so the card does not show a black fade or a test pattern.
 
-Views come from the public PeerTube API: ``views`` of the video so far. Watch
-time and how many people watched to the end need a login of the channel's
-owner and are not read.
+Media library numbers come from a yearly export of the PeerTube database
+(``manage.py rueckblick_mediathek``, see ``deployment/scripts/peertube-year-stats.sql``):
+per video the views in the year, the time watched and how many watched to
+the end. Without an export only the public API is read: ``views`` of the video
+so far, the other numbers need a login of the channel's owner.
 """
 
 from PIL import Image
 from PIL import ImageStat
 from io import BytesIO
+from django.conf import settings
+from pathlib import Path
 from typing import Optional
 from urllib.parse import urlparse
+import json
 import logging
 import os
 import re
 import subprocess
+import uuid
 
 
 logger = logging.getLogger('django')
@@ -26,6 +32,7 @@ logger = logging.getLogger('django')
 MOMENTS = (0.2, 0.35, 0.5, 0.65)    # parts of the running time a frame is tried at
 FRAME_WIDTH = 1920
 WATCH_ID = re.compile(r'/(?:w|videos/watch)/([A-Za-z0-9-]+)')
+SHORT_ALPHABET = '123456789abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ'   # PeerTube's short ids
 
 
 def _video_api(url: str):
@@ -51,15 +58,69 @@ def _video(url: str) -> Optional[dict]:
         return None
 
 
-def peertube_views(url: str) -> Optional[int]:
-    """Return the views of the media library video so far, or None if unreadable."""
+def video_uuid(url: str) -> Optional[str]:
+    """Return the UUID of a media library link (``/w/<short id>`` or ``/videos/watch/<uuid>``)."""
+    target = _video_api(url)
+    if target is None:
+        return None
+    video_id = target[1]
+    try:
+        if '-' in video_id or len(video_id) == 32:
+            return str(uuid.UUID(video_id))
+        number = 0
+        for char in video_id:
+            number = number * 58 + SHORT_ALPHABET.index(char)
+        return str(uuid.UUID(int=number))
+    except ValueError:
+        return None
+
+
+def peertube_views(url: str) -> Optional[dict]:
+    """Return ``{'views': n}``, the views of the video so far, or None if unreadable."""
     video = _video(url)
     if video is None:
         return None
     try:
-        return int(video.get('views') or 0)
+        return {'views': int(video.get('views') or 0)}
     except (TypeError, ValueError):
         return None
+
+
+def export_path(year: int) -> Path:
+    """Where the media library export of a year is kept, next to the pictures."""
+    return Path(settings.MEDIA_ROOT) / '.rueckblick' / str(year) / 'mediathek.json'
+
+
+def load_export(year: int) -> Optional[dict]:
+    """Return the export of the year as ``{uuid: numbers}``, or None without one."""
+    path = export_path(year)
+    if not path.exists():
+        return None
+    data = json.loads(path.read_text(encoding='utf-8'))
+    return {video['uuid']: video for video in data.get('videos', [])}
+
+
+def library_numbers(year: int):
+    """Return ``fetch(url)`` for the media library numbers of the year.
+
+    With an export of the year the numbers are of that year: views, seconds
+    watched and how many watched to the end; a video missing from it was not
+    watched. Without one, the views so far from the public API.
+    """
+    videos = load_export(year)
+    if videos is None:
+        return peertube_views
+
+    def fetch(url: str) -> Optional[dict]:
+        key = video_uuid(url)
+        if key is None:
+            return None
+        video = videos.get(key, {})
+        return {'views': int(video.get('viewers') or 0),
+                'watch_seconds': int(video.get('watch_seconds') or 0),
+                'completed': int(video.get('completed') or 0),
+                'in_year': True}
+    return fetch
 
 
 def _score(image: Image.Image) -> float:

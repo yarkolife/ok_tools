@@ -100,15 +100,26 @@ def build_cards(stats, name: str, photos: int = 0) -> List[Card]:
         ))
 
     if stats.views:
-        lines = [ngettext('of %(n)s film in the media library', 'of %(n)s films in the media library',
-                          stats.viewed_films) % {'n': stats.viewed_films}]
+        lines = []
+        if stats.watch_seconds:
+            lines.append(_('%(time)s watched') % {'time': format_airtime(stats.watch_seconds)})
+        if stats.completed:
+            lines.append(ngettext('%(n)s time watched to the end', '%(n)s times watched to the end',
+                                  stats.completed) % {'n': stats.completed})
+        if not lines:
+            lines.append(ngettext('of %(n)s film in the media library', 'of %(n)s films in the media library',
+                                  stats.viewed_films) % {'n': stats.viewed_films})
         if stats.top_viewed and stats.viewed_films > 1:
             lines.append(_('Most watched: %(title)s') % {'title': _quoted(stats.top_viewed)})
+        if stats.views_in_year:
+            label = ngettext('view in %(year)s', 'views in %(year)s', stats.views) % {'year': year}
+        else:
+            label = ngettext('view', 'views', stats.views)
         cards.append(Card(
             key='mediathek',
             kicker=pgettext('year in review', 'Media library'),
             value=str(stats.views),
-            label=ngettext('view', 'views', stats.views),
+            label=label,
             lines=lines,
         ))
 

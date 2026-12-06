@@ -217,11 +217,12 @@ def test_a_user_of_another_year_gets_no_mail(media, user_dict, license_dict):
 def test_media_library_views_make_a_card(year_of_films):
     License.objects.filter(title='New film').update(mediathek_url='https://lokalmedial.de/w/abc')
     License.objects.filter(title='Old film').update(mediathek_url='https://lokalmedial.de/w/def')
-    views = {'https://lokalmedial.de/w/abc': 80, 'https://lokalmedial.de/w/def': 20}
+    views = {'https://lokalmedial.de/w/abc': {'views': 80}, 'https://lokalmedial.de/w/def': {'views': 20}}
     stats = year_stats(year_of_films, YEAR, fetch_views=views.get)
     assert (stats.views, stats.viewed_films, stats.top_viewed) == (100, 2, 'New film')
     card = next(c for c in build_cards(stats, 'John') if c.key == 'mediathek')
     assert card.value == '100'
+    assert card.label == 'views'                # views so far, not only of the year
 
     unreadable = year_stats(year_of_films, YEAR, fetch_views=lambda url: None)
     assert unreadable.views == 0
@@ -263,3 +264,40 @@ def test_story_and_wide_links_keep_to_one_format(client, year_of_films, media):
     wide = client.get(reverse('rueckblick:wide', args=[review.token]))
     assert reverse('rueckblick:picture', args=[review.token, 'cover', 'wide']).encode() in wide.content
     assert b'class="full"' not in wide.content
+
+
+@pytest.mark.django_db
+def test_a_peertube_export_gives_the_numbers_of_the_year(year_of_films, media):
+    import json
+    from django.core.management import call_command
+    from rueckblick.services.media import video_uuid
+
+    new_id = '9a4d2b1e-0f3c-4c55-8f6e-1b2c3d4e5f60'
+    short = video_uuid('https://lokalmedial.de/videos/watch/' + new_id)
+    assert short == new_id
+    # /w/<short id> is the same UUID written in PeerTube's base 58.
+    alphabet = '123456789abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ'
+    number, digits = int(new_id.replace('-', ''), 16), ''
+    while number:
+        number, rest = divmod(number, 58)
+        digits = alphabet[rest] + digits
+    License.objects.filter(title='New film').update(mediathek_url='https://lokalmedial.de/w/' + digits)
+    License.objects.filter(title='Old film').update(mediathek_url='https://lokalmedial.de/w/3' + digits[1:])
+
+    export = media / 'export.json'
+    export.write_text(json.dumps({'year': YEAR, 'videos': [
+        {'uuid': new_id, 'viewers': 40, 'watch_seconds': 3 * 3600, 'completed': 12}]}))
+    call_command('rueckblick_mediathek', YEAR, str(export))
+
+    with mock.patch('rueckblick.services.media.film_photo', return_value=None):
+        review = build(year_of_films, YEAR)
+    stats = review.stats
+    assert (stats['views'], stats['watch_seconds'], stats['completed']) == (40, 3 * 3600, 12)
+    assert stats['viewed_films'] == 2           # the old film was not watched this year
+    assert (review.folder.parent / 'mediathek.json').exists()    # kept when cards are made again
+
+    from rueckblick.services.media import library_numbers
+    stats = year_stats(year_of_films, YEAR, fetch_views=library_numbers(YEAR))
+    card = next(c for c in build_cards(stats, 'John') if c.key == 'mediathek')
+    assert card.value == '40' and card.label == f'views in {YEAR}'
+    assert card.lines[:2] == ['3 h watched', '12 times watched to the end']

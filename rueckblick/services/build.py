@@ -67,10 +67,10 @@ def film_photos(stats) -> list:
     return photos
 
 
-def build(user, year: int, config=None):
+def build(user, year: int, config=None, fetch_views=None):
     """Count, render and store the review; None (and nothing kept) without a broadcast."""
     config = config or RueckblickConfig.get_config()
-    stats = year_stats(user, year, fetch_views=media.peertube_views)
+    stats = year_stats(user, year, fetch_views=fetch_views or media.library_numbers(year))
     existing = Rueckblick.objects.filter(user=user, year=year).first()
     if not stats.airings:
         if existing:
@@ -113,10 +113,11 @@ def card_text(card) -> str:
 def build_all(year: int) -> int:
     """Reviews for everybody with a broadcast in the year; returns how many were made."""
     config = RueckblickConfig.get_config()
+    fetch_views = media.library_numbers(year)      # the export is read once
     made = 0
     for user in recipients(year):
         try:
-            if build(user, year, config):
+            if build(user, year, config, fetch_views):
                 made += 1
         except Exception:
             logger.exception('Year in review %s for user %s failed', year, user.pk)
