@@ -446,3 +446,22 @@ def test_channel_page_only_for_staff_until_public(client, channel_year, media, u
     assert 'noindex' not in page.content.decode()
     assert client.get(picture).status_code == 200
     assert client.get(reverse('rueckblick:channel_story', args=[YEAR])).status_code == 200
+
+
+@pytest.mark.django_db
+def test_channel_admin_shows_the_button_and_the_cards(client, channel_year, media, user_dict):
+    from rueckblick.services.build import build_channel
+    from unittest import mock
+
+    review = build_channel(YEAR)
+    admin = create_user(dict(user_dict, email='admin@example.org'), is_staff=True)
+    admin.is_superuser = True
+    admin.save()
+    client.force_login(admin)
+    page = client.get(reverse('admin:rueckblick_kanalrueckblick_changelist')).content.decode()
+    assert reverse('admin:rueckblick_kanalrueckblick_build') in page
+    detail = client.get(reverse('admin:rueckblick_kanalrueckblick_change', args=[review.pk])).content.decode()
+    assert detail.count('cover-wide.png?v=') == 2          # the picture and its link
+    with mock.patch('rueckblick.tasks.build_channel_task.delay') as delay:
+        client.post(reverse('admin:rueckblick_kanalrueckblick_build'))
+    delay.assert_called_once()

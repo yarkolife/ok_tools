@@ -222,10 +222,13 @@ class KanalRueckblickAdmin(ModelAdmin):
 
         if not obj.rendered_at:
             return '-'
-        return format_html('<div style="display:flex;flex-wrap:wrap;gap:8px">{}</div>', format_html(''.join(
-            '<a href="{0}" target="_blank" rel="noopener"><img src="{0}" alt="" '
-            'style="width:240px;border-radius:6px"></a>' for _card in obj.cards),
-            *[_picture_url(obj, card['key'], 'wide') for card in obj.cards]))
+        from django.utils.html import format_html_join
+
+        links = format_html_join(
+            '', '<a href="{0}" target="_blank" rel="noopener"><img src="{0}" alt="" '
+                'style="width:240px;border-radius:6px"></a>',
+            ((_picture_url(obj, card['key'], 'wide'),) for card in obj.cards))
+        return format_html('<div style="display:flex;flex-wrap:wrap;gap:8px">{}</div>', links)
 
     @admin.display(description=_('Page'))
     def page_link(self, obj):
