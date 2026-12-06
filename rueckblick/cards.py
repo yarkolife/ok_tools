@@ -31,7 +31,7 @@ class Card:
     lines: List[str] = field(default_factory=list)
     bars: Optional[List[int]] = None
     highlight: Optional[int] = None
-    photo: Optional[int] = None      # index into the film photos of the review
+    pictures: bool = False           # shows the film pictures of the review
 
 
 def format_airtime(value) -> str:
@@ -54,23 +54,26 @@ def _quoted(title: str) -> str:
 def build_cards(stats, name: str, photos: int = 0) -> List[Card]:
     """All cards with something to show, in the order they are told.
 
-    ``photos`` is the number of film pictures available: the first goes to
-    the new films (or the cover without them), the second to the cover.
+    ``photos`` is the number of film pictures (at most two) taken from
+    ``stats.photo_licenses``: the new films if there are any, they go on the
+    new-films card; otherwise the programmes longest on air, on the airtime card.
     """
     year = stats.year
-    new_photo = 0 if photos and stats.premieres else None
-    cover_photo = (1 if photos > 1 else 0) if photos and new_photo is not None else (0 if photos else None)
     cards = [Card(
         key='cover',
         kicker=pgettext('year in review', 'Year in review'),
         title=_('%(name)s, your year %(year)s') % {'name': name, 'year': year},
         lines=[_('This is what you made happen with us this year.')],
-        photo=cover_photo,
     )]
 
     if stats.premieres or stats.waiting:
-        lines = [_quoted(title) for title in stats.premiere_titles[:MAX_TITLES]]
-        more = len(stats.premiere_titles) - MAX_TITLES
+        shown = photos if stats.premieres else 0
+        if shown:
+            lines = []             # the pictures carry the titles
+            more = stats.premieres - shown
+        else:
+            lines = [_quoted(title) for title in stats.premiere_titles[:MAX_TITLES]]
+            more = len(stats.premiere_titles) - MAX_TITLES
         if more > 0:
             lines.append(ngettext('and %(n)s more', 'and %(n)s more', more) % {'n': more})
         if stats.premiere_runtime:
@@ -86,7 +89,7 @@ def build_cards(stats, name: str, photos: int = 0) -> List[Card]:
             value=str(stats.premieres),
             label=ngettext('new film', 'new films', stats.premieres),
             lines=lines,
-            photo=new_photo,
+            pictures=bool(shown),
         ))
 
     if stats.airings:
@@ -97,6 +100,7 @@ def build_cards(stats, name: str, photos: int = 0) -> List[Card]:
             label=_('of your programmes on air'),
             lines=[ngettext('%(n)s programme', '%(n)s different programmes', stats.shows) % {'n': stats.shows}
                    + ' · ' + ngettext('%(n)s broadcast', '%(n)s broadcasts', stats.airings) % {'n': stats.airings}],
+            pictures=bool(photos) and not stats.premieres,
         ))
 
     if stats.views:

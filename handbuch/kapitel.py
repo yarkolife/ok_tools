@@ -107,7 +107,7 @@ KAPITEL: Tuple[Kapitel, ...] = (
             'E-Mail verschickt mit zwei Knöpfen.'
         ),
         version='4.90.0',
-        stand=date(2026, 12, 6),
+        stand=date(2026, 12, 7),
         icon='auto_awesome',
         requires=('rueckblick',),
         pfade=(

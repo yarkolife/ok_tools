@@ -5,6 +5,8 @@ Unterbrechung: Web-Oberfläche ~1 Min
 Datenbank: keine Änderung
 
 * Fixed: the film frame on the year in review cards could be blurred or show the film's burnt-in subtitles running into the channel name and website at the bottom of a 16:9 card. Now the sharpest of four moments is taken (most edges instead of most contrast), the bottom fifth of the frame (subtitles, lower thirds) is cut off and the bottom of a 16:9 frame is shaded darker.
+* Changed: instead of one frame fading into the background, the "Neu im Programm" card shows two pictures from the person's films with their titles under them (side by side on 16:9, one above the other on 9:16; with more new films still two, the ones with the most airtime). Without new films the two pictures go on the airtime card, from the programmes longest on air. The cover has no picture any more. On 9:16 the number and "neue Filme" stand on one line.
+* Fixed: on a phone the 9:16 card could overlap the page header and the "Herunterladen" button text ran out of the button. The card now takes exactly the room between header and buttons; the button is called "Speichern".
 
 
 2026-12-06 (Version 4.90.0)

@@ -183,8 +183,8 @@ Features
     ``manage.py rueckblick_mediathek``, else the public views so far; for releases with a media library link),
     the programme longest on air, the strongest month by airtime, equipment rentals and room hours; cards without a
     number are left out
-  - A frame of the person's own film on the cover and the new-films card (from the video file in the archive, else
-    the media library preview)
+  - Two pictures from the person's own films with their titles on the new-films card, else on the airtime card
+    (sharpest frame from the video file in the archive, else the media library preview)
   - Rendered on the server with Pillow in the dark look of the website (Archivo, petrol and orange), name of the
     person on every card, as 9:16 (stories, reels) and 16:9 (YouTube, presentations)
   - Three personal links in the mail (no login): 9:16 filling the phone's screen with "Teilen", 16:9, and all cards

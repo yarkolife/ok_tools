@@ -2,8 +2,8 @@ Zum Jahresende bekommt jede und jeder, deren Sendungen im Jahr liefen, einen
 persönlichen **Jahresrückblick**: ein paar Karten mit den eigenen Zahlen –
 vor allem die neuen Filme und die Zeit im Programm, dazu Aufrufe in der
 Mediathek, die Sendung mit der meisten Sendezeit, der stärkste Monat,
-Ausleihen und Raumstunden. Auf dem Titel und der Karte der neuen Filme ist ein
-Bild aus dem eigenen Film. Die Karten gibt es als Bild im Format 9:16 (Storys,
+Ausleihen und Raumstunden. Auf der Karte der neuen Filme sind zwei Bilder aus
+den eigenen Filmen mit ihren Titeln. Die Karten gibt es als Bild im Format 9:16 (Storys,
 Reels) und 16:9 (YouTube, Präsentationen), zum Herunterladen und Teilen. Die
 Links kommen per E-Mail; angemeldet steht einer außerdem als Hinweis auf dem
 Dashboard.
@@ -27,11 +27,14 @@ nicht: Wer nichts ausgeliehen hat, bekommt keine Technik-Karte. Einen
 Rückblick bekommt nur, wer im Jahr **mindestens eine Ausstrahlung** hatte.
 Auf jeder Karte stehen Vor- und Nachname aus dem Profil.
 
-Das Bild auf dem Titel und auf „Neu im Programm“ ist ein Standbild aus dem
-Film: aus der Videodatei im Archiv (von mehreren Stellen die schärfste, keine
+Auf „Neu im Programm“ stehen höchstens zwei Bilder mit dem Filmtitel darunter,
+auch wenn es mehr neue Filme gibt: die zwei mit der meisten Sendezeit. Gibt es
+im Jahr keinen neuen Film, kommen die Bilder auf „Sendezeit“, von den
+Sendungen mit der meisten Sendezeit. Jedes Bild ist ein Standbild aus dem
+Film: aus der Videodatei im Archiv (von vier Stellen die schärfste, keine
 Schwarzblende; das untere Fünftel mit Untertiteln wird abgeschnitten), ohne
-Datei das Vorschaubild aus der Mediathek.
-Zuerst kommen die neuen Filme mit der meisten Sendezeit an die Reihe.
+Datei das Vorschaubild aus der Mediathek. Klappt beides nicht, kommt der
+nächste Film; ohne Bild bleibt die Karte reiner Text. Der Titel hat kein Bild.
 
 ## 2. Karten erstellen und verschicken {#verschicken}
 
@@ -73,13 +76,13 @@ wiederholen; die Rückblicke der Vorjahre bleiben mit ihren Links erhalten.
 
 ## 3. Was die Empfänger sehen {#seite}
 
-![Seite des Jahresrückblicks im Format 9:16: Fortschrittsbalken, die Karte „Neu im Programm“ mit drei Filmtiteln und darunter die Knöpfe Teilen und Herunterladen](bilder/j02-jahresrueckblick-seite.jpg "Der Link für das Handy: die Karte füllt den Bildschirm, darunter Teilen und Herunterladen.")
+![Seite des Jahresrückblicks im Format 9:16: Fortschrittsbalken, die Karte „Neu im Programm“ mit zwei Filmbildern und ihren Titeln, darunter die Knöpfe Teilen und Speichern](bilder/j02-jahresrueckblick-seite.jpg "Der Link für das Handy: die Karte füllt den Platz zwischen Kopfzeile und Knöpfen, darunter Teilen und Speichern.")
 
 Die E-Mail enthält drei Links, alle ohne Anmeldung:
 
 - **9:16 fürs Handy** (`…/story/`): die Karte füllt den Bildschirm, darunter
   **Teilen** (Teilen-Menü: Instagram-Story, WhatsApp, Fotos sichern …) und
-  **Herunterladen**. Geblättert wird durch Tippen auf die rechte oder linke
+  **Speichern**. Geblättert wird durch Tippen auf die rechte oder linke
   Bildhälfte.
 - **16:9** (`…/wide/`): die Karten im Querformat, mit Pfeilen oder
   Pfeiltasten.

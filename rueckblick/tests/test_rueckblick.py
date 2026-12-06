@@ -86,7 +86,8 @@ def test_broadcasts_of_the_year_count_old_and_new_films(year_of_films):
     assert stats.months[9] == 3                 # October
     assert stats.month_airtime[9] == 30 + 30 + 60
     new, old = (License.objects.get(title=t) for t in ('New film', 'Old film'))
-    assert stats.photo_licenses == [new.number, old.number]   # the new film first
+    assert stats.photo_licenses == [new.number]                # pictures of the new films only
+    assert stats.photo_titles == ['New film']
     assert list(recipients(YEAR)) == [year_of_films]
     assert list(recipients(YEAR + 1)) == []
 
@@ -230,16 +231,44 @@ def test_media_library_views_make_a_card(year_of_films):
 
 
 @pytest.mark.django_db
-def test_film_frames_go_on_the_new_films_and_the_cover(year_of_films, media):
-    frame = Image.new('RGB', (1280, 720), (120, 90, 60))
+def test_film_pictures_go_on_the_new_films_card(year_of_films, media):
+    frame = Image.new('RGB', (1280, 720), (200, 60, 60))
     with mock.patch('rueckblick.services.media.film_photo', return_value=frame) as photo:
         review = build(year_of_films, YEAR)
-    assert photo.call_count == 2
-    cards = build_cards(year_stats(year_of_films, YEAR), 'John', photos=2)
-    assert {c.key: c.photo for c in cards if c.photo is not None} == {'cover': 1, 'premieres': 0}
-    # The frame shows: the top of the 9:16 cover is no longer the plain background.
-    cover = Image.open(review.picture('cover', 'story'))
-    assert cover.getpixel((540, 500)) != Image.open(review.picture('airtime', 'story')).getpixel((540, 500))
+    assert photo.call_count == 1                # one new film: one picture
+    stats = year_stats(year_of_films, YEAR)
+    cards = {c.key: c for c in build_cards(stats, 'John', photos=1)}
+    assert [k for k, c in cards.items() if c.pictures] == ['premieres']
+    assert not any('New film' in line for line in cards['premieres'].lines)   # the title is under the picture
+    # The red frame is on the new-films card, not on the cover.
+    for fmt in ('story', 'wide'):
+        reds = [p for p in Image.open(review.picture('premieres', fmt)).convert('RGB').getdata() if p == (200, 60, 60)]
+        assert len(reds) > 10000
+        assert (200, 60, 60) not in Image.open(review.picture('cover', fmt)).convert('RGB').getdata()
+
+
+@pytest.mark.django_db
+def test_without_new_films_the_programmes_longest_on_air_get_the_pictures(year_of_films):
+    License.objects.filter(title='New film').delete()
+    stats = year_stats(year_of_films, YEAR)
+    assert stats.premieres == 0 and stats.photo_titles == ['Old film']
+    cards = build_cards(stats, 'John', photos=1)
+    assert [c.key for c in cards if c.pictures] == ['airtime']
+
+
+@pytest.mark.parametrize('fmt', ['story', 'wide'])
+def test_two_pictures_with_long_titles_fit(fmt):
+    from rueckblick.cards import Card
+
+    card = Card(key='premieres', kicker='New on air', value='5', label='new films',
+                lines=['and 3 more', '2 h 10 min of new programme'], pictures=True)
+    pictures = [(Image.new('RGB', (1920, 1080), (200, 60, 60)), 'A very long title ' * 6),
+                (Image.new('RGB', (640, 480), (60, 200, 60)), 'Short')]
+    png = render_card(card, fmt, 'John Doe', YEAR, 'Offener Kanal Example', 'example.org', pictures=pictures)
+    image = Image.open(BytesIO(png)).convert('RGB')
+    assert image.size == ((1080, 1920) if fmt == 'story' else (1920, 1080))
+    colours = set(image.getdata())
+    assert (200, 60, 60) in colours and (60, 200, 60) in colours
 
 
 def test_media_library_links_and_dull_frames():

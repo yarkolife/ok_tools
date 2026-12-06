@@ -3,8 +3,9 @@
 Two formats: ``story`` (1080x1920, Instagram/Facebook stories and reels) and
 ``wide`` (1920x1080, 16:9 for YouTube, presentations and the screen board).
 Colours and the Archivo typeface follow the dark theme of the website.
-A card may carry a frame of one of the person's films: on top in 9:16, on
-the right in 16:9, fading into the background so the text stays readable.
+A card may show up to two pictures of the person's films, each a frame
+with rounded corners and the film's title under it: under the text in 9:16,
+side by side on the right in 16:9.
 """
 
 from PIL import Image
@@ -37,9 +38,9 @@ FORMATS = {
 
 REGULAR, MEDIUM, BOLD, BLACK = 400, 500, 700, 900
 
-PHOTO_STORY_HEIGHT = 940         # the frame on top of a 9:16 card
-PHOTO_WIDE_WIDTH = 1100           # the frame on the right of a 16:9 card
-PHOTO_BRIGHTNESS = 0.78
+PICTURE_RADIUS = 22
+PICTURE_GAP = 40                  # between two pictures
+CAPTION_GAP = 18                  # between a picture and its title
 
 
 @lru_cache(maxsize=64)
@@ -118,48 +119,57 @@ def _background(width, height, wide) -> Image.Image:
     return small.resize((width, height), Image.BICUBIC)
 
 
-def _ramp(length, solid_from, solid_to, rising=True):
-    """Return alpha values along one axis: 0 outside, 255 in the solid part, smooth between."""
-    values = []
-    for i in range(length):
-        if rising:
-            t = 1.0 if i >= solid_from else max(0.0, i / max(1, solid_from))
-        else:
-            t = 1.0 if i < solid_to else max(0.0, (length - i) / max(1, length - solid_to))
-        values.append(int(255 * (t * t * (3 - 2 * t))))      # smoothstep
-    return values
+def _thumbnail(photo, width) -> Image.Image:
+    """The frame cut to 16:9 with rounded corners."""
+    height = round(width * 9 / 16)
+    picture = ImageOps.fit(photo, (width, height), Image.LANCZOS, centering=(0.5, 0.45))
+    mask = Image.new('L', (width * 2, height * 2), 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, width * 2 - 1, height * 2 - 1),
+                                            radius=PICTURE_RADIUS * 2, fill=255)
+    picture.putalpha(mask.resize((width, height), Image.LANCZOS))
+    return picture
 
 
-def _photo(image, photo, wide):
-    """Lay the film frame into the card, dimmed and fading into the background."""
-    width, height = image.size
-    if wide:
-        box = (PHOTO_WIDE_WIDTH, height)
-        left = width - box[0]
-        fitted = ImageOps.fit(photo, box, Image.LANCZOS, centering=(0.5, 0.45))
-        ramp = _ramp(box[0], int(box[0] * 0.5), box[0])
-        mask = Image.new('L', (box[0], 1))
-        mask.putdata(ramp)
-        mask = mask.resize(box)
-        position = (left, 0)
-    else:
-        box = (width, PHOTO_STORY_HEIGHT)
-        fitted = ImageOps.fit(photo, box, Image.LANCZOS, centering=(0.5, 0.4))
-        ramp = _ramp(box[1], 0, int(box[1] * 0.55), rising=False)
-        mask = Image.new('L', (1, box[1]))
-        mask.putdata(ramp)
-        mask = mask.resize(box)
-        position = (0, 0)
-    fitted = Image.eval(fitted, lambda v: int(v * PHOTO_BRIGHTNESS))
-    # Shades on top (name, year) and, in 16:9, at the bottom (organization, website)
-    # keep the text readable on a bright frame.
-    bottom = 380 if wide else 0
-    shade = Image.new('L', (1, box[1]))
-    shade.putdata([int(max(150 * max(0.0, 1 - i / 260),
-                           235 * min(1.0, 1.4 * max(0.0, 1 - (box[1] - i) / bottom)) if bottom else 0))
-                   for i in range(box[1])])
-    fitted = Image.composite(Image.new('RGB', box, (0, 0, 0)), fitted, shade.resize(box))
-    image.paste(fitted, position, mask)
+def _caption(draw, title, face, width) -> List[str]:
+    """The film's title in at most two lines; a longer one ends with an ellipsis."""
+    lines = _wrap(draw, title, face, width)
+    if len(lines) > 2:
+        lines = lines[:2]
+        while lines[1] and draw.textlength(lines[1] + ' …', font=face) > width:
+            lines[1] = lines[1].rsplit(' ', 1)[0] if ' ' in lines[1] else lines[1][:-1]
+        lines[1] += ' …'
+    return lines
+
+
+def _picture_block(draw, pictures, width, face, columns) -> Tuple[int, list]:
+    """Return the height of the pictures with their titles and their parts."""
+    if columns == 2 and len(pictures) == 2:
+        each = (width - PICTURE_GAP) // 2
+        parts = [(_caption(draw, title, face, each), each) for _, title in pictures]
+        lines = max(len(caption) for caption, _ in parts)
+        height = round(each * 9 / 16) + CAPTION_GAP + lines * int(face.size * 1.25)
+        return height, parts
+    parts = [(_caption(draw, title, face, width), width) for _, title in pictures]
+    height = sum(round(width * 9 / 16) + CAPTION_GAP + len(caption) * int(face.size * 1.25)
+                 for caption, _ in parts) + PICTURE_GAP * (len(parts) - 1)
+    return height, parts
+
+
+def _draw_pictures(image, draw, pictures, parts, x, y, face, columns):
+    """Paste the pictures with their titles from (x, y)."""
+    step = int(face.size * 1.25)
+    for index, ((photo, _), (caption, width)) in enumerate(zip(pictures, parts)):
+        thumb = _thumbnail(photo, width)
+        left, top = x, y
+        if columns == 2 and len(pictures) == 2:
+            left = x + index * (width + PICTURE_GAP)
+        image.paste(thumb, (left, top), thumb)
+        text_y = top + thumb.height + CAPTION_GAP
+        for line in caption:
+            draw.text((left, text_y), line, font=face, fill=TEXT)
+            text_y += step
+        if not (columns == 2 and len(pictures) == 2):
+            y = text_y + PICTURE_GAP
 
 
 def _frame(draw, size, owner, year, organization, website, margin):
@@ -245,43 +255,82 @@ def _stack(draw, card, x, y, width, wide, compact=False) -> int:
     return y
 
 
+def _headline(draw, card, x, y, width) -> int:
+    """Kicker, then number and label in one line ("2 new films"), then the lines; returns the end."""
+    _tracked(draw, (x, y), card.kicker.upper(), font(46, BOLD), ACCENT, tracking=5)
+    y += 100
+    size = 120
+    while size > 60:
+        face = font(size, BLACK)
+        gap = draw.textlength(' ', font=face)
+        if draw.textlength(card.value, font=face) + gap + draw.textlength(card.label, font=face) <= width:
+            break
+        size -= 6
+    top = face.getbbox(card.value + card.label)[1]
+    draw.text((x, y - top), card.value, font=face, fill=ACCENT)
+    draw.text((x + draw.textlength(card.value, font=face) + gap, y - top), card.label, font=face, fill=TEXT)
+    y += face.getbbox(card.value + card.label)[3] - top + 40
+    body = font(46, REGULAR)
+    for text in card.lines:
+        for line in _wrap(draw, text, body, width):
+            draw.text((x, y), line, font=body, fill=BODY)
+            y += int(body.size * 1.35)
+    return y
+
+
 def render_card(card, fmt: str, owner: str, year: int, organization: str, website: str = '',
-                month_letters: str = 'JFMAMJJASOND', photo=None) -> bytes:
-    """Render the card as PNG bytes in the given format ('story' or 'wide')."""
+                month_letters: str = 'JFMAMJJASOND', pictures=None) -> bytes:
+    """Render the card as PNG bytes in the given format ('story' or 'wide').
+
+    ``pictures`` is a list of up to two ``(image, film title)`` shown on the card.
+    """
     width, height = FORMATS[fmt]
     wide = fmt == 'wide'
     image = _background(width, height, wide)
-    if photo is not None:
-        _photo(image, photo, wide)
     draw = ImageDraw.Draw(image)
     margin = 90 if wide else 80
     _frame(draw, (width, height), owner, year, organization, website, margin)
-    probe = Image.new('RGB', (width, height))
+    probe = ImageDraw.Draw(Image.new('RGB', (width, height)))
+    pictures = list(pictures or [])[:2]
 
-    if photo is not None:
-        if wide:
-            column = width - PHOTO_WIDE_WIDTH - margin + 60
-            end = _stack(ImageDraw.Draw(probe), card, margin, 0, column, wide, compact=True)
-            top = max(margin + 120, (height - end) // 2 - 20)
-        else:
-            column = width - 2 * margin
-            end = _stack(ImageDraw.Draw(probe), card, margin, 0, column, wide, compact=True)
-            area_top, area_bottom = 900, height - 270
-            if end > area_bottom - area_top:
-                top = max(area_top - 120, area_bottom - end)
-            else:
-                top = area_top + (area_bottom - area_top - end) // 2
-        _stack(draw, card, margin, top, column, wide, compact=True)
+    if pictures and wide:
+        column = 720
+        end = _stack(probe, card, margin, 0, column, wide, compact=True)
+        _stack(draw, card, margin, max(margin + 120, (height - end) // 2 - 20), column, wide, compact=True)
+        area_left = margin + column + 90
+        area = width - margin - area_left
+        face = font(36, BOLD)
+        if len(pictures) == 1:
+            area = min(area, 820)
+        block, parts = _picture_block(probe, pictures, area, face, columns=2)
+        top = max(margin + 100, (height - 150 - block) // 2 + 20)
+        _draw_pictures(image, draw, pictures, parts, area_left, top, face, columns=2)
+    elif pictures:
+        column = width - 2 * margin
+        face = font(42, BOLD)
+        area_top, area_bottom = 230, height - 290
+        stack = _headline if card.value and card.label else (
+            lambda d, c, x, y, w: _stack(d, c, x, y, w, wide, compact=True))
+        end = stack(probe, card, margin, 0, column)
+        picture_width = column
+        while True:
+            block, parts = _picture_block(probe, pictures, picture_width, face, columns=1)
+            if end + 70 + block <= area_bottom - area_top or picture_width <= 560:
+                break
+            picture_width -= 40
+        top = area_top + max(0, (area_bottom - area_top - end - 70 - block) // 2)
+        y = stack(draw, card, margin, top, column)
+        _draw_pictures(image, draw, pictures, parts, margin, y + 40, face, columns=1)
     elif wide:
         column = 1000 if card.bars else width - 2 * margin - 200
-        end = _stack(ImageDraw.Draw(probe), card, margin, 0, column, wide)
+        end = _stack(probe, card, margin, 0, column, wide)
         top = max(margin + 120, (height - end) // 2 - 20)
         _stack(draw, card, margin, top, column, wide)
         if card.bars:
             _bars(draw, (1200, 260, width - margin, height - 190), card.bars, card.highlight, month_letters)
     else:
         column = width - 2 * margin
-        end = _stack(ImageDraw.Draw(probe), card, margin, 0, column, wide)
+        end = _stack(probe, card, margin, 0, column, wide)
         area_top, area_bottom = 260, (1250 if card.bars else height - 260)
         top = max(area_top, area_top + (area_bottom - area_top - end) // 2)
         _stack(draw, card, margin, top, column, wide)

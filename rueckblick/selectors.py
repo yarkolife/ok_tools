@@ -46,6 +46,7 @@ class YearStats:
     premiere_titles: List[str] = field(default_factory=list)
     premiere_runtime: int = 0                  # seconds, length of the new films together
     photo_licenses: List[int] = field(default_factory=list)   # license numbers to take a frame from
+    photo_titles: List[str] = field(default_factory=list)     # their titles, shown under the pictures
     months: List[int] = field(default_factory=lambda: [0] * 12)
     month_airtime: List[int] = field(default_factory=lambda: [0] * 12)   # minutes
     views: int = 0
@@ -150,10 +151,12 @@ def _broadcast_stats(stats: YearStats, user) -> None:
     stats.top_show_airings = per_show[best]
     stats.top_show_airtime = int(time_per_show[best])
 
-    # Frames for the pictures: the new films longest on air first, then the rest.
+    # Films for the pictures: the new ones longest on air; without new films
+    # the programmes longest on air. A few more than shown, in case a frame fails.
     by_time = sorted(per_show, key=lambda pk: (-time_per_show[pk], order[pk]))
-    chosen = [pk for pk in by_time if pk in premieres] + [pk for pk in by_time if pk not in premieres]
+    chosen = [pk for pk in by_time if pk in premieres] if premieres else by_time
     stats.photo_licenses = [numbers[pk] for pk in chosen[:4]]
+    stats.photo_titles = [titles[pk] for pk in chosen[:4]]
 
 
 def _waiting(stats: YearStats, user) -> None:

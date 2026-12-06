@@ -48,20 +48,20 @@ def organization_name() -> str:
     return name.strip()
 
 
-PHOTOS = 2      # film pictures per review: the new films and the cover
+PHOTOS = 2      # film pictures per review, side by side like a year recap
 
 
 def film_photos(stats) -> list:
-    """Return up to two pictures of different films, new films longest on air first."""
+    """Return up to two ``(picture, title)`` of different films, longest on air first."""
     photos = []
-    for number in stats.photo_licenses:
+    for number, title in zip(stats.photo_licenses, stats.photo_titles):
         try:
             photo = media.film_photo(number)
         except Exception:
             logger.exception('Year in review: no picture of release %s', number)
             photo = None
         if photo is not None:
-            photos.append(photo)
+            photos.append((photo, title))
         if len(photos) == PHOTOS:
             break
     return photos
@@ -96,7 +96,7 @@ def build(user, year: int, config=None, fetch_views=None):
             for fmt in FORMATS:
                 review.picture(card.key, fmt).write_bytes(
                     render_card(card, fmt, full, year, organization, website, month_letters=letters,
-                                photo=photos[card.photo] if card.photo is not None else None))
+                                pictures=photos if card.pictures else None))
 
     review.cards = [{'key': card.key, 'text': card_text(card)} for card in cards]
     review.rendered_at = timezone.now()

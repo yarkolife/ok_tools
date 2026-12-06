@@ -519,9 +519,10 @@ msgstr "Nächste Karte"
 msgid "Share"
 msgstr "Teilen"
 
-#: templates/rueckblick/show.html:76
+#: templates/rueckblick/show.html:79
+msgctxt "year in review page"
 msgid "Download"
-msgstr "Herunterladen"
+msgstr "Speichern"
 
 #: templates/rueckblick/show.html:79
 msgid "All cards in both formats as ZIP"
