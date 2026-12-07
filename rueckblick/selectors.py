@@ -333,11 +333,20 @@ GUEST_CATEGORY = 'Gastbeitrag'
 
 
 def guest_films() -> set:
-    """Films that are no production of the channel: category "Gastbeitrag", taken over from the exchange."""
+    """Films that are no production of the channel.
+
+    Their author's profile belongs to another channel ("Organisation", when the
+    own one is set in the organization settings), their category is
+    "Gastbeitrag", or they were taken over from the exchange.
+    """
     from django.utils.translation import gettext
+    from notifications.org import own_media_authority
 
     films = set(_films().filter(category__name__in={GUEST_CATEGORY, gettext(GUEST_CATEGORY)})
                 .values_list('pk', flat=True))
+    authority = own_media_authority()
+    if authority is not None:
+        films |= set(_films().exclude(profile__media_authority=authority).values_list('pk', flat=True))
     if apps.is_installed('austausch'):
         from austausch.models import ExchangeImport
 

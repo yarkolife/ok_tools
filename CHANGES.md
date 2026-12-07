@@ -4,7 +4,7 @@
 Unterbrechung: Web-Oberfläche ~1 Min
 Datenbank: keine Änderung
 
-* Fixed: the channel's year in review counted guest contributions (category "Gastbeitrag") as the channel's own films, and one showed on the "Neu im Programm" card. Now only the channel's own production counts: films of the category "Gastbeitrag" and films taken over from the exchange are left out of people, new films, pictures, hours on air, programmes, releases, live broadcasts and the media library.
+* Fixed: the channel's year in review counted guest contributions (category "Gastbeitrag") as the channel's own films, and one showed on the "Neu im Programm" card. Now only the channel's own production counts: films whose author's profile belongs to another channel ("Organisation", compared with the own channel in the organization settings), films of the category "Gastbeitrag" and films taken over from the exchange are left out of people, new films, pictures, hours on air, programmes, releases, live broadcasts and the media library.
 * Fixed: a review of a past year showed "warten noch auf ihre Premiere" with today's queue. The line is now only shown for the running year.
 * Fixed: the first import of the inventory counted as hundreds of new devices on the channel's "Technik" card. Days with more than 100 new devices are left out.
 

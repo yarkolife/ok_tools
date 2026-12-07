@@ -372,6 +372,16 @@ def channel_year(year_of_films, user, license_dict, user_dict):
                      category=Category.objects.get_or_create(name='Gastbeitrag')[0], is_live=True)
     _air(magazine, YEAR, 7)
     _air(magazine, YEAR, 7, 2)
+    from registration.models import MediaAuthority
+    from registration.models import OrganizationConfig
+
+    config = OrganizationConfig.get_config()
+    config.media_authority = user.profile.media_authority          # "we"
+    config.save()
+    neighbour = create_user(dict(user_dict, email='neighbour@example.org'))
+    Profile.objects.filter(okuser=neighbour).update(
+        media_authority=MediaAuthority.objects.create(name='OK Nachbarstadt'))
+    _air(_film(neighbour, license_dict, 'Film of another channel', minutes=90), YEAR, 8)
     store = Location.objects.create(name='Lager')
     for day, count in ((date(YEAR, 5, 20), 101), (date(YEAR, 8, 1), 3)):   # the first import, then purchases
         for i in range(count):
@@ -416,7 +426,8 @@ def test_channel_numbers_come_from_all_modules(channel_year):
     assert stats.airings == 5                    # guest films are no production of the channel
     assert stats.premieres == 1
     assert stats.live == 0 and stats.waiting == 0             # 2025 is over: no queue of today
-    assert 'Guest magazine' not in stats.premiere_titles and stats.top_show != 'Guest magazine'
+    for title in ('Guest magazine', 'Film of another channel'):
+        assert title not in stats.premiere_titles and stats.top_show != title
     assert stats.new_items == 3                  # without the day of the first import
     assert stats.guest_films == 1 and stats.exported == 1
     assert stats.projects == 1 and stats.participants == 18 and stats.project_hours == 3

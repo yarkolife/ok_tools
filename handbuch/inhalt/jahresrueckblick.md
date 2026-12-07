@@ -107,7 +107,9 @@ die Liste neu laden; die Detailansicht zeigt die Karten klein als Bilder, der Li
 
 ![Karte „Medienbildung“ des Kanal-Rückblicks im Format 16:9 mit der Zahl der Projekte, Teilnehmenden und der größten Altersgruppe (Demo-Daten)](bilder/j03-kanal-rueckblick.jpg "Eine Karte des Kanal-Rückblicks, hier mit Demo-Zahlen.")
 
-Gezählt wird nur, was der Kanal selbst produziert: Freistellungen der
+Gezählt wird nur, was der Kanal selbst produziert: Freistellungen von
+Profilen eines anderen Kanals (Feld **Organisation** im Profil, verglichen
+mit dem eigenen Kanal in den Organisations-Einstellungen), der
 Kategorie **Gastbeitrag** und aus dem Programmaustausch übernommene Filme
 zählen auf keiner Karte mit – nicht bei den Menschen, Filmen, Sendestunden,
 Freistellungen, Live-Sendungen und in der Mediathek, und sie kommen auf
