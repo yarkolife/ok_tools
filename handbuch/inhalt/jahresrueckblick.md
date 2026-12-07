@@ -14,7 +14,7 @@ Dashboard.
 
 | Karte | Gezählt wird |
 |---|---|
-| Neu im Programm | Filme, deren **allererste** Ausstrahlung im Jahr war (Premiere), mit zwei Bildern und ihren Titeln (ohne Bilder bis zu drei Titel) und ihrer Länge zusammen. Dazu als Zeile: Freistellungen des Jahres, die bestätigt sind, aber noch nie liefen („warten noch auf ihre Premiere“). |
+| Neu im Programm | Filme, deren **allererste** Ausstrahlung im Jahr war (Premiere), mit zwei Bildern und ihren Titeln (ohne Bilder bis zu drei Titel) und ihrer Länge zusammen. Dazu als Zeile: Freistellungen des Jahres, die bestätigt sind, aber noch nie liefen („warten noch auf ihre Premiere“) – nur im laufenden Jahr, denn es ist der Stand von heute. |
 | Im Programm | Die Sendezeit: Länge aller Ausstrahlungen im Jahr, egal wann die Freistellung angelegt wurde – auch ältere Sendungen, die wiederholt wurden. Die Zahl der Ausstrahlungen steht nur klein darunter. Nur was schon gelaufen ist: geplante Termine zählen erst danach. |
 | Mediathek | Für die Filme, die im Jahr liefen und bei der Freistellung einen **Mediathek-Link** haben: Aufrufe im Jahr, angesehene Zeit, wie oft bis zum Ende gesehen (mindestens 90 % der Länge) und der meistgesehene Film. Diese Zahlen kommen aus der Mediathek-Statistik, die OK-Tools jede Nacht sammelt, oder aus einer genauen Auswertung der Mediathek (siehe unten). Ist OK-Tools nicht bei der Mediathek angemeldet, stehen nur die bisherigen Aufrufe aller Jahre da. |
 | Am längsten im Programm | Die Sendung mit der meisten Sendezeit im Jahr (nur wenn es mehrere Sendungen gab). |
@@ -107,17 +107,23 @@ die Liste neu laden; die Detailansicht zeigt die Karten klein als Bilder, der Li
 
 ![Karte „Medienbildung“ des Kanal-Rückblicks im Format 16:9 mit der Zahl der Projekte, Teilnehmenden und der größten Altersgruppe (Demo-Daten)](bilder/j03-kanal-rueckblick.jpg "Eine Karte des Kanal-Rückblicks, hier mit Demo-Zahlen.")
 
+Gezählt wird nur, was der Kanal selbst produziert: Freistellungen der
+Kategorie **Gastbeitrag** und aus dem Programmaustausch übernommene Filme
+zählen auf keiner Karte mit – nicht bei den Menschen, Filmen, Sendestunden,
+Freistellungen, Live-Sendungen und in der Mediathek, und sie kommen auf
+keine Bilder.
+
 | Karte | Was gezählt wird |
 |---|---|
 | Menschen | Alle mit aktivem Konto und mindestens einer Ausstrahlung im Jahr; dazu neue Nutzer:innen (im Jahr registriert und **bestätigt**) und wie viele davon gleich Mitglied wurden. |
-| Neu im Programm | Filme mit der ersten Ausstrahlung im Jahr – ohne Filme aus dem Programmaustausch und ohne Infoblöcke –, mit zwei Bildern der Filme mit der meisten Sendezeit. |
+| Neu im Programm | Filme mit der ersten Ausstrahlung im Jahr – ohne Infoblöcke –, mit zwei Bildern der Filme mit der meisten Sendezeit. |
 | Im Programm | Alle Stunden auf Sendung, Zahl der Sendungen und Ausstrahlungen, Live-Sendungen. |
 | Freistellungen | Bestätigte Freistellungen des Jahres (ohne Austausch) und wie viele davon digital unterschrieben wurden. |
 | Mediathek | Aufrufe aller Videos des Kanals im Jahr, angesehene Stunden, bis zum Ende gesehen, das meistgesehene Video (aus der Auswertung oder der Mediathek-Statistik). |
 | Medienbildung | Projekte mit Datum im Jahr, Teilnehmende, die größte Altersgruppe, Projekte außer Haus. |
 | Reels | Reel-Dateien (`<Nummer>_Reel_<Datum>.mp4`) in den Speicherorten der Mediendateien, nach ihrem Dateidatum. |
 | Programmaustausch | Eigene Filme, die im Jahr zum ersten Mal an andere Kanäle weitergegeben wurden, darunter die übernommenen Filme anderer Kanäle. |
-| Technik, Räume | Alle Ausleihen und Raumstunden des Jahres, neue Geräte im Inventar. |
+| Technik, Räume | Alle Ausleihen und Raumstunden des Jahres, neue Geräte im Inventar (ohne Tage mit mehr als 100 neuen Geräten: das ist eine Übernahme des Bestands, kein Kauf). |
 | Stärkster Monat | Der Monat mit den meisten neuen Filmen. |
 
 Karten ohne Zahl entfallen, z. B. ohne das Modul Projekte.
@@ -132,7 +138,7 @@ Seite ist nicht mehr erreichbar.
 !!! hinweis ""
     **Warum die Zahlen größer sind als die Summe der persönlichen Karten:**
     Der Kanal zählt alle Ausstrahlungen, auch von Profilen ohne aktives Konto
-    oder ohne E-Mail-Adresse und von übernommenen Filmen. Persönliche Karten
+    oder ohne E-Mail-Adresse. Persönliche Karten
     bekommen nur aktive Nutzer:innen.
 
 ## 5. Häufige Fragen {#fragen}

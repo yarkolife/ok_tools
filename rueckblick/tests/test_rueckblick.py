@@ -71,7 +71,8 @@ def year_of_films(user, license_dict):
 
 @pytest.mark.django_db
 def test_broadcasts_of_the_year_count_old_and_new_films(year_of_films):
-    stats = year_stats(year_of_films, YEAR)
+    with mock.patch('django.utils.timezone.localdate', return_value=date(YEAR, 12, 20)):
+        stats = year_stats(year_of_films, YEAR)
     assert stats.airings == 5                   # the screen board is no film
     assert stats.airtime == timedelta(minutes=3 * 30 + 2 * 60)
     assert stats.shows == 2
@@ -362,6 +363,20 @@ def channel_year(year_of_films, user, license_dict, user_dict):
 
     guest = _film(user, license_dict, 'Guest film', minutes=20)
     _air(guest, YEAR, 6)
+    from licenses.models import Category
+    from inventory.models import InventoryItem
+    from inventory.models import Location
+
+    visitor = create_user(dict(user_dict, email='visitor@example.org'))
+    magazine = _film(visitor, license_dict, 'Guest magazine', minutes=45,
+                     category=Category.objects.get_or_create(name='Gastbeitrag')[0], is_live=True)
+    _air(magazine, YEAR, 7)
+    _air(magazine, YEAR, 7, 2)
+    store = Location.objects.create(name='Lager')
+    for day, count in ((date(YEAR, 5, 20), 101), (date(YEAR, 8, 1), 3)):   # the first import, then purchases
+        for i in range(count):
+            InventoryItem.objects.create(inventory_number=f'{day}-{i}', description='Kabel', location=store)
+        InventoryItem.objects.filter(date_added=timezone.localdate()).update(date_added=day)   # auto_now_add
     item = ExchangeItem.objects.create(contribution_id=1, filename='g.mp4', file_path='/g.mp4', file_type='video')
     ExchangeImport.objects.create(exchange_item=item, status='completed', license=guest,
                                   completed_at=datetime(YEAR, 6, 1, tzinfo=TZ))
@@ -398,8 +413,11 @@ def test_channel_numbers_come_from_all_modules(channel_year):
     assert stats.producers == 1
     assert stats.new_profiles == 1               # only verified profiles count
     assert stats.new_members == 1
-    assert stats.airings == 6                    # the guest film is on air ...
-    assert stats.premieres == 1                  # ... but no new film of the channel
+    assert stats.airings == 5                    # guest films are no production of the channel
+    assert stats.premieres == 1
+    assert stats.live == 0 and stats.waiting == 0             # 2025 is over: no queue of today
+    assert 'Guest magazine' not in stats.premiere_titles and stats.top_show != 'Guest magazine'
+    assert stats.new_items == 3                  # without the day of the first import
     assert stats.guest_films == 1 and stats.exported == 1
     assert stats.projects == 1 and stats.participants == 18 and stats.project_hours == 3
     assert (stats.top_age, stats.top_age_count) == ('11–14', 12)

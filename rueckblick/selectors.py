@@ -95,25 +95,25 @@ def _airings(year: int):
         license__is_screen_board=False)
 
 
-def recipients(year: int):
-    """Active users with at least one broadcast in the year."""
+def recipients(year: int, skip=frozenset()):
+    """Active users with at least one broadcast in the year (of a film not in ``skip``)."""
     if not apps.is_installed('contributions'):
         return get_user_model().objects.none()
-    profiles = _airings(year).values('license__profile')
+    profiles = _airings(year).exclude(license__in=skip).values('license__profile')
     return (get_user_model().objects
             .filter(is_active=True, profile__in=profiles)
             .select_related('profile')
             .order_by('pk'))
 
 
-def _broadcast_stats(stats: YearStats, user, guests=frozenset()) -> None:
+def _broadcast_stats(stats: YearStats, user, guests=frozenset(), skip=frozenset()) -> None:
     """Count the broadcasts of one user, or of the whole channel when ``user`` is None.
 
-    Films in ``guests`` (taken over from other channels) count on air but are
-    no new films of the channel.
+    Films in ``guests`` (info blocks) count on air but are no new films of the
+    channel; films in ``skip`` (guest contributions) are not counted at all.
     """
     start, end = year_bounds(stats.year)
-    airings = _airings(stats.year)
+    airings = _airings(stats.year).exclude(license__in=skip)
     if user is not None:
         airings = airings.filter(license__profile__okuser=user)
     airings = list(airings.select_related('license').order_by('broadcast_date'))
@@ -169,10 +169,13 @@ def _broadcast_stats(stats: YearStats, user, guests=frozenset()) -> None:
     stats.photo_titles = [titles[pk] for pk in chosen[:4]]
 
 
-def _waiting(stats: YearStats, user) -> None:
+def _waiting(stats: YearStats, user, skip=frozenset()) -> None:
+    """Films of the year not yet on air: today's queue, so only told for the running year."""
+    if stats.year != timezone.localdate().year:
+        return
     start, end = year_bounds(stats.year)
     films = _films().filter(confirmed=True, created_at__gte=start, created_at__lt=end,
-                            contribution__isnull=True)
+                            contribution__isnull=True).exclude(pk__in=skip)
     if user is not None:
         films = films.filter(profile__okuser=user)
     stats.waiting = films.count()
@@ -317,6 +320,8 @@ class ChannelStats(YearStats):
     library_videos: int = 0
 
 
+IMPORT_DAY = 100              # more devices added on one day: an import
+
 AGE_GROUPS = (
     ('tn_0_bis_6', '0–6'), ('tn_7_bis_10', '7–10'), ('tn_11_bis_14', '11–14'),
     ('tn_15_bis_18', '15–18'), ('tn_19_bis_34', '19–34'), ('tn_35_bis_50', '35–50'),
@@ -324,15 +329,26 @@ AGE_GROUPS = (
 )
 
 
-def _not_new(year: int) -> set:
-    """Films on air that are no new films of the channel: taken over from the exchange, info blocks."""
-    films = set(_films().filter(infoblock=True).values_list('pk', flat=True))
+GUEST_CATEGORY = 'Gastbeitrag'
+
+
+def guest_films() -> set:
+    """Films that are no production of the channel: category "Gastbeitrag", taken over from the exchange."""
+    from django.utils.translation import gettext
+
+    films = set(_films().filter(category__name__in={GUEST_CATEGORY, gettext(GUEST_CATEGORY)})
+                .values_list('pk', flat=True))
     if apps.is_installed('austausch'):
         from austausch.models import ExchangeImport
 
         films |= set(ExchangeImport.objects.filter(status='completed', license__isnull=False)
                      .values_list('license_id', flat=True))
     return films
+
+
+def _not_new(year: int) -> set:
+    """Films of the channel on air that are no new films: info blocks."""
+    return set(_films().filter(infoblock=True).values_list('pk', flat=True))
 
 
 def _people_stats(stats: ChannelStats, start, end) -> None:
@@ -343,8 +359,8 @@ def _people_stats(stats: ChannelStats, start, end) -> None:
     stats.new_members = new.filter(member=True).count()
 
 
-def _license_stats(stats: ChannelStats, start, end) -> None:
-    films = _films().filter(created_at__gte=start, created_at__lt=end, confirmed=True)
+def _license_stats(stats: ChannelStats, start, end, skip=frozenset()) -> None:
+    films = _films().filter(created_at__gte=start, created_at__lt=end, confirmed=True).exclude(pk__in=skip)
     if apps.is_installed('austausch'):
         from austausch.models import ExchangeImport
 
@@ -352,7 +368,7 @@ def _license_stats(stats: ChannelStats, start, end) -> None:
                               .values('license_id'))
     stats.licenses = films.count()
     stats.signed_digital = films.exclude(signature_signed_at__isnull=True).count()
-    stats.live = _airings(stats.year).filter(license__is_live=True).count()
+    stats.live = _airings(stats.year).filter(license__is_live=True).exclude(license__in=skip).count()
 
 
 def _exchange_stats(stats: ChannelStats, start, end) -> None:
@@ -403,8 +419,12 @@ def _inventory_stats(stats: ChannelStats, start, end) -> None:
         return
     from inventory.models import InventoryItem
 
-    stats.new_items = InventoryItem.objects.filter(date_added__gte=start.date(),
-                                                   date_added__lt=end.date()).count()
+    from django.db.models import Count
+
+    # A day with very many devices is the first import of the inventory, no purchases.
+    days = (InventoryItem.objects.filter(date_added__gte=start.date(), date_added__lt=end.date())
+            .values('date_added').annotate(n=Count('id')).values_list('n', flat=True))
+    stats.new_items = sum(n for n in days if n <= IMPORT_DAY)
 
 
 def _library_stats(stats: ChannelStats, totals) -> None:
@@ -423,11 +443,12 @@ def channel_stats(year: int, library=None) -> ChannelStats:
     """Count the channel's year; ``library`` are the media library totals of the year."""
     stats = ChannelStats(year=year)
     start, end = year_bounds(year)
+    guests = guest_films()     # only the channel's own production counts
     if apps.is_installed('contributions'):
-        _broadcast_stats(stats, None, guests=_not_new(year))
-        _waiting(stats, None)
-        stats.producers = recipients(year).count()
-        _license_stats(stats, start, end)
+        _broadcast_stats(stats, None, guests=_not_new(year), skip=guests)
+        _waiting(stats, None, skip=guests)
+        stats.producers = recipients(year, skip=guests).count()
+        _license_stats(stats, start, end, skip=guests)
     _people_stats(stats, start, end)
     _exchange_stats(stats, start, end)
     _project_stats(stats, start, end)

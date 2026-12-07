@@ -6,6 +6,7 @@ from ..models import KanalRueckblick
 from ..models import Rueckblick
 from ..models import RueckblickConfig
 from ..selectors import channel_stats
+from ..selectors import guest_films
 from ..selectors import recipients
 from ..selectors import year_stats
 from . import media
@@ -110,7 +111,7 @@ def build(user, year: int, config=None, fetch_views=None):
 def build_channel(year: int, config=None):
     """Count and render the channel's own year; the review is kept even without numbers."""
     config = config or RueckblickConfig.get_config()
-    stats = channel_stats(year, library=media.channel_library(year))
+    stats = channel_stats(year, library=media.channel_library(year, skip=guest_films()))
     review = KanalRueckblick.objects.filter(year=year).first() or KanalRueckblick(year=year)
     review.stats = stats.as_dict()
     review.save()

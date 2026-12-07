@@ -245,15 +245,27 @@ def _titles_by_uuid() -> dict:
     return titles
 
 
-def channel_library(year: int) -> Optional[dict]:
+def _guest_uuids(skip) -> set:
+    """Media library videos of the releases in ``skip``."""
+    from licenses.models import License
+
+    urls = (License.objects.filter(pk__in=skip).exclude(mediathek_url__isnull=True).exclude(mediathek_url='')
+            .values_list('mediathek_url', flat=True))
+    return {key for key in map(video_uuid, urls) if key}
+
+
+def channel_library(year: int, skip=frozenset()) -> Optional[dict]:
     """Return the media library numbers of the whole channel in the year, or None.
 
     From the export of the year (every video of the channel), else from the
-    numbers collected every night (no "to the end" there).
+    numbers collected every night (no "to the end" there). Videos of the
+    releases in ``skip`` (guest contributions) are left out.
     """
     videos = load_export(year)
     if videos is not None:
-        watched = [video for video in videos.values() if video.get('viewers')]
+        guests = _guest_uuids(skip) if skip else set()
+        watched = [video for video in videos.values()
+                   if video.get('viewers') and video.get('uuid') not in guests]
         if not watched:
             return None
         top = max(watched, key=lambda video: int(video.get('viewers') or 0))
@@ -270,7 +282,7 @@ def channel_library(year: int) -> Optional[dict]:
         from licenses.models import MediathekDay
     except Exception:
         return None
-    days = MediathekDay.objects.filter(date__year=year)
+    days = MediathekDay.objects.filter(date__year=year).exclude(video__license__in=skip)
     totals = days.aggregate(views=Sum('viewers'), seconds=Sum('watch_seconds'))
     if not totals['views']:
         return None
