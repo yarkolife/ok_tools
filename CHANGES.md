@@ -1,3 +1,12 @@
+2026-12-08 (Version 4.92.4)
+==========================
+
+Unterbrechung: Web-Oberfläche ~1 Min, laufende Renderings warten bis zum Ende
+Datenbank: keine Änderung
+
+* Fixed: the update to 4.92.3 was rolled back: with Debian's ffmpeg package the image also lost `ps` (the Celery services were reported unhealthy) and the libraries for PDF and SVG output (pango, cairo, fontconfig). They are now installed on their own. Contains everything of 4.92.3.
+
+
 2026-12-08 (Version 4.92.3)
 ==========================
 

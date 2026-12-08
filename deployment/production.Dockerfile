@@ -22,6 +22,13 @@ RUN apt-get update && apt-get install -y \
     libtiff5-dev \
     libwebp-dev \
     xz-utils \
+    procps \
+    fontconfig \
+    libpango-1.0-0 \
+    libpangoft2-1.0-0 \
+    libpangocairo-1.0-0 \
+    libcairo2 \
+    libharfbuzz-subset0 \
     libmediainfo-dev \
     curl \
     && rm -rf /var/lib/apt/lists/*
@@ -30,6 +37,9 @@ RUN apt-get update && apt-get install -y \
 # which cannot decode codecs that editing programs export by now (APV from
 # DaVinci Resolve, decoder since ffmpeg 8.0). The n8.1 branch gets fixes only;
 # the version that was installed is printed in the build log.
+# Packages that used to come in only as dependencies of Debian's ffmpeg are
+# listed above: procps for the Celery healthchecks (`ps aux`), fontconfig,
+# pango, cairo and harfbuzz for WeasyPrint (PDF) and cairosvg.
 ARG FFMPEG_URL=https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-linux64-gpl-8.1.tar.xz
 RUN mkdir -p /opt/ffmpeg \
     && curl -fsSL "$FFMPEG_URL" | tar -xJ -C /opt/ffmpeg --strip-components=1 \
