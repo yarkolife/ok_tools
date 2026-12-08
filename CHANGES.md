@@ -5,6 +5,7 @@ Unterbrechung: Web-Oberfläche ~1 Min, laufende Renderings warten bis zum Ende
 Datenbank: keine Änderung
 
 * Fixed: films exported from DaVinci Resolve in the APV codec could not be rendered; every render failed at once with "Error opening output file … Invalid argument", and the media file showed no codec. The image now has ffmpeg 8.1 (static build instead of Debian's 7.1), which decodes APV. Before a render is queued, the admin actions and the render page check with ffprobe whether ffmpeg can read the video and otherwise refuse with the codec and what to do ("export as ProRes 422, DNxHR or H.264"); no empty "_v1" entry is created. A scan stores the codec tag (e.g. `apv1`) of such a file, and the "Video format has to be converted" notice names it.
+* Fixed: the German texts of the year in review did not compile (the translation of the mail greeting lacked `%(org)s`), so the year in review was partly shown in English. The mail now names the channel again.
 
 
 2026-12-07 (Version 4.92.2)

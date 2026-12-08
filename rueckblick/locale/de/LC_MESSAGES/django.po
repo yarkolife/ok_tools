@@ -680,9 +680,9 @@ msgid ""
 "thank you for your programmes in %(year)s! We have put your year at %(org)s "
 "together on a few cards: your new films, your time on air and more."
 msgstr ""
-"danke für deine Sendungen im Jahr %(year)s! Wir haben dein Jahr bei uns auf "
-"ein paar Karten zusammengestellt: deine neuen Filme, deine Zeit im Programm "
-"und mehr."
+"danke für deine Sendungen im Jahr %(year)s! Wir haben dein Jahr bei %(org)s "
+"auf ein paar Karten zusammengestellt: deine neuen Filme, deine Zeit im "
+"Programm und mehr."
 
 #: templates/email/rueckblick_body.txt:7
 msgid ""
