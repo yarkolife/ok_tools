@@ -13,6 +13,7 @@ import os
 import random
 import shutil
 import subprocess
+import tempfile
 
 
 logger = logging.getLogger("django")
@@ -389,87 +390,128 @@ class VideoGenerator:
         
         return media_paths, audio_path
     
-    def build_xfade_command(self, media: List[Path], audio: Path, out_path: Path, audio_len: float) -> List[str]:
-        """Build FFmpeg command with xfade transitions."""
+    def plan_xfade_slides(self, media: List[Path], audio_len: float) -> tuple[List[tuple[Path, float]], float]:
+        """Slides of the transition timeline and the transition length.
+
+        Returns ``[(file, seconds shown), ...]`` and the transition length.
+        Slides repeat cyclically until the audio is covered; the last one is
+        extended to end with the audio. Transition k starts at
+        ``k * (slide - transition)``, as one long xfade chain would place it.
+        A transition longer than half a slide would overlap the next one, so
+        it is cut to half a slide.
+        """
         if not media:
             raise VideoGeneratorError("No media files provided")
-        
-        # Calculate how many slides needed to cover audio length
+        trans = min(float(self.trans_dur), float(self.slide_sec) / 2)
+        step = max(0.01, self.slide_sec - trans)
         needed = 1
         covered = self.slide_sec
-        step = max(0.01, self.slide_sec - self.trans_dur)
         while covered < audio_len:
             needed += 1
             covered += step
-        
-        # Extend last slide to match audio exactly
-        base_no_tail = needed * self.slide_sec - (needed - 1) * self.trans_dur
-        tail = max(0.0, audio_len - base_no_tail)
-        
-        # Create cyclic sequence of media files
-        seq_media = [media[i % len(media)] for i in range(needed)]
-        
-        # Build input arguments
-        inputs = []
-        for i, item in enumerate(seq_media):
-            dur = self.slide_sec + (tail if i == len(seq_media) - 1 else 0.0)
-            if self.is_image(item):
-                inputs += ["-loop", "1", "-t", str(dur), "-i", str(item)]
-            else:
-                inputs += ["-t", str(dur), "-i", str(item)]
-        
-        # Build filter complex for xfade
-        vf_base = (
+        base = needed * self.slide_sec - (needed - 1) * trans
+        tail = max(0.0, audio_len - base)
+        slides = [
+            (media[i % len(media)], self.slide_sec + (tail if i == needed - 1 else 0.0))
+            for i in range(needed)
+        ]
+        return slides, trans
+
+    def _clip_input(self, item: Path, start: float, length: float) -> List[str]:
+        """Input arguments for ``length`` seconds of a slide from ``start``."""
+        if self.is_image(item):
+            return ["-loop", "1", "-framerate", str(self.fps), "-t", f"{length:.3f}", "-i", str(item)]
+        return ["-ss", f"{start:.3f}", "-t", f"{length:.3f}", "-i", str(item)]
+
+    def _slide_filter(self) -> str:
+        """Scale and pad one slide; a short video holds its last frame."""
+        return (
             f"settb=expr=1/{self.fps},fps={self.fps},"
             f"scale={self.width}:{self.height}:force_original_aspect_ratio=decrease,"
             f"pad={self.width}:{self.height}:(ow-iw)/2:(oh-ih)/2:color=black,"
-            f"format=yuv420p,setsar=1"
+            f"format=yuv420p,setsar=1,tpad=stop=-1:stop_mode=clone"
         )
-        
-        chains = [f"[{i}:v]{vf_base}[v{i}]" for i in range(len(seq_media))]
-        last = "[v0]"
-        offset = self.slide_sec - self.trans_dur
-        for i in range(1, len(seq_media)):
-            tname = random.choice(self.TRANSITIONS_POOL) if self.transition == "random" else self.transition
-            chains.append(f"{last}[v{i}]xfade=transition={tname}:duration={self.trans_dur}:offset={offset}[x{i}]")
-            last = f"[x{i}]"
-            offset += self.slide_sec - self.trans_dur
-        
-        fcomplex = ";".join(chains)
-        
-        # Audio input index comes after all video inputs
-        audio_input_index = len(seq_media)
-        vargs = self.video_encoder_args(self.video_codec)
-        
-        # Check if output is in mounted storage (network path)
-        # Don't use +faststart for network paths as it requires file rewrite at the end
-        # which can cause issues with NFS/CIFS
-        output_path_config = self.config.get_effective_output_path()
-        is_mounted_path = output_path_config and str(out_path).startswith(str(Path(output_path_config).resolve()))
-        
-        cmd = [
-            self.ffmpeg, "-y",
-            *inputs,
-            "-i", str(audio),
-            "-filter_complex", fcomplex,
-            "-map", last, "-map", f"{audio_input_index}:a:0",
+
+    def _segment_output(self, length: float, out: Path) -> List[str]:
+        return [
+            "-t", f"{length:.3f}", "-an",
             "-fps_mode", "cfr", "-r", str(self.fps),
-            *vargs,
+            *self.video_encoder_args(self.video_codec),
+            "-video_track_timescale", "25000",
+            str(out),
+        ]
+
+    def build_xfade_segments(self, media: List[Path], audio_len: float, work_dir: Path) -> List[tuple[List[str], Path]]:
+        """FFmpeg commands for the pieces of a slideshow with transitions.
+
+        One command for the still part of every slide and one for every
+        transition, each with at most two inputs. A single xfade chain over
+        all slides keeps frames of every input in memory; with long music
+        (52 slides for 15 minutes) that took 7 GB and the kernel killed it.
+        The pieces have identical encoding and are joined without
+        re-encoding by :meth:`build_concat_command`.
+        """
+        slides, trans = self.plan_xfade_slides(media, audio_len)
+        last = len(slides) - 1
+        min_len = 1.0 / self.fps
+        vf = self._slide_filter()
+        segments = []
+
+        def target() -> Path:
+            return work_dir / f"seg_{len(segments):04d}.mp4"
+
+        for i, (item, shown) in enumerate(slides):
+            head = trans if i > 0 else 0.0
+            body = shown - head - (trans if i < last else 0.0)
+            if body >= min_len:
+                out = target()
+                segments.append(([
+                    self.ffmpeg, "-y", "-nostdin", "-v", "error",
+                    *self._clip_input(item, head, body),
+                    "-vf", vf,
+                    *self._segment_output(body, out),
+                ], out))
+            if i < last and trans >= min_len:
+                following = slides[i + 1][0]
+                tname = random.choice(self.TRANSITIONS_POOL) if self.transition == "random" else self.transition
+                out = target()
+                segments.append(([
+                    self.ffmpeg, "-y", "-nostdin", "-v", "error",
+                    *self._clip_input(item, shown - trans, trans),
+                    *self._clip_input(following, 0.0, trans),
+                    "-filter_complex",
+                    f"[0:v]{vf}[a];[1:v]{vf}[b];"
+                    f"[a][b]xfade=transition={tname}:duration={trans:.3f}:offset=0[v]",
+                    "-map", "[v]",
+                    *self._segment_output(trans, out),
+                ], out))
+        return segments
+
+    def build_concat_command(self, segments: List[Path], audio: Path, out_path: Path, work_dir: Path) -> List[str]:
+        """Join the encoded pieces without re-encoding and add the audio."""
+        concat_file = work_dir / "segments.txt"
+        with open(concat_file, "w", encoding="utf-8") as f:
+            for segment in segments:
+                f.write(f"file '{self.ff_safe(segment)}'\n")
+        cmd = [
+            self.ffmpeg, "-y", "-nostdin",
+            "-f", "concat", "-safe", "0", "-i", str(concat_file),
+            "-i", str(audio),
+            "-map", "0:v:0", "-map", "1:a:0",
+            "-c:v", "copy",
             "-c:a", "aac", "-ar", "48000", "-ac", "2", "-b:a", self.audio_bitrate,
         ]
-        
-        # Only use faststart for local paths (not mounted network storage)
-        if not is_mounted_path:
-            cmd.append("-movflags")
-            cmd.append("+faststart")
-        
-        cmd.extend([
-            "-video_track_timescale", "25000",
-            "-shortest",
-            str(out_path)
-        ])
+        if not self._is_mounted_output(out_path):
+            cmd += ["-movflags", "+faststart"]
+        cmd += ["-video_track_timescale", "25000", "-shortest", str(out_path)]
         return cmd
-    
+
+    def _is_mounted_output(self, out_path: Path) -> bool:
+        """+faststart rewrites the whole file at the end; not on NFS/CIFS."""
+        output_path_config = self.config.get_effective_output_path()
+        return bool(output_path_config) and str(out_path).startswith(
+            str(Path(output_path_config).resolve()))
+
     def build_simple_command(self, media: List[Path], audio: Path, out_path: Path, audio_len: float) -> List[str]:
         """Build simple concat command without transitions."""
         # Create concat file
@@ -583,96 +625,79 @@ class VideoGenerator:
         output_filename = f"{self.project.name.replace(' ', '_')}_{self.project.id}.mp4"
         output_path = output_dir / output_filename
         
-        # Build command
-        if self.use_transitions:
-            cmd = self.build_xfade_command(media_paths, audio_path, output_path, total_duration)
-        else:
-            cmd = self.build_simple_command(media_paths, audio_path, output_path, total_duration)
-        
-        # Execute FFmpeg
         if progress_callback:
             progress_callback("Starting video generation...")
-        
-        # Log command for debugging (without sensitive paths)
-        logger.debug(f"FFmpeg command: {' '.join(cmd[:10])}... (truncated)")
-        
+
         try:
-            # Run with progress output
-            process = subprocess.Popen(
-                cmd,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.PIPE,
-                text=True,
-                bufsize=1,
-                universal_newlines=True
-            )
-            
-            # Read stderr for progress (FFmpeg outputs progress to stderr)
-            error_lines = []
-            stderr_stream = process.stderr
-            if stderr_stream is not None:
-                for line in stderr_stream:
-                    line = line.strip()
-                    if progress_callback and ("time=" in line or "frame=" in line):
-                        progress_callback(line)
-                    else:
-                        # Collect error/warning lines
-                        error_lines.append(line)
-            
-            process.wait()
-            
-            if process.returncode != 0:
-                error_output = "\n".join(error_lines[-20:]) if error_lines else "Unknown error (no stderr output)"
-                
-                # If hardware encoder failed, try fallback to libx264
-                if self.video_codec in ("h264_nvenc", "h264_qsv", "h264_amf") and "Cannot load" in error_output:
-                    logger.warning(f"Hardware encoder {self.video_codec} failed, falling back to libx264")
-                    self.video_codec = "libx264"
-                    
-                    # Rebuild command with libx264
-                    if self.use_transitions:
-                        cmd = self.build_xfade_command(media_paths, audio_path, output_path, total_duration)
-                    else:
-                        cmd = self.build_simple_command(media_paths, audio_path, output_path, total_duration)
-                    
-                    # Retry with libx264
-                    logger.debug(f"Retrying with libx264 codec")
-                    process = subprocess.Popen(
-                        cmd,
-                        stdout=subprocess.PIPE,
-                        stderr=subprocess.PIPE,
-                        text=True,
-                        bufsize=1,
-                        universal_newlines=True
-                    )
-                    
-                    error_lines = []
-                    stderr_stream = process.stderr
-                    if stderr_stream is not None:
-                        for line in stderr_stream:
-                            line = line.strip()
-                            if progress_callback and ("time=" in line or "frame=" in line):
-                                progress_callback(line)
-                            else:
-                                error_lines.append(line)
-                    
-                    process.wait()
-                    
-                    if process.returncode != 0:
-                        error_output = "\n".join(error_lines[-20:]) if error_lines else "Unknown error (no stderr output)"
-                        raise VideoGeneratorError(f"FFmpeg failed with return code {process.returncode}:\n{error_output}")
-                else:
-                    raise VideoGeneratorError(f"FFmpeg failed with return code {process.returncode}:\n{error_output}")
-            
-            if not output_path.exists():
-                raise VideoGeneratorError("Output file was not created")
-            
-            if progress_callback:
-                progress_callback("Video generation completed successfully")
-            
-            return output_path
-            
-        except subprocess.TimeoutExpired:
-            raise VideoGeneratorError("FFmpeg execution timed out")
+            try:
+                self._render(media_paths, audio_path, output_path, total_duration, progress_callback)
+            except _FfmpegFailed as failure:
+                # Hardware encoders need drivers the container may not have.
+                hardware = self.video_codec in ("h264_nvenc", "h264_qsv", "h264_amf")
+                if not hardware or "Cannot load" not in failure.output:
+                    raise
+                logger.warning(f"Hardware encoder {self.video_codec} failed, falling back to libx264")
+                self.video_codec = "libx264"
+                self._render(media_paths, audio_path, output_path, total_duration, progress_callback)
+        except _FfmpegFailed as failure:
+            raise VideoGeneratorError(
+                f"Video generation failed: FFmpeg failed with return code "
+                f"{failure.returncode}:\n{failure.output}")
+        except VideoGeneratorError:
+            raise
         except Exception as e:
             raise VideoGeneratorError(f"Video generation failed: {str(e)}")
+
+        if not output_path.exists():
+            raise VideoGeneratorError("Output file was not created")
+        if progress_callback:
+            progress_callback("Video generation completed successfully")
+        return output_path
+
+    def _render(self, media_paths, audio_path, output_path, total_duration, progress_callback) -> None:
+        """Run the FFmpeg steps that write ``output_path``."""
+        if not self.use_transitions:
+            self._run_ffmpeg(
+                self.build_simple_command(media_paths, audio_path, output_path, total_duration),
+                progress_callback)
+            return
+        # Pieces are written locally: many small files on the NAS are slow.
+        with tempfile.TemporaryDirectory(prefix="oktools_slideshow_") as tmp:
+            work_dir = Path(tmp)
+            segments = self.build_xfade_segments(media_paths, total_duration, work_dir)
+            for number, (cmd, _out) in enumerate(segments, start=1):
+                if progress_callback:
+                    progress_callback(f"Segment {number}/{len(segments)}")
+                self._run_ffmpeg(cmd, None)
+            self._run_ffmpeg(
+                self.build_concat_command([out for _cmd, out in segments], audio_path, output_path, work_dir),
+                progress_callback)
+
+    def _run_ffmpeg(self, cmd: List[str], progress_callback) -> None:
+        """Run one FFmpeg command; raise _FfmpegFailed with the last stderr lines."""
+        logger.debug(f"FFmpeg command: {' '.join(cmd[:10])}... (truncated)")
+        process = subprocess.Popen(
+            cmd, stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+            text=True, bufsize=1, universal_newlines=True)
+        error_lines = []
+        if process.stderr is not None:
+            for line in process.stderr:
+                line = line.strip()
+                if progress_callback and ("time=" in line or "frame=" in line):
+                    progress_callback(line)
+                else:
+                    error_lines.append(line)
+                    del error_lines[:-50]
+        process.wait()
+        if process.returncode != 0:
+            output = "\n".join(error_lines[-20:]) if error_lines else "Unknown error (no stderr output)"
+            raise _FfmpegFailed(process.returncode, output)
+
+
+class _FfmpegFailed(Exception):
+    """One FFmpeg run ended with a non-zero exit code."""
+
+    def __init__(self, returncode: int, output: str):
+        super().__init__(f"ffmpeg exit {returncode}")
+        self.returncode = returncode
+        self.output = output
