@@ -31,6 +31,8 @@ from media_files.rendering.ffmpeg import (
     render_with_overlays_on_main_edges,
     render_preview_overlays_on_main_edges,
 )
+from media_files.codec_support import undecodable_codec
+from media_files.codec_support import undecodable_message
 from tools.rendering.presets import load_encode_preset, load_style_preset, resolve_preset_asset_path
 from media_files.rendering.templates import build_template_context
 
@@ -1261,6 +1263,15 @@ class VideoFileAdmin(ModelAdmin):
                 level=messages.INFO,
             )
 
+    def _refuse_undecodable(self, request, source) -> bool:
+        """Report and skip a source whose codec ffmpeg cannot decode."""
+        tag = undecodable_codec(source.full_path)
+        if not tag:
+            return False
+        self.message_user(
+            request, undecodable_message(source.filename, tag), level=messages.ERROR)
+        return True
+
     @admin.action(description=_('Render video (default presets)'))
     def render_default_preset_action(self, request, queryset):
         from media_files.config import get_render_encode_preset
@@ -1288,6 +1299,8 @@ class VideoFileAdmin(ModelAdmin):
                         name=source.filename),
                     level=messages.WARNING,
                 )
+                continue
+            if self._refuse_undecodable(request, source):
                 continue
             logger.info(
                 "Queuing plain encode for %s with encode=%s",
@@ -1434,6 +1447,8 @@ class VideoFileAdmin(ModelAdmin):
                         name=source.filename),
                     level=messages.WARNING,
                 )
+                continue
+            if self._refuse_undecodable(request, source):
                 continue
             license_obj = source.get_license()
             if not license_obj:
@@ -1791,6 +1806,8 @@ class VideoFileAdmin(ModelAdmin):
                         name=source.filename),
                     level=messages.WARNING,
                 )
+                continue
+            if self._refuse_undecodable(request, source):
                 continue
             license_obj = source.get_license()
             if not license_obj:

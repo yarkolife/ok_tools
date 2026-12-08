@@ -5,6 +5,7 @@ from django.core.management import call_command
 from django.db import transaction
 from django.utils import timezone
 from licenses.models import License
+from media_files.codec_support import UndecodableVideo
 from media_files.models import FileOperation
 from media_files.models import VideoFile
 from pathlib import Path
@@ -282,6 +283,12 @@ def render_video_task(operation_id):
         # Get source video
         source_video = VideoFile.objects.get(id=source_video_id)
         new_video = operation.video_file
+
+        from media_files.codec_support import undecodable_codec
+        from media_files.codec_support import undecodable_message
+        codec_tag = undecodable_codec(source_video.full_path)
+        if codec_tag:
+            raise UndecodableVideo(undecodable_message(source_video.filename, codec_tag))
 
         if plain_encode:
             from media_files.rendering.ffmpeg import render_plain_encode
@@ -912,6 +919,17 @@ def render_video_task(operation_id):
             operation.error_message = "License not found"
             operation.save(update_fields=["status", "error_message"])
         raise
+    except UndecodableVideo as e:
+        # Not a fault of the worker: the user has to export the film again.
+        logger.warning("Render refused for operation_id=%s: %s", operation_id, e)
+        with transaction.atomic():
+            operation = FileOperation.objects.get(id=operation_id)
+            operation.status = "FAILED"
+            operation.error_message = str(e)
+            operation.save(update_fields=["status", "error_message"])
+            new_video = operation.video_file
+            new_video.is_available = False
+            new_video.save(update_fields=["is_available"])
     except FfmpegError as e:
         logger.error(f"FFmpeg error during rendering for operation_id={operation_id}: {e}")
         with transaction.atomic():

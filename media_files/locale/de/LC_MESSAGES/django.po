@@ -4172,3 +4172,17 @@ msgid ""
 msgstr ""
 "Liest den Speicher jetzt vom Server aus und aktualisiert den Status. Nicht "
 "gespeicherte Änderungen auf dieser Seite werden nicht gespeichert."
+
+#: codec_support.py
+msgid "unknown"
+msgstr "unbekannt"
+
+#: codec_support.py
+msgid ""
+"{name}: the video codec {codec} cannot be read by ffmpeg on this server, so "
+"the file cannot be rendered. Export the film again as ProRes 422, DNxHR or "
+"H.264 and upload it again."
+msgstr ""
+"{name}: Den Videocodec {codec} kann ffmpeg auf diesem Server nicht lesen, "
+"deshalb lässt sich die Datei nicht rendern. Bitte den Film als ProRes 422, "
+"DNxHR oder H.264 neu exportieren und erneut hochladen."

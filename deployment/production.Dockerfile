@@ -21,14 +21,23 @@ RUN apt-get update && apt-get install -y \
     libopenjp2-7-dev \
     libtiff5-dev \
     libwebp-dev \
-    ffmpeg \
+    xz-utils \
     libmediainfo-dev \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Create symlinks for ffprobe and ffmpeg tools
-RUN ln -sf /usr/bin/ffprobe /usr/local/bin/ffprobe
-RUN ln -sf /usr/bin/ffmpeg /usr/local/bin/ffmpeg
+# ffmpeg: static build instead of Debian's package. Debian 13 ships 7.1,
+# which cannot decode codecs that editing programs export by now (APV from
+# DaVinci Resolve, decoder since ffmpeg 8.0). The n8.1 branch gets fixes only;
+# the version that was installed is printed in the build log.
+ARG FFMPEG_URL=https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-n8.1-latest-linux64-gpl-8.1.tar.xz
+RUN mkdir -p /opt/ffmpeg \
+    && curl -fsSL "$FFMPEG_URL" | tar -xJ -C /opt/ffmpeg --strip-components=1 \
+    && ln -sf /opt/ffmpeg/bin/ffmpeg /usr/local/bin/ffmpeg \
+    && ln -sf /opt/ffmpeg/bin/ffprobe /usr/local/bin/ffprobe \
+    && rm -rf /opt/ffmpeg/doc /opt/ffmpeg/man \
+    && ffmpeg -hide_banner -version | head -1 \
+    && ffmpeg -hide_banner -decoders | grep -q ' apv '
 
 # Fix libmediainfo library path
 RUN ldconfig

@@ -10,6 +10,8 @@ from django.shortcuts import render, redirect, get_object_or_404
 from django.views.decorators.http import require_http_methods
 from django.utils.translation import gettext_lazy as _
 
+from .codec_support import undecodable_codec
+from .codec_support import undecodable_message
 from .models import VideoFile, FileOperation
 from licenses.models import License
 
@@ -314,6 +316,13 @@ def render_video(request):
                 'success': False,
                 'error': _('Source video file not found. Please ensure there is an original (non-rendered) video file available.')
             }, status=404)
+
+        codec_tag = undecodable_codec(source_video.full_path)
+        if codec_tag:
+            return JsonResponse({
+                'success': False,
+                'error': undecodable_message(source_video.filename, codec_tag),
+            }, status=400)
         
         # Validation: check if at least one element and style is selected
         if not any([

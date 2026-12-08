@@ -3,6 +3,9 @@
 from datetime import datetime
 from datetime import timedelta
 from django.utils import timezone
+from media_files.codec_support import stream_undecodable
+from media_files.codec_support import UNDECODABLE
+from media_files.codec_support import video_undecodable
 from pathlib import Path
 from typing import Dict
 from typing import Optional
@@ -189,6 +192,11 @@ def extract_video_metadata(file_path: str, fast_mode: bool = False) -> Dict:
                     metadata['has_video'] = True
                     metadata['video_codec'] = stream.get('codec_name', '')
                     metadata['video_codec_long'] = stream.get('codec_long_name', '')
+                    if stream_undecodable(stream):
+                        # No decoder in this ffmpeg: keep the container's
+                        # tag (e.g. apv1) so the cause is visible.
+                        metadata['video_codec'] = stream.get('codec_tag_string', '')
+                        metadata['video_codec_long'] = UNDECODABLE
                     metadata['video_profile'] = stream.get('profile', '')
                     metadata['video_bitrate'] = int(stream.get('bit_rate', 0))
                     metadata['width'] = stream.get('width')
@@ -1275,6 +1283,12 @@ def format_deviation(video, preset, fps_tolerance: float = 0.05) -> Dict:
     if preset is None:
         return {}
     deviation = {}
+    if video_undecodable(video):
+        # Transcoding cannot help here: ffmpeg cannot read the file at all.
+        deviation['codec'] = {
+            'actual': video.video_codec or '?',
+            'expected': 'ProRes/DNxHR/H.264',
+        }
     if video.width and video.height and (
             video.width != preset.width or video.height != preset.height):
         deviation['resolution'] = {
