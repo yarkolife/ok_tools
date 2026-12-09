@@ -1,6 +1,7 @@
 """Pillow rendering helpers for cover composition."""
 
 import logging
+import re
 
 from PIL import Image, ImageDraw, ImageFont
 
@@ -44,17 +45,31 @@ def _text_size(draw: ImageDraw.ImageDraw, text: str, font) -> tuple:
     return right - left, bottom - top
 
 
+def _pieces(word) -> list:
+    """Split a word after its hyphens: 'Gedenkzeichen-Zeitgeschehen' -> two pieces."""
+    return re.findall(r'[^-]+-+|[^-]+|-+', word) or [word]
+
+
+def words_fit(draw, text, font, max_width, stroke_width=0) -> bool:
+    """True when no word has to be cut: each fits, or its parts between hyphens do."""
+    return all(
+        draw.textbbox((0, 0), piece, font=font, stroke_width=stroke_width)[2] <= max_width
+        for word in text.split() for piece in _pieces(word))
+
+
 def _wrap_text(draw, text, font, max_width) -> list:
-    """Greedy word-wrap ``text`` to fit ``max_width`` at the given font."""
+    """Greedy word-wrap ``text`` to fit ``max_width`` at the given font.
+
+    A word too wide for a line breaks after a hyphen first; only a part that
+    still does not fit is cut between letters.
+    """
     words = text.split()
     if not words:
         return []
 
-    def chunks_for_word(word):
-        if _text_size(draw, word, font)[0] <= max_width:
-            return [word]
+    def cut(piece):
         chunks, current = [], ''
-        for char in word:
+        for char in piece:
             candidate = current + char
             if current and _text_size(draw, candidate, font)[0] > max_width:
                 chunks.append(current)
@@ -65,10 +80,20 @@ def _wrap_text(draw, text, font, max_width) -> list:
             chunks.append(current)
         return chunks
 
+    def chunks_for_word(word):
+        """Return (chunk, joins_previous) pairs for one word."""
+        if _text_size(draw, word, font)[0] <= max_width:
+            return [(word, False)]
+        result = []
+        for piece in _pieces(word):
+            for chunk in cut(piece):
+                result.append((chunk, bool(result)))
+        return result
+
     lines, current = [], ''
     for word in words:
-        for chunk in chunks_for_word(word):
-            candidate = chunk if not current else f'{current} {chunk}'
+        for chunk, joins in chunks_for_word(word):
+            candidate = chunk if not current else current + ('' if joins else ' ') + chunk
             if not current or _text_size(draw, candidate, font)[0] <= max_width:
                 current = candidate
             else:
@@ -89,6 +114,9 @@ def fit_text(draw, text, font_path, max_width, max_height, max_size,
     size = max_size
     while size >= min_size:
         font = load_font(font_path, size)
+        if not words_fit(draw, text, font, max_width):
+            size -= 4               # a smaller size before a word is cut in two
+            continue
         lines = _wrap_text(draw, text, font, max_width)
         if len(lines) <= max_lines:
             if any(_text_size(draw, line, font)[0] > max_width for line in lines):

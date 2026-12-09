@@ -1,3 +1,17 @@
+2026-12-09 (Version 4.93.0)
+==========================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: Migration
+
+* **media_files: typography of its own for every cover graphic**
+  * A *Cover-Grafik* can bring its own look: "Schrift Titel" and "Schrift Autor" (TTF/OTF upload, empty = the fonts of the media files settings), "Farbe Autor", "Titel in Großbuchstaben", "Kontur um hellen Text" (off when the text sits on a surface of the graphic) and "Größte Titelschrift (px)".
+  * The text area can give the author line its own box, e.g. a second band of the graphic: `"subtitle": {"x": 90, "y": 392, "w": 440, "h": 88}` in the text area; the line is as large as the box allows. `"align": "right"` aligns to the right edge.
+  * The visual area picker has "Vertikal: oben/Mitte/unten": a short title no longer sticks to the top of a tall area and leaves it empty below; default is the middle.
+* Fixed: a long word in a cover title was cut in the middle ("Gedenkzeichen-Zeitgeschehe" / "n"). The title gets smaller instead, and a compound breaks after its hyphen; only a word that fits nowhere is still split.
+* Fixed: display serif fonts drew the title below its area, onto the author line.
+
+
 2026-12-09 (Version 4.92.5)
 ==========================
 

@@ -43,6 +43,7 @@
       if (data.h == null) data.h = d.h;
       if (opts.isText) {
         if (!data.align) data.align = 'left';
+        if (!data.valign) data.valign = 'middle';
         if (!data.color) data.color = '#FFFFFF';
       }
     }
@@ -52,6 +53,8 @@
         label.style.color = data.color;
         label.style.justifyContent =
           data.align === 'center' ? 'center' : (data.align === 'right' ? 'flex-end' : 'flex-start');
+        label.style.alignItems =
+          data.valign === 'top' ? 'flex-start' : (data.valign === 'bottom' ? 'flex-end' : 'center');
         label.style.fontSize = Math.max(10, (data.h / getScale()) * 0.34) + 'px';
       } else {
         label.style.color = opts.color;
@@ -121,6 +124,8 @@
       '<span style="color:#e6007e;font-weight:bold;">■</span> Text · Ausrichtung: ' +
       '<select class="crp-align"><option value="left">links</option>' +
       '<option value="center">zentriert</option><option value="right">rechts</option></select>' +
+      ' Vertikal: <select class="crp-valign"><option value="top">oben</option>' +
+      '<option value="middle">Mitte</option><option value="bottom">unten</option></select>' +
       ' Farbe: <input type="color" class="crp-color">' +
       ' &nbsp; <span style="color:#2e8b2e;font-weight:bold;">■</span> Logo';
 
@@ -128,6 +133,7 @@
     picker.insertBefore(stage, textField);
     picker.insertBefore(ctrl, textField);
     var alignSel = ctrl.querySelector('.crp-align');
+    var valignSel = ctrl.querySelector('.crp-valign');
     var colorInp = ctrl.querySelector('.crp-color');
 
     var scale = 1;
@@ -184,6 +190,7 @@
       textZone.applyDefaults(); textZone.place(); textZone.sync();
       if (logoZone) { logoZone.applyDefaults(); logoZone.place(); logoZone.sync(); }
       alignSel.value = textZone.data.align;
+      valignSel.value = textZone.data.valign;
       colorInp.value = toHex(textZone.data.color);
       stage.style.display = ''; ctrl.style.display = ''; note.style.display = 'none';
     }
@@ -210,6 +217,9 @@
 
     alignSel.addEventListener('change', function () {
       textZone.data.align = alignSel.value; textZone.renderLabel(); textZone.sync();
+    });
+    valignSel.addEventListener('change', function () {
+      textZone.data.valign = valignSel.value; textZone.renderLabel(); textZone.sync();
     });
     colorInp.addEventListener('input', function () {
       textZone.data.color = colorInp.value.toUpperCase(); textZone.renderLabel(); textZone.sync();

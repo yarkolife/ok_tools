@@ -4,7 +4,7 @@ ok_tools
 
 A universal set of tools to support administrative tasks for community media organizations. Originally developed for the Offener Kanal system of Medienanstalt Sachsen-Anhalt, now configurable for any organization.
 
-**Current Version**: 4.92.5
+**Current Version**: 4.93.0
 **Last Updated**: 9 December 2026
 
 Features
@@ -61,6 +61,7 @@ Features
     - Editor-configurable templates (Base, Journal with a large episode number, cinematic Trailer) with per-category accent colors and theme overrides
     - **Cover-Vorlagenregeln** (``CoverTemplate``) - admin rules that pick a template by series (regex on title), category (regex on category name), or a channel-wide default, evaluated by priority
     - **Cover-Grafiken** (``CoverOverlay``) - uploadable PNG/SVG graphic overlays grouped into pools, with configurable text/logo areas and per-overlay toggles (use video frame, darken frame, draw logo, draw title)
+    - Typography per graphic: own title and author fonts (TTF/OTF upload), author colour, uppercase title, outline on/off, largest title size; the text area can place the title at the top, middle or bottom, align it right and give the author line its own box (``"subtitle"`` in the text area); long words shrink the title or break after a hyphen instead of being cut
     - **Cover-Grafikregeln** (``CoverOverlayRule``) - map a title/category pattern to an overlay pool or explicit graphics, with random (one stable pick per number) or all (variant + contact-sheet selection) modes; graphic rules take precedence over template rules
     - Per-license admin actions to generate/regenerate a cover or produce candidate variants and pick one (frame, timecode, or variant), gated behind the ``cover_enabled`` configuration flag
     - Configurable logo, title/body fonts, category colors, and output storage location in the Media Files Configuration

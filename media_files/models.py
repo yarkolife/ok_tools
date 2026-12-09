@@ -1259,6 +1259,44 @@ class CoverOverlay(models.Model):
         help_text=_('Aus, wenn die Grafik bereits Text enthält oder dieser '
                     'Cover-Typ ohne Lizenz-Titel gerendert werden soll.'),
     )
+    # --- Typography of this overlay (empty = the installation's cover fonts) ---
+    title_font = models.FileField(
+        upload_to='cover_fonts/',
+        blank=True,
+        verbose_name=_('Schrift Titel'),
+        help_text=_('Optional, TTF/OTF nur für diese Grafik. Leer = Schrift aus den '
+                    'Media-Files-Einstellungen.'),
+    )
+    body_font = models.FileField(
+        upload_to='cover_fonts/',
+        blank=True,
+        verbose_name=_('Schrift Autor'),
+        help_text=_('Optional, TTF/OTF für die Zeile unter dem Titel.'),
+    )
+    subtitle_color = models.CharField(
+        max_length=20,
+        blank=True,
+        verbose_name=_('Farbe Autor'),
+        help_text=_('Optionaler Hex-Wert für die Zeile unter dem Titel. Leer = '
+                    'Farbe des Titels.'),
+    )
+    uppercase = models.BooleanField(
+        default=False,
+        verbose_name=_('Titel in Großbuchstaben'),
+    )
+    text_outline = models.BooleanField(
+        default=True,
+        verbose_name=_('Kontur um hellen Text'),
+        help_text=_('Aus, wenn der Text auf einer eigenen Fläche der Grafik steht '
+                    'und keine Kontur braucht.'),
+    )
+    title_max_size = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        verbose_name=_('Größte Titelschrift (px)'),
+        help_text=_('Optional. Leer = so groß, wie der Textbereich erlaubt.'),
+    )
+
     is_active = models.BooleanField(
         default=True,
         verbose_name=_('Aktiv'),

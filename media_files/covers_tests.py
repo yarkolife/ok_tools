@@ -270,6 +270,130 @@ class RenderSmokeTest(SimpleTestCase):
             self.assertLessEqual(renderer._text_size(draw, line, font)[0], 420)
 
 
+    def test_fit_text_shrinks_instead_of_cutting_a_word(self):
+        image = Image.new('RGB', (1280, 720), (0, 0, 0))
+        draw = ImageDraw.Draw(image)
+        title = 'Wie schützen wir studentische Selbstverwaltung?'
+        font, lines = renderer.fit_text(
+            draw, title, str(DEFAULT_TITLE_FONT), max_width=430, max_height=470,
+            max_size=112, min_size=18, max_lines=12)
+        self.assertEqual(' '.join(lines), title)          # every word whole
+
+    def test_overlay_shrinks_instead_of_cutting_a_word(self):
+        from types import SimpleNamespace
+        from media_files.covers.templates.overlay import OverlayCover
+
+        image = Image.new('RGB', (1280, 720), (0, 0, 0))
+        draw = ImageDraw.Draw(image)
+        cover = OverlayCover(SimpleNamespace(text_area={}))
+        title = 'Wie schützen wir Forschung, Lehre und studentische Selbstverwaltung?'
+        font, lines, _, _ = cover._fit_text_block(
+            draw, title, 'Max Mustermann', _test_config(), 430, 470, 3)
+        self.assertEqual(' '.join(lines), title)
+        self.assertIn('Selbstverwaltung?', lines[-1])
+
+    def test_long_compound_breaks_after_its_hyphen(self):
+        image = Image.new('RGB', (1280, 720), (0, 0, 0))
+        draw = ImageDraw.Draw(image)
+        font, lines = renderer.fit_text(
+            draw, 'Gedenkzeichen-Zeitgeschehen', str(DEFAULT_TITLE_FONT), max_width=430,
+            max_height=470, max_size=112, min_size=18, max_lines=12)
+        self.assertEqual(lines, ['Gedenkzeichen-', 'Zeitgeschehen'])
+        self.assertGreater(font.size, 45)                # one line would need about 30
+
+    def _title_top(self, valign, title='CaFe'):
+        """y of the first title line drawn into a tall area."""
+        import tempfile
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from media_files.covers.templates.overlay import OverlayCover
+
+        with tempfile.NamedTemporaryFile(suffix='.png', delete=False) as tmp:
+            Image.new('RGBA', (1280, 720), (0, 0, 0, 0)).save(tmp.name)
+        area = {'x': 60, 'y': 100, 'w': 500, 'h': 500, 'align': 'left', 'color': '#FFFFFF'}
+        if valign:
+            area['valign'] = valign
+        overlay = SimpleNamespace(
+            image=SimpleNamespace(path=tmp.name, name=tmp.name), text_area=area,
+            logo_area=None, use_video_frame=True, darken_frame=False,
+            draw_logo=False, draw_title=True)
+        with patch('media_files.covers.renderer.draw_text_with_stroke') as mocked:
+            OverlayCover(overlay).render(
+                _synthetic_bg(), CoverData(title=title, author='Max Mustermann'), _test_config())
+        call = mocked.call_args_list[0]
+        font, stroke = call.args[3], call.kwargs['stroke_width']
+        top = ImageDraw.Draw(Image.new('RGB', (1, 1))).textbbox(
+            (0, 0), 'Ag', font=font, stroke_width=stroke)[1]
+        return call.args[1][1] + top          # where the glyphs begin
+
+    def test_short_title_sits_in_the_middle_of_the_area(self):
+        self.assertEqual(self._title_top('top'), 100)
+        middle, bottom = self._title_top(None), self._title_top('bottom')
+        self.assertGreater(middle, 150)                  # not glued to the top
+        self.assertGreater(bottom, middle)
+
+
+    def _drawn(self, **overlay_fields):
+        """Render with a transparent overlay; return the draw_text_with_stroke calls."""
+        import tempfile
+        from types import SimpleNamespace
+        from unittest.mock import patch
+        from media_files.covers.templates.overlay import OverlayCover
+
+        with tempfile.NamedTemporaryFile(suffix='.png', delete=False) as tmp:
+            Image.new('RGBA', (1280, 720), (0, 0, 0, 0)).save(tmp.name)
+        fields = dict(
+            image=SimpleNamespace(path=tmp.name, name=tmp.name),
+            text_area={'x': 60, 'y': 480, 'w': 900, 'h': 200, 'align': 'left',
+                       'color': '#FFFFFF'},
+            logo_area=None, use_video_frame=True, darken_frame=False,
+            draw_logo=False, draw_title=True)
+        fields.update(overlay_fields)
+        with patch('media_files.covers.renderer.draw_text_with_stroke') as mocked:
+            OverlayCover(SimpleNamespace(**fields)).render(
+                _synthetic_bg(), CoverData(title='Bunt und wild', author='Max Mustermann'),
+                _test_config())
+        return mocked.call_args_list
+
+    def test_overlay_typography_of_its_own(self):
+        from types import SimpleNamespace
+
+        calls = self._drawn(
+            title_font=SimpleNamespace(path=str(DEFAULT_BODY_FONT)), uppercase=True,
+            text_outline=False, subtitle_color='#CF9A5E', title_max_size=40)
+        title, author = calls[0], calls[-1]
+        self.assertEqual(title.args[2], 'BUNT UND WILD')
+        self.assertEqual(title.args[3].path, str(DEFAULT_BODY_FONT))
+        self.assertLessEqual(title.args[3].size, 40)
+        self.assertEqual(title.kwargs['stroke_width'], 0)
+        self.assertEqual(author.kwargs['fill'], (207, 154, 94))
+
+    def test_overlay_without_typography_keeps_the_old_look(self):
+        calls = self._drawn()
+        self.assertEqual(calls[0].args[2], 'Bunt und wild')
+        self.assertEqual(calls[0].args[3].path, str(DEFAULT_TITLE_FONT))
+        self.assertEqual(calls[0].kwargs['stroke_width'], 3)
+        self.assertEqual(calls[-1].kwargs['fill'], (255, 255, 255))
+
+    def test_overlay_subtitle_in_its_own_box(self):
+        calls = self._drawn(text_area={
+            'x': 60, 'y': 300, 'w': 900, 'h': 150, 'color': '#FFFFFF',
+            'subtitle': {'x': 60, 'y': 600, 'w': 500, 'h': 60}})
+        author = [c for c in calls if c.args[2] == 'Max Mustermann']
+        self.assertEqual(len(author), 1)
+        font = author[0].args[3]
+        top = author[0].args[1][1] + font.getbbox('Max Mustermann')[1]
+        self.assertGreaterEqual(top, 600)
+        self.assertGreater(font.size, 25)
+        title = [c for c in calls if c.args[2] != 'Max Mustermann']
+        self.assertTrue(all(c.args[1][1] < 450 for c in title))
+
+    def test_overlay_right_alignment(self):
+        calls = self._drawn(text_area={'x': 60, 'y': 480, 'w': 900, 'h': 200,
+                                       'align': 'right', 'color': '#FFFFFF'})
+        self.assertGreater(calls[0].args[1][0], 300)     # pushed towards x + w
+
+
 class ResolverTest(TestCase):
     """Template resolution with DB-backed CoverTemplate rules."""
 
