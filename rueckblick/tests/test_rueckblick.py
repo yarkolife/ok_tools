@@ -271,12 +271,25 @@ def test_without_new_films_the_programmes_longest_on_air_get_the_pictures(year_o
     assert [c.key for c in cards if c.pictures] == ['airtime']
 
 
+def test_new_films_with_pictures_have_no_and_more_line():
+    """The big number is the total; "and 24 more" next to two pictures read as 26 + 24."""
+    from rueckblick.selectors import YearStats
+
+    titles = ['Film %s' % i for i in range(26)]
+    stats = YearStats(year=YEAR, airings=30, premieres=26, premiere_titles=titles, premiere_runtime=3600)
+    with_pictures = {c.key: c for c in build_cards(stats, 'John', photos=2)}['premieres']
+    assert with_pictures.value == '26' and with_pictures.pictures
+    assert not any('more' in line for line in with_pictures.lines)
+    without = {c.key: c for c in build_cards(stats, 'John', photos=0)}['premieres']
+    assert any('more' in line for line in without.lines)   # after a list of titles it still says how many follow
+
+
 @pytest.mark.parametrize('fmt', ['story', 'wide'])
 def test_two_pictures_with_long_titles_fit(fmt):
     from rueckblick.cards import Card
 
     card = Card(key='premieres', kicker='New on air', value='5', label='new films',
-                lines=['and 3 more', '2 h 10 min of new programme'], pictures=True)
+                lines=['2 h 10 min of new programme'], pictures=True)
     pictures = [(Image.new('RGB', (1920, 1080), (200, 60, 60)), 'A very long title ' * 6),
                 (Image.new('RGB', (640, 480), (60, 200, 60)), 'Short')]
     png = render_card(card, fmt, 'John Doe', YEAR, 'Offener Kanal Example', 'example.org', pictures=pictures)

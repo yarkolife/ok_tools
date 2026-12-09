@@ -1,3 +1,12 @@
+2026-12-09 (Version 4.92.5)
+==========================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: keine Änderung
+
+* Fixed: the "new films" card of the personal year in review said "and 24 more" next to the two film pictures, which read as 24 films on top of the big number. With pictures the line is gone; the big number is the total, like on the channel card. After a list of titles it still says how many follow.
+
+
 2026-12-08 (Version 4.92.4)
 ==========================
 

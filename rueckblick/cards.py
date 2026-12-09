@@ -68,14 +68,12 @@ def build_cards(stats, name: str, photos: int = 0) -> List[Card]:
 
     if stats.premieres or stats.waiting:
         shown = photos if stats.premieres else 0
-        if shown:
-            lines = []             # the pictures carry the titles
-            more = stats.premieres - shown
-        else:
+        lines = []
+        if not shown:              # with pictures they carry the titles; the big number is the total
             lines = [_quoted(title) for title in stats.premiere_titles[:MAX_TITLES]]
             more = len(stats.premiere_titles) - MAX_TITLES
-        if more > 0:
-            lines.append(ngettext('and %(n)s more', 'and %(n)s more', more) % {'n': more})
+            if more > 0:
+                lines.append(ngettext('and %(n)s more', 'and %(n)s more', more) % {'n': more})
         if stats.premiere_runtime:
             lines.append(_('%(time)s of new programme') % {'time': format_airtime(stats.premiere_runtime)})
         if stats.waiting:
