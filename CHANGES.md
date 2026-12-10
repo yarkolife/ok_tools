@@ -1,3 +1,15 @@
+2026-12-10 (Version 4.94.1)
+==========================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: keine Änderung
+
+* Fixed: the order field of the post topics (and other "Order" fields) was labelled "Bestellung". It is "Reihenfolge" now.
+* Fixed: the topic field "Mastodon als Standard" did not match the other platforms. It is "Mastodon voreingestellt" now.
+* Fixed: the page "Karten für eine Person erstellen" had no heading and its text touched the top bar. It has a heading and spacing now.
+* Manual: new section "Cover-Grafiken und Grafikregeln" in the settings chapter (graphic, text and logo area, typography, rules, choosing a variant); the year in review settings describe the editable mail, with new pictures of the list, the one-person page and the mail settings; the posts chapter lists the status "Wird veröffentlicht".
+
+
 2026-12-10 (Version 4.94.0)
 ==========================
 

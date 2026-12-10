@@ -228,6 +228,7 @@ die veröffentlichten Posts.
 | Entwurf | Noch nicht eingereicht. |
 | Wartet auf Freigabe | Eingereicht; die Freigebenden sind benachrichtigt. |
 | Freigegeben | Wartet auf die geplante Zeit (oder wird gleich veröffentlicht). |
+| Wird veröffentlicht | OK-Tools lädt den Post gerade hoch (alle 5 Minuten). |
 | Veröffentlicht | Auf allen gewählten Plattformen online. |
 | Teilweise veröffentlicht / Fehlgeschlagen | Mindestens eine Plattform hat nicht geklappt; der Grund steht bei der Plattform. Die anderen sind trotzdem online. |
 | Zurückgegeben | Mit Grund an die Autorin / den Autor zurück. |

@@ -5546,7 +5546,7 @@ msgstr[1] "Bitte übermitteln Sie mindestens %(num)d Formulare."
 #: venv/lib/python3.14/site-packages/django/forms/formsets.py:484
 #: venv/lib/python3.14/site-packages/django/forms/formsets.py:491
 msgid "Order"
-msgstr "Bestellung"
+msgstr "Reihenfolge"
 
 #: venv/lib/python3.14/site-packages/django/forms/models.py:925
 #, python-format

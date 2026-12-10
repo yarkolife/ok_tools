@@ -230,6 +230,62 @@ Kachel *Mediendateien-Konfiguration*.
 | Cover-Vorlagenregeln | Vorlage je Kategorie: `base`, `journal` oder `trailer`, z. B. `{"Trailer": "trailer"}`. |
 | Cover-Speicherort, -Unterordner, -Ausgabeverzeichnis | Wohin die Cover geschrieben werden; der Speicherort geht vor dem manuellen Pfad. |
 
+### Cover-Grafiken und Grafikregeln {#cover-grafiken}
+
+Menü *Archiv & Medien* (nur bei **Cover-Generierung aktiviert**):
+**Cover-Grafiken**, **Cover-Grafikregeln** und **Cover-Vorlagenregeln**.
+Ein Cover entsteht aus einem Standbild des Videos, darüber eine Grafik
+(z. B. ein Band oder ein Rahmen aus Canva) mit Titel, Autor und Logo.
+
+**Welche Grafik ein Cover bekommt:** OK-Tools geht die aktiven
+**Cover-Grafikregeln** nach **Priorität** durch (kleinere Zahl zuerst); die
+erste, die passt, gilt. Passt keine oder hat sie keine aktive Grafik, gelten
+die **Cover-Vorlagenregeln** (gezeichnete Vorlagen ohne Grafik: Basis,
+Journal, Trailer), danach die Felder in der *Mediendateien-Konfiguration*.
+
+![Formular „Cover-Grafik ändern“: Name, Pool, Grafik und der Textbereich als Vorschau mit rosa Titelfeld und grünem Logo-Feld, darunter Ausrichtung, Vertikal und Farbe](bilder/e10-cover-grafik.jpg "Eine Cover-Grafik: Titel- und Logo-Bereich werden auf der Grafik mit der Maus gesetzt.")
+
+**Cover-Grafik**
+
+| Feld | Wirkung |
+|---|---|
+| Name, Pool | Der Pool ist ein Gruppenname, z. B. `podcast` oder `mediathek`. Eine Regel kann alle aktiven Grafiken eines Pools nehmen. |
+| Grafik (PNG/SVG) | Transparentes PNG oder SVG im Format 16:9, am besten 1280 × 720. Wo die Grafik durchsichtig ist, sieht man das Videobild. |
+| Textbereich | Nach dem Speichern erscheint die Grafik: das rosa Feld **Titel-Vorschau** ist der Platz für Titel und Autor, das grüne Feld **LOGO** der Platz für das Logo. Beide mit der Maus verschieben und an der Ecke größer oder kleiner ziehen; **Ecke** setzt das Logo in eine Ecke. Darunter **Ausrichtung** (links, zentriert, rechts), **Vertikal** (oben, Mitte, unten: wo ein kurzer Titel im Feld steht) und die **Farbe** der Schrift. Der Titel wird so groß, wie das Feld erlaubt, und kleiner, statt ein Wort zu trennen. |
+| Autor in einem eigenen Feld | Nur im Text des Feldes (JSON), nicht mit der Maus: `"subtitle": {"x": 63, "y": 640, "w": 800, "h": 42}` stellt die Zeile unter dem Titel in ein eigenes Feld, z. B. auf ein zweites Band der Grafik. Die Zahlen sind Pixel bei 1280 × 720. |
+| Akzentfarbe | Optional, für Grafiken, die eine Akzentfarbe benutzen. |
+| Videobild verwenden | Aus: die Grafik steht auf einfarbigem Grund statt auf dem Videobild (für Grafiken, die das ganze Bild füllen). |
+| Videobild abdunkeln | Dunkelt den unteren Teil des Videobilds ab, damit heller Text lesbar bleibt. Aus, wenn der Text auf einer Fläche der Grafik steht. |
+| Logo zeichnen, Titel zeichnen | Aus, wenn die Grafik schon ein Logo oder Text enthält. |
+| Schrift Titel, Schrift Autor | Eigene Schriften (TTF/OTF) nur für diese Grafik, z. B. die Schrift aus der Canva-Vorlage. Leer: die Schriften der *Mediendateien-Konfiguration*; ohne Schrift Autor gilt die Schrift Titel. |
+| Farbe Autor | Farbe der Zeile unter dem Titel. Leer: wie der Titel. |
+| Titel in Großbuchstaben | Schreibt den Titel in Großbuchstaben. |
+| Kontur um hellen Text | Eine dunkle Kontur um helle Schrift, damit sie auf jedem Videobild lesbar ist. Aus, wenn der Text auf einer eigenen Fläche der Grafik steht. |
+| Größte Titelschrift (px) | Obergrenze, damit ein kurzer Titel nicht riesig wird. Leer: so groß, wie das Feld erlaubt. |
+| Aktiv | Nur aktive Grafiken kommen auf Cover. Neue Grafiken zuerst ausgeschaltet anlegen und über eine Regel im Modus **Alle** prüfen. |
+
+**Cover-Grafikregel**
+
+| Feld | Wirkung |
+|---|---|
+| Geltungsbereich, Suchmuster | **Serie**: das Suchmuster (regulärer Ausdruck, Groß- und Kleinschreibung egal) wird mit dem Titel der Freistellung verglichen, z. B. `Merseburg Report`. **Kategorie**: mit dem Namen der Kategorie, z. B. `Heimatdoku`. **Kanal-Standard**: passt immer; als letzte Regel mit hoher Priorität (z. B. 100) anlegen. |
+| Pool | Die Regel nimmt alle aktiven Grafiken dieses Pools; neue Grafiken im Pool sind sofort dabei. |
+| Grafiken (konkret) | Statt des Pools eine eigene Auswahl. Sind hier aktive Grafiken gewählt, gilt nur diese Auswahl und der Pool nicht. So kann dieselbe Grafik in mehreren Regeln vorkommen; neue Grafiken muss man dann hier ergänzen. |
+| Auswahlmodus | **Zufällig**: jede Sendung bekommt eine Grafik, für dieselbe Nummer immer dieselbe. **Alle**: OK-Tools zeichnet alle Grafiken der Regel als Varianten, man wählt eine aus (siehe unten). Wo niemand wählen kann (z. B. Cover für den Programmaustausch), gilt auch hier eine feste Grafik je Nummer. |
+| Priorität, Aktiv | Kleinere Zahl zuerst. Spezielle Regeln (eine Serie) vor allgemeinen (Kategorie) vor dem Kanal-Standard. |
+
+**Cover auswählen:** In *Freistellungen* eine Freistellung anhaken, Aktion
+**Cover-Varianten erzeugen & auswählen…**, oder im Programmaustausch neben dem
+Film **Erzeugen / wählen**. Die Seite zeigt alle Varianten der passenden
+Regel; **Als Cover übernehmen** setzt eine davon. Mit **Frame aus dem Video
+wählen** oder **Genauer Zeitpunkt** ein anderes Videobild nehmen, die
+Varianten werden damit neu gezeichnet.
+
+**Cover-Vorlagenregeln** (ohne Grafik) funktionieren wie die Grafikregeln,
+nur mit einer gezeichneten **Vorlage**: **Basis**, **Journal** (große
+Folgennummer, für Serien) oder **Trailer**, und optional
+**Theme-Überschreibungen** wie `{"accent": "#FF6B00"}`.
+
 ### Speicherorte und Netzwerkfreigaben {#speicherorte}
 
 Menü *Archiv & Medien → Speicherorte*. Ein Speicherort ist ein Ordner, in dem
@@ -521,6 +577,7 @@ einem Thema; „Aktuell“ ist für alles, was in kein anderes passt.
 | Signatur auf Instagram / Facebook / Website / Mastodon | Letzte Zeilen des Textes auf der jeweiligen Plattform, z. B. „Mehr dazu: Link in Bio“. |
 | WordPress-Kategorien, -Schlagwörter | Namen, durch Komma getrennt; fehlende legt OK-Tools auf der Website an. |
 | Instagram / Facebook / Website / Mastodon voreingestellt | Welche Plattformen beim Schreiben angehakt sind. |
+| Reihenfolge | Reihenfolge der Themen in der Auswahl beim Schreiben (kleinere Zahl zuerst); in der Liste direkt änderbar. |
 | Freigebende | Wer Posts dieses Themas freigeben darf. Zur Auswahl stehen nur aktive Mitarbeitende (mit Name und E-Mail). |
 
 **Rechte**: Schreiben dürfen die **Autorinnen und Autoren** der
@@ -546,7 +603,8 @@ Karten erstellt und verschickt werden, steht im Kapitel
 | Jahr | Für dieses Jahr werden die Karten erstellt. Im nächsten Jahr einfach das neue Jahr eintragen. |
 | Website auf den Karten | Steht unten auf jeder Karte, z. B. `okmq.de`. Leer: aus der Website der Organisationskonfiguration. |
 | Auf dem Dashboard ab / bis | In diesem Zeitraum sehen Nutzer:innen mit Rückblick einen Hinweis auf ihrem Dashboard. Ohne „ab“ kein Hinweis. |
-| Zusätzlicher Text in der E-Mail | Optionaler Absatz nach der Anrede, z. B. ein Termin im neuen Jahr. |
+| Betreff der E-Mail | Betreff der E-Mail mit den Karten, anfangs der Standardbetreff. Platzhalter wie im Text. |
+| Text der E-Mail | Die ganze E-Mail zum Ändern, anfangs der Standardtext; Links (z. B. zu Instagram) einfach hineinschreiben. Platzhalter: `{name}` Vorname, `{year}`, `{organization}`, `{story_url}` 9:16, `{wide_url}` 16:9, `{zip_url}` ZIP, `{page_url}` Seite mit Formatwahl. Mindestens einer der Links muss bleiben. Geleert: wieder der Standardtext. |
 
 
 ## 11. Benachrichtigungen {#benachrichtigungen}

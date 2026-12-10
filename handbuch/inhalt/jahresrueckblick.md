@@ -38,7 +38,7 @@ nächste Film; ohne Bild bleibt die Karte reiner Text. Der Titel hat kein Bild.
 
 ## 2. Karten erstellen und verschicken {#verschicken}
 
-![Liste „Jahresrückblick“ mit den Knöpfen „Alle Karten erstellen“ und „E-Mails senden“, darunter die Rückblicke mit Karten, Ausstrahlungen und Datum der E-Mail](bilder/j01-jahresrueckblick-liste.jpg "Die Liste der Rückblicke: oben die Knöpfe und der Stand des Jahres (der Knopf „Karten für eine Person“ fehlt auf dem Bild).")
+![Liste „Jahresrückblick“ mit den Knöpfen „Alle Karten erstellen“, „Karten für eine Person“ und „E-Mails senden“, darunter die Rückblicke mit Karten, Ausstrahlungen und Datum der E-Mail](bilder/j01-jahresrueckblick-liste.jpg "Die Liste der Rückblicke: oben der Stand des Jahres und die drei Knöpfe.")
 
 1. *Einstellungen & Stammdaten → Einstellungen Jahresrückblick*: das **Jahr**
    prüfen und den Zeitraum für den Hinweis auf dem Dashboard eintragen
@@ -61,6 +61,8 @@ nächste Film; ohne Bild bleibt die Karte reiner Text. Der Titel hat kein Bild.
    sofort, danach öffnet sich der Rückblick. Mit **E-Mail gleich senden** geht
    die E-Mail mit.
 
+![Seite „Karten für eine Person erstellen“ mit der Auswahl Person, dem Haken „E-Mail gleich senden“ und dem Knopf „Karten erstellen“](bilder/j04-karten-fuer-eine-person.jpg "Karten für eine Person: wählbar ist nur, wer im Jahr eine Ausstrahlung hatte.")
+
 In *Einstellungen Jahresrückblick* unter **Mail** stehen **Betreff der E-Mail**
 und **Text der E-Mail**: die ganze E-Mail zum Ändern, anfangs der Standardtext.
 Links (z. B. zu Instagram) werden einfach in den Text geschrieben. In
@@ -70,6 +72,8 @@ geschweiften Klammern stehen Platzhalter, die OK-Tools für jede Person füllt:
 (Seite mit Formatwahl). Mindestens einer der Links muss im Text bleiben. Wird
 ein Feld geleert, gilt wieder der Standardtext. Vor dem Versand mit einer
 Test-E-Mail an sich selbst prüfen (Schritt 4).
+
+![Abschnitt „Mail“ der Einstellungen Jahresrückblick: Betreff mit {year} und der ganze Text der E-Mail mit den Platzhaltern {name}, {story_url}, {wide_url} und {zip_url}](bilder/j05-einstellungen-mail.jpg "Betreff und Text der E-Mail: die Platzhalter in geschweiften Klammern füllt OK-Tools für jede Person.")
 
 !!! hinweis ""
     **Zahlen der Mediathek:** Aufrufe, Sehdauer und „bis zum Ende“ des

@@ -10,7 +10,8 @@
 {% endblock %}
 
 {% block content %}
-<div style="max-width: 640px">
+<div style="max-width: 640px; padding: 1.5rem 0">
+  {% if ADMIN_UNFOLD_ENABLED %}<h1 style="font-size: 1.25rem; font-weight: 600; margin-bottom: 1rem">{{ title }}</h1>{% endif %}
   <p style="margin-bottom: 1rem">{% blocktranslate with year=year %}Counts and renders the cards of {{ year }} for one person, e.g. after a broadcast was added later. Existing cards of that person are made again. Only people with a broadcast in {{ year }} can be chosen.{% endblocktranslate %}</p>
   {% if choices %}
   <form method="post">

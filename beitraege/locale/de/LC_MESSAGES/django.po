@@ -602,7 +602,7 @@ msgstr "Website voreingestellt"
 
 #: models.py:281
 msgid "Mastodon by default"
-msgstr "Mastodon als Standard"
+msgstr "Mastodon voreingestellt"
 
 #: models.py:284
 msgid "Approvers"
