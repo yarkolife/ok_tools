@@ -4,8 +4,8 @@ ok_tools
 
 A universal set of tools to support administrative tasks for community media organizations. Originally developed for the Offener Kanal system of Medienanstalt Sachsen-Anhalt, now configurable for any organization.
 
-**Current Version**: 4.93.0
-**Last Updated**: 9 December 2026
+**Current Version**: 4.94.0
+**Last Updated**: 10 December 2026
 
 Features
 ========
@@ -143,6 +143,9 @@ Features
     page as well (Reels Publishing API, same caption, no collab accounts); status and link per post, a separate
     notification if Facebook fails, "Publish on Facebook again" in the post list; reels outside 3-90 seconds or over
     Facebook's 30 reels a day stay on Instagram, with a warning when approving
+  - **Posting reels by hand**: with Instagram posting off, the morning reel mail brings the download link, the
+    finished caption (template with broadcast day, time, Mediathek link and hashtags filled in) and the collab
+    accounts, ready to copy into the Meta Business Suite planner or the apps
   - Optional module (enabled via TOOLS_ENABLED setting)
 
 - **Posts** - One post with up to 10 photos, published on Instagram, Facebook, the website and Mastodon after one

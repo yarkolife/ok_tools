@@ -553,7 +553,10 @@ class DailyReelReminderTest(TestCase):
         self.assertEqual(mail.outbox[0].to, ['social@example.com'])
         body = mail.outbox[0].body
         self.assertLess(body.index('Tags:'), body.index('Reel-Download:'))
-        self.assertLess(body.index('Reel-Download:'), body.index('Mediathek:'))
+        # The caption to copy has a Mediathek line of its own; the mail's line is the last.
+        self.assertLess(body.index('Reel-Download:'), body.rindex('Mediathek:'))
+        self.assertLess(body.index('Beitragstext für Instagram und Facebook'),
+                        body.index('Reel-Download:'))
 
     @mock.patch('tools.tasks._try_refresh_mediathek_url')
     def test_task_refreshes_missing_mediathek_url_before_email(self, refresh_url):

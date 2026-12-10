@@ -2820,6 +2820,11 @@ msgstr "Hinweis"
 msgid "Reel download"
 msgstr "Reel-Download"
 
+#: templates/email/daily_reel_reminder_body.html
+#: templates/email/daily_reel_reminder_body.txt
+msgid "Caption for Instagram and Facebook"
+msgstr "Beitragstext für Instagram und Facebook"
+
 #: templates/email/daily_reel_reminder_body.html:35
 #: templates/email/daily_reel_reminder_body.txt:11
 #, fuzzy

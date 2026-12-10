@@ -844,6 +844,30 @@ def reminder_info(filename: str, number=None) -> dict | None:
     return info
 
 
+def manual_post_info(filename: str, license_obj, plan_entry: dict) -> dict | None:
+    """Caption and collab accounts for posting a reel by hand.
+
+    Used by the morning mail while posting through the API is off: staff
+    download the reel and publish it themselves (e.g. with the Meta Business
+    Suite planner), so the mail carries the finished caption. Unlike a draft,
+    every placeholder is filled at once: the mail is sent on the broadcast
+    day. The hook of the reel is not stored, so a ``{hook}`` line is left out.
+    """
+    config = ToolsConfig.get_config()
+    if not (config.instagram_caption_template or '').strip():
+        return None
+    day = reel_date_from_filename(filename)
+    values = caption_values(license_obj, day, plan_entry or {},
+                            fixed_hashtags=config.instagram_fixed_hashtags)
+    caption = fit_caption(config.instagram_caption_template, values)
+    if not caption:
+        return None
+    return {
+        'caption': caption,
+        'collaborators': collaborators_for(license_obj),
+    }
+
+
 def approve_from_mail(post: ReelPost) -> None:
     """Approval through the mail link: publish right away."""
     approve(post, None, now=True)

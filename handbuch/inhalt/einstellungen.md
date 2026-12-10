@@ -367,7 +367,7 @@ Erscheint erst, wenn das Reel-Studio eingerichtet ist.
 
 | Feld | Wirkung |
 |---|---|
-| Instagram-Posting aktiviert | Für jedes Reel wird ein Post-Entwurf angelegt; freigegebene Posts werden zur Uhrzeit der Reel-Erinnerung veröffentlicht. Aus: Es bleibt bei der E-Mail mit Download-Link. |
+| Instagram-Posting aktiviert | Für jedes Reel wird ein Post-Entwurf angelegt; freigegebene Posts werden zur Uhrzeit der Reel-Erinnerung veröffentlicht. Aus: Die E-Mail bringt den Download-Link und den fertigen Beitragstext (Vorlage mit Sendetermin, Mediathek-Link und Hashtags, dazu die Collab-Konten) zum Kopieren, z. B. in den Planer der Meta Business Suite. |
 | Instagram-API, Version | Instagram-Login (`graph.instagram.com`, Token gilt 60 Tage und wird automatisch erneuert) oder Facebook-Login. |
 | Konto-ID, Zugriffstoken | Aus der Meta-App des Kontos. Der Token wird nie angezeigt; „Token erneuert am“ zeigt die letzte Erneuerung. |
 | Bildunterschrift (Vorlage) | Platzhalter `{hook}` (der Hook aus dem Reel), `{titel}`, `{untertitel}`, `{beschreibung}`, `{autor}`, `{sendetermin}`, `{uhrzeit}`, `{mediathek}`, `{hashtags}`. Zeilen, deren Platzhalter leer sind, entfallen. Wird die Bildunterschrift zu lang, endet die Beschreibung am letzten passenden Satzende. `{sendetermin}`, `{uhrzeit}` und `{mediathek}` bleiben im Entwurf stehen und werden erst beim Veröffentlichen eingesetzt, mit dem dann aktuellen Sendeplan. |

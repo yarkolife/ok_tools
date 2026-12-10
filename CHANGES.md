@@ -1,3 +1,14 @@
+2026-12-10 (Version 4.94.0)
+==========================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: keine Änderung
+
+* **tools: caption to copy in the morning reel mail**
+  * While *Instagram-Posting aktiviert* is off, the daily reel mail shows under each reel a box "Beitragstext für Instagram und Facebook": the caption template with title, description, broadcast day and time, Mediathek link and hashtags already filled in, plus the collab accounts as @names. Together with the reel download link a reel can be posted by hand, e.g. with the planner of the Meta Business Suite.
+  * The `{hook}` line of the template is left out (the hook of a reel is not stored). Without a caption template the box is not shown. With Instagram posting on, the mail is unchanged (approval link).
+
+
 2026-12-09 (Version 4.93.0)
 ==========================
 

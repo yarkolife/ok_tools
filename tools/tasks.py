@@ -285,6 +285,14 @@ def build_daily_reel_reminder_context(
             instagram = reminder_info(filename, number)
         except Exception:
             logger.exception('Instagram status for the reel reminder failed: %s', filename)
+        manual_post = None
+        if not instagram:
+            # Posting by hand: the mail brings the caption to copy.
+            try:
+                from .reel_posts import manual_post_info
+                manual_post = manual_post_info(filename, license_obj, first_match)
+            except Exception:
+                logger.exception('Caption for the reel reminder failed: %s', filename)
         reels.append({
             'number': number,
             'filename': filename,
@@ -298,6 +306,7 @@ def build_daily_reel_reminder_context(
             # With Instagram posting the file is published by OK-Tools itself.
             'download_url': '' if instagram else _reel_public_download_url(filename),
             'instagram': instagram,
+            'manual_post': manual_post,
             'warnings': warnings,
             'sort_key': (
                 0 if start_time else 1,

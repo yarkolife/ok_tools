@@ -30,6 +30,11 @@
     {% endif %}
   </p>
   {% endif %}{% endwith %}
+  {% with post=reel.manual_post %}{% if post %}
+  <p style="margin-bottom:4px"><strong>{% trans "Caption for Instagram and Facebook" %}</strong></p>
+  <div style="white-space:pre-wrap;padding:10px 12px;border:1px solid #c9d6de;border-radius:6px;background:#f5f8fa;font-family:inherit">{{ post.caption }}</div>
+  {% if post.collaborators %}<p style="margin-top:4px">{% trans "Collab accounts" %}: {% for name in post.collaborators %}@{{ name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+  {% endif %}{% endwith %}
   <p>
     {% if reel.download_url %}{% trans "Reel download" %}: <a href="{{ reel.download_url }}">{{ reel.download_url }}</a><br>{% endif %}
     {% if reel.mediathek_url %}{% trans "Mediathek" %}: <a href="{{ reel.mediathek_url }}">{{ reel.mediathek_url }}</a>{% endif %}

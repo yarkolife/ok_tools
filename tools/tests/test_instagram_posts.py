@@ -536,6 +536,73 @@ def test_morning_mail_text(ig, expected, absent):
 
 
 @pytest.mark.django_db
+def test_manual_post_caption_is_complete_for_posting_by_hand(config, home_license):
+    """Posting through the API off: the mail brings the finished caption."""
+    config.instagram_enabled = False
+    config.instagram_fixed_hashtags = '#OffenerKanal'
+    config.save()
+    InstagramPartner.objects.create(name='HoMe', usernames='hochschule.merseburg',
+                                    keywords='Hochschule', match_in='tags')
+
+    info = reel_posts.manual_post_info(FILENAME, home_license, {'start': '18:30'})
+
+    caption = info['caption']
+    assert caption.startswith('HoMe live\n\nCampus Talk')
+    assert '📺 Freitag, 13.11.2026, 18:30 Uhr im Offenen Kanal' in caption
+    assert '▶️ Mediathek: https://mediathek.example/v/1' in caption
+    assert '#OffenerKanal' in caption
+    assert '{' not in caption  # no placeholder is left, {hook} drops out
+    assert info['collaborators'] == ['hochschule.merseburg']
+    assert not ReelPost.objects.exists()
+
+
+@pytest.mark.django_db
+def test_manual_post_without_template_is_left_out(config, home_license):
+    config.instagram_caption_template = ''
+    config.save()
+    assert reel_posts.manual_post_info(FILENAME, home_license, {}) is None
+
+
+@pytest.mark.django_db
+def test_morning_mail_has_the_caption_only_while_posting_is_off(config, home_license):
+    from tools.tasks import build_daily_reel_reminder_context
+    from media_files.models import VideoFile
+
+    VideoFile.objects.create(number=19082, filename=FILENAME, file_path=f'reels/{FILENAME}',
+                             storage_location=config.reel_output_storage,
+                             is_preview=True, is_available=True)
+    day = date(2026, 11, 13)
+    with override_settings(MEDIA_FILES_ENABLED=True):
+        reel = build_daily_reel_reminder_context(day)['reels'][0]
+        assert reel['instagram'] and reel['manual_post'] is None
+
+        config.instagram_enabled = False
+        config.save()
+        reel = build_daily_reel_reminder_context(day)['reels'][0]
+    assert reel['instagram'] is None
+    assert reel['manual_post']['caption'].startswith('HoMe live')
+    assert reel['download_url']
+
+
+@pytest.mark.parametrize('template', ['txt', 'html'])
+def test_morning_mail_shows_the_caption_to_copy(template):
+    from django.template.loader import render_to_string
+    from django.utils import translation
+
+    reel = {'number': 19082, 'title': 'HoMe live', 'instagram': None,
+            'manual_post': {'caption': 'HoMe live\n\n#OffenerKanal',
+                            'collaborators': ['hochschule.merseburg']},
+            'download_url': 'https://x/file.mp4', 'mediathek_url': ''}
+    with translation.override('en'):
+        text = render_to_string(f'email/daily_reel_reminder_body.{template}',
+                                {'date': date(2026, 11, 13), 'reels': [reel]})
+    assert 'Caption for Instagram and Facebook' in text
+    assert 'HoMe live\n\n#OffenerKanal' in text
+    assert '@hochschule.merseburg' in text
+    assert 'https://x/file.mp4' in text
+
+
+@pytest.mark.django_db
 def test_without_reel_studio_nothing_of_it_exists(client, config, admin_user):
     from notifications import config as notification_config
 
