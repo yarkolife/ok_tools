@@ -1,0 +1,36 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">{% translate "Home" %}</a>
+  &rsaquo; <a href="{% url 'admin:rueckblick_rueckblick_changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+  &rsaquo; {{ title }}
+</div>
+{% endblock %}
+
+{% block content %}
+<div style="max-width: 640px">
+  <p style="margin-bottom: 1rem">{% blocktranslate with year=year %}Counts and renders the cards of {{ year }} for one person, e.g. after a broadcast was added later. Existing cards of that person are made again. Only people with a broadcast in {{ year }} can be chosen.{% endblocktranslate %}</p>
+  {% if choices %}
+  <form method="post">
+    {% csrf_token %}
+    <p style="margin-bottom: 1rem">
+      <label for="id_user" style="display:block; font-weight:600; margin-bottom:.4rem">{% translate "Person" %}</label>
+      <select name="user" id="id_user" required style="min-width: 100%; padding: .4rem" class="border border-base-200 rounded-default dark:border-base-700 bg-white dark:bg-base-900">
+        <option value="">---------</option>
+        {% for pk, name, email, made in choices %}
+        <option value="{{ pk }}">{{ name }}{% if email and email != name %} ({{ email }}){% endif %}{% if made %} – {% translate "cards exist" %}{% endif %}</option>
+        {% endfor %}
+      </select>
+    </p>
+    <p style="margin-bottom: 1rem">
+      <label><input type="checkbox" name="send" value="1"> {% translate "Send the mail right away" %}</label>
+    </p>
+    <button type="submit" class="{% if ADMIN_UNFOLD_ENABLED %}font-medium inline-flex items-center gap-1 rounded-default px-3 py-2 bg-primary-600 text-white cursor-pointer{% else %}default{% endif %}">{% translate "Make cards" %}</button>
+  </form>
+  {% else %}
+  <p>{% blocktranslate with year=year %}Nobody has a broadcast in {{ year }}.{% endblocktranslate %}</p>
+  {% endif %}
+</div>
+{% endblock %}

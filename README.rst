@@ -200,8 +200,9 @@ Features
   - The channel's own year: people on air, new verified users and members, new films, hours on air, releases,
     media library, projects and participants, reels, programme exchange, rentals and rooms, the month with most new
     films; for staff, and once marked public at ``/jahresrueckblick/kanal/<year>/`` without login
-  - Admin: "Make all cards" and "Send mails" (background jobs), test mail to oneself, render again per person,
-    who opened it; dashboard banner in a chosen period; next year only the year is changed
+  - Admin: "Make all cards" and "Send mails" (background jobs), "Cards for one person" (made at once, mail
+    optional), test mail to oneself, render again per person, who opened it; dashboard banner in a chosen period;
+    subject and text of the mail editable with placeholders; next year only the year is changed
 
 - **Manual (Handbuch)** - In-app manual for the staff (menu "Help") with the chapters "Inventar und Ausleihe" and "Einstellungen für Administratoren"; chapters show the release they were checked against and note when the installed version is newer; `python handbuch/aktualitaet.py --bump` confirms chapters whose pages did not change
 - **Version in the admin** - Installed version and commit shown at the bottom of the sidebar

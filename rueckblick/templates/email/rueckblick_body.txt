@@ -1,9 +1,7 @@
 {% load i18n %}{% autoescape off %}{% blocktranslate with name=first_name %}Hello {{ name }},{% endblocktranslate %}
 
 {% blocktranslate with year=review.year org=organization %}thank you for your programmes in {{ year }}! We have put your year at {{ org }} together on a few cards: your new films, your time on air and more.{% endblocktranslate %}
-{% if mail_text %}
-{{ mail_text }}
-{% endif %}
+
 {% trans "For your phone, 9:16 (stories, reels) – open it on the phone and share the cards straight away:" %}
 {{ story_url }}
 

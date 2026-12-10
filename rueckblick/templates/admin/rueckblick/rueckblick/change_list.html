@@ -12,6 +12,9 @@
     </form>
   </li>
   <li>
+    <a href="{% url 'admin:rueckblick_rueckblick_build_one' %}" class="{% if ADMIN_UNFOLD_ENABLED %}font-medium inline-flex items-center gap-1 rounded-default px-3 py-2 border border-base-200 bg-white shadow-xs text-important dark:border-base-700 dark:bg-transparent hover:bg-base-100/80{% else %}addlink{% endif %}">{% translate "Cards for one person" %}</a>
+  </li>
+  <li>
     <form method="post" action="{% url 'admin:rueckblick_rueckblick_send_all' %}" style="display:inline"
           onsubmit="return confirm('{% blocktranslate with n=review_unmailed %}Send the mail to {{ n }} users now?{% endblocktranslate %}');">
       {% csrf_token %}

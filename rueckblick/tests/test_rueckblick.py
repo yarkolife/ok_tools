@@ -19,6 +19,7 @@ from rueckblick.models import RueckblickConfig
 from rueckblick.selectors import recipients
 from rueckblick.selectors import year_stats
 from rueckblick.services.build import build
+from rueckblick.services.build import names
 from rueckblick.services.mail import send
 from rueckblick.services.mail import send_all
 from rueckblick.services.render import render_card
@@ -199,6 +200,64 @@ def test_mail_links_the_page_and_a_test_mail_does_not_count(year_of_films, media
     for path in ('story/', 'wide/', 'alle/'):
         assert f'https://portal.example.org/jahresrueckblick/{review.token}/{path}' in message.body
     assert send_all(YEAR) == 0                  # nobody gets it twice
+
+
+@pytest.mark.django_db
+def test_mail_text_and_subject_come_from_the_settings(year_of_films, media):
+    review = build(year_of_films, YEAR)
+    config = RueckblickConfig.get_config()
+    config.mail_subject = 'Dein {year}'
+    config.mail_body = ('Moin {name}!\n\nHier: {story_url}\n\nFolgt uns: https://www.instagram.com/okmq/\n'
+                        'Bleibt {unknown}\n')
+    config.save()
+    send(review, to_email='staff@example.org')
+    message = mail.outbox[-1]
+    assert message.subject == f'Dein {YEAR}'
+    assert message.body == (f'Moin {names(year_of_films)[1]}!\n\n'
+                            f'Hier: https://portal.example.org/jahresrueckblick/{review.token}/story/\n\n'
+                            'Folgt uns: https://www.instagram.com/okmq/\nBleibt {unknown}\n')
+
+
+@pytest.mark.django_db
+def test_settings_show_the_standard_mail_and_keep_a_link_in_it(client, admin_user):
+    config = RueckblickConfig.get_config()
+    client.force_login(admin_user)
+    url = reverse('admin:rueckblick_rueckblickconfig_change', args=[config.pk])
+    form = client.get(url, secure=True).context['adminform'].form
+    assert '{story_url}' in form.initial['mail_body'] and '{name}' in form.initial['mail_body']
+    assert '{year}' in form.initial['mail_subject']
+
+    data = {'year': YEAR, 'website': '', 'show_from': '', 'show_until': '',
+            'mail_subject': 'Dein Jahr', 'mail_body': 'Hallo {name}, ohne Link.'}
+    response = client.post(url, data, secure=True)
+    assert response.status_code == 200 and 'mail_body' in response.context['adminform'].form.errors
+    data['mail_body'] = 'Hallo {name}: {zip_url}'
+    assert client.post(url, data, secure=True).status_code == 302
+    config.refresh_from_db()
+    assert config.mail_body == 'Hallo {name}: {zip_url}'
+
+
+@pytest.mark.django_db
+def test_admin_makes_the_cards_of_one_person_and_mails_them(client, admin_user, year_of_films, media,
+                                                             settings):
+    settings.SITE_BASE_URL = 'https://portal.example.org'
+    config = RueckblickConfig.get_config()
+    config.year = YEAR
+    config.save()
+    client.force_login(admin_user)
+    url = reverse('admin:rueckblick_rueckblick_build_one')
+    page = client.get(url, secure=True)
+    assert page.status_code == 200
+    assert [c[0] for c in page.context['choices']] == [year_of_films.pk]
+
+    response = client.post(url, {'user': admin_user.pk}, secure=True)   # no broadcast: refused
+    assert response.status_code == 302 and not Rueckblick.objects.exists()
+
+    response = client.post(url, {'user': year_of_films.pk, 'send': '1'}, secure=True)
+    review = Rueckblick.objects.get(user=year_of_films, year=YEAR)
+    assert response.url == reverse('admin:rueckblick_rueckblick_change', args=[review.pk])
+    assert review.rendered_at and review.mailed_at
+    assert mail.outbox[-1].to == [year_of_films.email]
 
 
 @pytest.mark.django_db

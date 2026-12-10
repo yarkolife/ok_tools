@@ -2,11 +2,14 @@
 ==========================
 
 Unterbrechung: Web-Oberfläche ~1 Min
-Datenbank: keine Änderung
+Datenbank: Migration
 
 * **tools: caption to copy in the morning reel mail**
   * While *Instagram-Posting aktiviert* is off, the daily reel mail shows under each reel a box "Beitragstext für Instagram und Facebook": the caption template with title, description, broadcast day and time, Mediathek link and hashtags already filled in, plus the collab accounts as @names. Together with the reel download link a reel can be posted by hand, e.g. with the planner of the Meta Business Suite.
   * The `{hook}` line of the template is left out (the hook of a reel is not stored). Without a caption template the box is not shown. With Instagram posting on, the mail is unchanged (approval link).
+* **rueckblick: cards for one person, mail text editable**
+  * "Karten für eine Person" above the list *Jahresrückblick*: choose a person with a broadcast in the configured year (those with cards already are marked) and make the cards at once, e.g. after a broadcast was added later; optionally "E-Mail gleich senden". Opens the person's review afterwards.
+  * *Einstellungen Jahresrückblick → Mail*: "Betreff der E-Mail" and "Text der E-Mail" hold the whole mail, shown with the standard text to edit; links (e.g. to Instagram) are simply written into it. Placeholders `{name}`, `{year}`, `{organization}`, `{story_url}`, `{wide_url}`, `{zip_url}`, `{page_url}`; a text without any of the four links is refused. Emptied, the standard text is used again. The field "Zusätzlicher Text in der E-Mail" is gone; a text stored there is moved into the mail text, after the first paragraph as before.
 
 
 2026-12-09 (Version 4.93.0)

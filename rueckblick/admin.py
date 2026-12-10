@@ -3,11 +3,13 @@
 from .models import KanalRueckblick
 from .models import Rueckblick
 from .models import RueckblickConfig
+from django import forms
 from django.conf import settings
 from django.contrib import admin
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import redirect
+from django.template.response import TemplateResponse
 from django.urls import path
 from django.urls import reverse
 from django.utils.html import format_html
@@ -15,6 +17,27 @@ from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext
 from django.utils.translation import pgettext
 from ok_tools.admin_base import ModelAdmin
+
+
+class RueckblickConfigForm(forms.ModelForm):
+    """The settings; the mail text has to keep at least one personal link."""
+
+    class Meta:
+        """All fields, a large box for the mail."""
+
+        model = RueckblickConfig
+        fields = '__all__'
+        widgets = {'mail_body': forms.Textarea(attrs={'rows': 22, 'style': 'font-family: monospace'})}
+
+    def clean_mail_body(self):
+        """Refuse a text without any of the link placeholders."""
+        from .services.mail import LINKS
+
+        text = self.cleaned_data.get('mail_body', '')
+        if text.strip() and not any('{%s}' % key in text for key in LINKS):
+            raise forms.ValidationError(_('The text needs at least one of the links: '
+                                          '{story_url}, {wide_url}, {zip_url} or {page_url}.'))
+        return text
 
 
 @admin.register(RueckblickConfig)
@@ -28,8 +51,20 @@ class RueckblickConfigAdmin(ModelAdmin):
                              'Create and send them in "Year in review" (list of reviews).'),
         }),
         (_('Dashboard banner'), {'fields': ('show_from', 'show_until')}),
-        (_('Mail'), {'fields': ('mail_text',)}),
+        (_('Mail'), {'fields': ('mail_subject', 'mail_body')}),
     )
+    form = RueckblickConfigForm
+
+    def get_object(self, request, object_id, from_field=None):
+        """Show the standard subject and text to edit while none of their own is stored."""
+        from .services.mail import standard_body
+        from .services.mail import standard_subject
+
+        obj = super().get_object(request, object_id, from_field)
+        if obj is not None and request.method == 'GET':
+            obj.mail_subject = obj.mail_subject or standard_subject()
+            obj.mail_body = obj.mail_body or standard_body()
+        return obj
 
 
 def _mail_ready() -> bool:
@@ -141,6 +176,7 @@ class RueckblickAdmin(ModelAdmin):
         return [
             path('build-all/', self.admin_site.admin_view(self.build_all_view), name='%s_%s_build_all' % info),
             path('send-all/', self.admin_site.admin_view(self.send_all_view), name='%s_%s_send_all' % info),
+            path('build-one/', self.admin_site.admin_view(self.build_one_view), name='%s_%s_build_one' % info),
         ] + super().get_urls()
 
     def changelist_view(self, request, extra_context=None):
@@ -187,6 +223,53 @@ class RueckblickAdmin(ModelAdmin):
         self.message_user(request, _('The mails for %(year)s are being sent in the background.')
                           % {'year': year}, messages.SUCCESS)
         return redirect('admin:rueckblick_rueckblick_changelist')
+
+    def build_one_view(self, request):
+        """Make (or make again) the cards of one person, optionally mail them at once."""
+        from .selectors import recipients
+        from .services.build import build
+        from .services.build import names
+
+        if not self.has_change_permission(request):
+            raise PermissionDenied()
+        year = RueckblickConfig.get_config().year
+        people = list(recipients(year))
+        if request.method == 'POST':
+            user = next((u for u in people if str(u.pk) == request.POST.get('user')), None)
+            if user is None:
+                self.message_user(request, _('Choose a person with a broadcast in %(year)s.') % {'year': year},
+                                  messages.ERROR)
+                return redirect('admin:rueckblick_rueckblick_build_one')
+            review = build(user, year)
+            if review is None:
+                self.message_user(request, _('No broadcast in %(year)s, no cards made.') % {'year': year},
+                                  messages.WARNING)
+                return redirect('admin:rueckblick_rueckblick_build_one')
+            self.message_user(request, _('Cards for %(name)s made.') % {'name': review.name}, messages.SUCCESS)
+            if request.POST.get('send') and user.email:
+                from .services.mail import send
+
+                if not _mail_ready():
+                    self.message_user(request, _('SITE_BASE_URL is not set, the mail would have no link.'),
+                                      messages.ERROR)
+                else:
+                    send(review)
+                    self.message_user(request, _('Mail sent to %(mail)s.') % {'mail': user.email},
+                                      messages.SUCCESS)
+            return redirect('admin:rueckblick_rueckblick_change', review.pk)
+
+        made = set(Rueckblick.objects.filter(year=year, rendered_at__isnull=False)
+                   .values_list('user_id', flat=True))
+        choices = sorted(((u.pk, names(u)[0] or u.email, u.email, u.pk in made) for u in people),
+                         key=lambda c: c[1].lower())
+        context = {
+            **self.admin_site.each_context(request),
+            'opts': self.model._meta,
+            'title': _('Make the cards of one person'),
+            'year': year,
+            'choices': choices,
+        }
+        return TemplateResponse(request, 'admin/rueckblick/rueckblick/build_one.html', context)
 
 
 

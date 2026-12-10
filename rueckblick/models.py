@@ -37,10 +37,18 @@ class RueckblickConfig(models.Model):
         help_text=_('Shown at the bottom of every card, e.g. okmq.de. '
                     'Empty: taken from the organization settings.'),
     )
-    mail_text = models.TextField(
+    mail_subject = models.CharField(
+        max_length=200, blank=True,
+        verbose_name=_('Subject of the mail'),
+        help_text=_('Empty: the standard subject. Placeholders as in the text.'),
+    )
+    mail_body = models.TextField(
         blank=True,
-        verbose_name=_('Extra text in the mail'),
-        help_text=_('Optional paragraph after the greeting, e.g. a date for the new year.'),
+        verbose_name=_('Text of the mail'),
+        help_text=_('The whole mail, freely editable; links may be written into it. Placeholders: '
+                    '{name} first name, {year}, {organization}, {story_url} 9:16 for the phone, '
+                    '{wide_url} 16:9, {zip_url} all cards as ZIP, {page_url} page with format choice. '
+                    'At least one of the links must stay in. Empty: the standard text.'),
     )
 
     class Meta:

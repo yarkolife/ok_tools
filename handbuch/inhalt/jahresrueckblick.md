@@ -55,6 +55,21 @@ nächste Film; ohne Bild bleibt die Karte reiner Text. Der Titel hat kein Bild.
 5. **E-Mails senden (n offen)** schickt allen, die noch keine E-Mail
    bekommen haben, ihre drei Links (9:16 fürs Handy, 16:9, ZIP). Niemand bekommt sie zweimal; wer später
    dazukommt (Karten neu erstellt), bekommt sie beim nächsten Klick.
+6. Nur für eine Person: **Karten für eine Person** über der Liste, die Person
+   wählen (nur wer im Jahr eine Ausstrahlung hatte; „Karten vorhanden“ heißt,
+   sie werden neu erstellt) und **Karten erstellen**. Die Karten entstehen
+   sofort, danach öffnet sich der Rückblick. Mit **E-Mail gleich senden** geht
+   die E-Mail mit.
+
+In *Einstellungen Jahresrückblick* unter **Mail** stehen **Betreff der E-Mail**
+und **Text der E-Mail**: die ganze E-Mail zum Ändern, anfangs der Standardtext.
+Links (z. B. zu Instagram) werden einfach in den Text geschrieben. In
+geschweiften Klammern stehen Platzhalter, die OK-Tools für jede Person füllt:
+`{name}` (Vorname), `{year}`, `{organization}` und die persönlichen Links
+`{story_url}` (9:16), `{wide_url}` (16:9), `{zip_url}` (ZIP) und `{page_url}`
+(Seite mit Formatwahl). Mindestens einer der Links muss im Text bleiben. Wird
+ein Feld geleert, gilt wieder der Standardtext. Vor dem Versand mit einer
+Test-E-Mail an sich selbst prüfen (Schritt 4).
 
 !!! hinweis ""
     **Zahlen der Mediathek:** Aufrufe, Sehdauer und „bis zum Ende“ des
