@@ -38,7 +38,7 @@ nächste Film; ohne Bild bleibt die Karte reiner Text. Der Titel hat kein Bild.
 
 ## 2. Karten erstellen und verschicken {#verschicken}
 
-![Liste „Jahresrückblick“ mit den Knöpfen „Alle Karten erstellen“ und „E-Mails senden“, darunter die Rückblicke mit Karten, Ausstrahlungen und Datum der E-Mail](bilder/j01-jahresrueckblick-liste.jpg "Die Liste der Rückblicke: oben die beiden Knöpfe und der Stand des Jahres.")
+![Liste „Jahresrückblick“ mit den Knöpfen „Alle Karten erstellen“ und „E-Mails senden“, darunter die Rückblicke mit Karten, Ausstrahlungen und Datum der E-Mail](bilder/j01-jahresrueckblick-liste.jpg "Die Liste der Rückblicke: oben die Knöpfe und der Stand des Jahres (der Knopf „Karten für eine Person“ fehlt auf dem Bild).")
 
 1. *Einstellungen & Stammdaten → Einstellungen Jahresrückblick*: das **Jahr**
    prüfen und den Zeitraum für den Hinweis auf dem Dashboard eintragen
@@ -95,7 +95,8 @@ wiederholen; die Rückblicke der Vorjahre bleiben mit ihren Links erhalten.
 
 ![Seite des Jahresrückblicks im Format 9:16: Fortschrittsbalken, die Karte „Neu im Programm“ mit zwei Filmbildern und ihren Titeln, darunter die Knöpfe Teilen und Speichern](bilder/j02-jahresrueckblick-seite.jpg "Der Link für das Handy: die Karte füllt den Platz zwischen Kopfzeile und Knöpfen, darunter Teilen und Speichern.")
 
-Die E-Mail enthält drei Links, alle ohne Anmeldung:
+Die E-Mail enthält im Standardtext drei Links, alle ohne Anmeldung (wurde der
+Text in den Einstellungen geändert, die Links, die dort stehen):
 
 - **9:16 fürs Handy** (`…/story/`): die Karte füllt den Bildschirm, darunter
   **Teilen** (Teilen-Menü: Instagram-Story, WhatsApp, Fotos sichern …) und
@@ -162,7 +163,7 @@ Seite ist nicht mehr erreichbar.
 
 | Frage | Antwort |
 |---|---|
-| Jemand fehlt in der Liste. | Im Jahr lief keine Sendung mit seinem Profil, oder das Konto ist nicht aktiv. Ausstrahlungen kommen aus den Sendeprotokollen (Ausstrahlungen der Freistellungen). |
+| Jemand fehlt in der Liste. | Im Jahr lief keine Sendung mit seinem Profil, oder das Konto ist nicht aktiv. Ausstrahlungen kommen aus den Sendeprotokollen (Ausstrahlungen der Freistellungen). Ist die Ausstrahlung nachgetragen, mit **Karten für eine Person** nur für diese Person erstellen. |
 | Eine Zahl stimmt nicht. | Fehlende oder doppelte Ausstrahlungen bei der Freistellung korrigieren, dann den Rückblick mit der Aktion neu erstellen. |
 | Auf der Karte steht die E-Mail-Adresse statt des Namens. | Im Profil fehlen Vor- und Nachname. Ergänzen und den Rückblick neu erstellen. |
 | Die E-Mail kam nicht an. | Spalte **E-Mail gesendet am** prüfen. Ohne `SITE_BASE_URL` in der `.env` verschickt OK-Tools nichts (die E-Mail hätte keinen Link). Erneut senden: Rückblick anhaken, Aktion **E-Mail an die ausgewählten Nutzer:innen senden**. |
