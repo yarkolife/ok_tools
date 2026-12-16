@@ -1,3 +1,12 @@
+2026-12-16 (Version 4.95.2)
+==========================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: keine Änderung
+
+* Fixed: a plan with a live broadcast (license marked *Live*, e.g. "HoMe CaFe – Weihnachtsspezial Live Sendung") made *Videos für den Sendeplan kopieren* fail with "Not found in CUSTOM, ARCHIVE or any playout week", because a live show has no file; the anchor render of that day was then refused unless forced. A live license without a file is now skipped (`skipped_live` in the result) and the copy succeeds; a live license that has a file is copied as before. A planned recording whose file is still missing stays an error.
+
+
 2026-12-16 (Version 4.95.1)
 ==========================
 
