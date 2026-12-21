@@ -1,10 +1,10 @@
+from .fdf import build_text_fdf
 from .models import License
 from .models import YouthProtectionCategory
 from datetime import date
 from django.conf import settings
 from django.http import FileResponse
 from django.utils.translation import gettext as _
-from fdfgen import forge_fdf
 from PIL import Image, ImageOps, ImageChops, ImageEnhance, ImageDraw, ImageFilter, ImageFont
 from pypdf import PdfReader
 import base64
@@ -345,7 +345,7 @@ def _build_license_pdf_bytes(lr: License) -> bytes:
         ])
 
     with tempfile.TemporaryDirectory() as tmpdirname:
-        fdf = forge_fdf("", fields, [], [], [])
+        fdf = build_text_fdf(fields)
         with open(os.path.join(tmpdirname, "data.fdf"), "wb") as fdf_file:
             fdf_file.write(fdf)
         
@@ -356,7 +356,7 @@ def _build_license_pdf_bytes(lr: License) -> bytes:
             'fill_form',
             os.path.join(tmpdirname, "data.fdf"),
             'output',
-            os.path.join(tmpdirname, "filled.pdf")])
+            os.path.join(tmpdirname, "filled.pdf")], check=True)
         
         # Create A4 pages for stamp PDF with license number
         # Use higher DPI to avoid pixelation when stamping into the PDF
@@ -541,7 +541,7 @@ def _build_license_pdf_bytes(lr: License) -> bytes:
             'multistamp',
             stamp_path,
             'output',
-            os.path.join(tmpdirname, "output.pdf")])
+            os.path.join(tmpdirname, "output.pdf")], check=True)
 
         with open(os.path.join(tmpdirname, "output.pdf"), "rb") as output:
             result = output.read()
