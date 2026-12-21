@@ -17,6 +17,8 @@ class VideoGeneratorValidationTest(SimpleTestCase):
         args = self.generator.video_encoder_args("libx264")
 
         self.assertEqual(args[args.index("-level:v") + 1], "4.1")
+        self.assertEqual(args[args.index("-bsf:v") + 1],
+                         "dump_extra=freq=keyframe,h264_metadata=aud=insert")
 
     @patch.object(VideoGenerator, "_resolve_binary_path", return_value="/usr/bin/ffmpeg")
     @patch("tools.services.video_generator.subprocess.run")

@@ -4,6 +4,7 @@ from django.conf import settings
 from pathlib import Path
 from tools.models import SlideshowProject
 from tools.models import ToolsConfig
+from tools.rendering.h264 import disa_mp4_args
 from tools.utils import resolve_tools_file_path
 from typing import Callable
 from typing import List
@@ -247,6 +248,7 @@ class VideoGenerator:
         # libx264 - strict CBR, no B-frames, fixed GOP
         return [
             "-c:v", "libx264", "-preset", "veryfast",
+            *disa_mp4_args("libx264"),
             *common,
             "-keyint_min", str(self.gop), "-sc_threshold", "0",
             "-x264-params", "nal-hrd=cbr:vbv-bufsize=10000:vbv-maxrate=5000:scenecut=0:force-cfr=1:bframes=0",

@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from django.utils.translation import gettext as _
 from media_files.utils import extract_video_metadata
 from pathlib import Path
+from tools.rendering.h264 import disa_mp4_args
 from typing import List
 from typing import Optional
 from typing import Tuple
@@ -1585,6 +1586,7 @@ def render_plain_encode(
         cmd.extend(["-map", "1:a"])
 
     cmd.extend(_encode_args(encode))
+    cmd.extend(disa_mp4_args(encode.vcodec))
     cmd.extend(["-shortest", str(out_path)])
     _run(cmd, timeout=_render_timeout(_duration_seconds(main_video)))
 

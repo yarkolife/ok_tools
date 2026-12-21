@@ -969,6 +969,7 @@ def transcode_hevc_to_h264(video_id, user_id=None, encode_preset=None):
     """
     from django.contrib.auth import get_user_model
     from media_files.rendering.ffmpeg import LOUDNORM_FILTER
+    from tools.rendering.h264 import disa_mp4_args
     from pathlib import Path
     import subprocess
     
@@ -1071,6 +1072,7 @@ def transcode_hevc_to_h264(video_id, user_id=None, encode_preset=None):
             '-profile:v', encode.x264_profile,
             '-level:v', '4.1',
             '-bf', '0',  # No B-frames -> no MP4 edit list (CasparCG playout)
+            *disa_mp4_args(encode.vcodec),
             '-b:v', f'{encode.video_bitrate_k}k',
             '-maxrate', f'{int(encode.video_bitrate_k * 1.5)}k',
             '-bufsize', f'{encode.video_bitrate_k * 2}k',
