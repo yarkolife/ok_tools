@@ -1,3 +1,13 @@
+2026-12-21 (Version 4.99.1)
+==========================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: keine Änderung
+
+* Fixed: DISA could not determine the scan type of some directly encoded MP4 files. New libx264 renders, HEVC conversions and slideshows include AUD, SPS and PPS in the video stream.
+* Fixed: importing a revised DISA schedule could remove a single airing when repeats were disabled. The importer keeps the earliest permitted airing, rejects real repeats and reads the first entry even when there is no blank row after the header.
+* Fixed: special characters in a title or subtitle could break the license PDF. Form fields now use hexadecimal UTF-16 strings and PDFtk failures are reported immediately.
+
 2026-12-17 (Version 4.99.0)
 ==========================
 
