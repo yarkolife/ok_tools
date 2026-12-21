@@ -342,56 +342,9 @@ def _process_row_data(rows, from_date: date_type = None):
     return rows_data, license_numbers
 
 
-def _preload_licenses_data(license_numbers):
-    """
-    Preload all necessary license data in minimal queries.
-    
-    Args:
-        license_numbers: Set of license numbers to preload
-        
-    Returns:
-        Tuple of (licenses_dict, no_repetition_license_ids, existing_contributions_set)
-    """
-    # One SQL query for all licenses instead of N queries
-    licenses_dict = {
-        lic.number: lic
-        for lic in License.objects.filter(number__in=license_numbers)
-    }
-    
-    # Get IDs of licenses that don't allow repetitions
-    no_repetition_license_ids = set(
-        License.objects.filter(
-            number__in=license_numbers,
-            repetitions_allowed=False
-        ).values_list('id', flat=True)
-    )
-    
-    # Get existing contributions for licenses with repetition ban
-    existing_contributions_set = set()
-    if no_repetition_license_ids:
-        existing_contributions_set = set(
-            models.Contribution.objects.filter(
-                license_id__in=no_repetition_license_ids
-            ).values_list('license_id', flat=True).distinct()
-        )
-    
-    return licenses_dict, no_repetition_license_ids, existing_contributions_set
-
-
-def _prepare_contributions_for_batch_creation(rows_data, licenses_dict, no_repetition_license_ids, existing_contributions_set, request):
-    """
-    Prepare contribution data for batch creation.
-    
-    Args:
-        rows_data: List of Excel rows
-        licenses_dict: Dictionary of licenses indexed by number
-        no_repetition_license_ids: Set of license IDs that don't allow repetitions
-        existing_contributions_set: Set of license IDs with existing contributions
-        request: HTTP request object for error messages
-        
-    Returns:
-        Tuple of (contributions_to_create, dates_to_delete, error_count)
-    """
+def _prepare_contributions_for_batch_creation(rows_data, licenses_dict, request):
+    """Validate the replacement schedule before checking for repeat airings."""
+    candidates = []
     contributions_to_create = []
     dates_to_delete = set()
     error_count = 0
@@ -419,15 +372,24 @@ def _prepare_contributions_for_batch_creation(rows_data, licenses_dict, no_repet
             continue
         seen_contributions.add(contribution_key)
 
-        # Collect dates for batch deletion
         dates_to_delete.add(broadcast_date.date())
-        
-        # Check if repetitions are allowed (skip for Live broadcasts)
-        if (not license.is_live and
-            license.id in no_repetition_license_ids and
-            license.id in existing_contributions_set):
+        candidates.append((broadcast_date, license, live))
+
+    # The import replaces whole days. Only airings outside those days survive
+    # and count against the single-airing limit, including before from_date.
+    restricted = {
+        lic.id for lic in licenses_dict.values()
+        if not lic.is_live and lic.repetitions_allowed is False
+    }
+    already_scheduled = set(
+        models.Contribution.objects.filter(license_id__in=restricted)
+        .exclude(broadcast_date__date__in=dates_to_delete)
+        .values_list('license_id', flat=True)
+    )
+    for broadcast_date, license, live in sorted(candidates, key=lambda item: item[0]):
+        if license.id in already_scheduled:
             msg = _('No repetitions for number %(n)s allowed and already'
-                    ' found a primary contribution.') % {'n': license_number}
+                    ' found a primary contribution.') % {'n': license.number}
             logger.error(msg)
             messages.error(request, msg)
             error_count += 1
@@ -440,8 +402,8 @@ def _prepare_contributions_for_batch_creation(rows_data, licenses_dict, no_repet
             live=live
         )
         contributions_to_create.append(contribution)
-        if not license.is_live and license.id in no_repetition_license_ids:
-            existing_contributions_set.add(license.id)
+        if license.id in restricted:
+            already_scheduled.add(license.id)
     
     return contributions_to_create, dates_to_delete, error_count
 
@@ -523,7 +485,7 @@ def disa_import(request, file, from_date: date_type = None):
         ws = wb[WS_NAME]
         rows = ws.rows
         next(rows, None)  # ignore headers
-        next(rows, None)  # ignore empty row
+        # _process_row_data skips an optional blank row after the header.
 
         # Process row data and extract license numbers (with optional date filtering)
         rows_data, license_numbers = _process_row_data(rows, from_date)
@@ -534,19 +496,16 @@ def disa_import(request, file, from_date: date_type = None):
             messages.warning(request, msg)
             return
 
-        # Preload all necessary data in minimal queries
-        licenses_dict, no_repetition_license_ids, existing_contributions_set = _preload_licenses_data(license_numbers)
-        
-        # Prepare contributions for batch creation
+        licenses_dict = {
+            lic.number: lic for lic in License.objects.filter(number__in=license_numbers)
+        }
         contributions_to_create, dates_to_delete, error_count = _prepare_contributions_for_batch_creation(
-            rows_data, licenses_dict, no_repetition_license_ids, existing_contributions_set, request
+            rows_data, licenses_dict, request
         )
         
-        # Delete existing contributions by dates in batch
-        _batch_delete_contributions_by_dates(dates_to_delete)
-        
-        # Create contributions in batch
-        created_count = _batch_create_contributions(contributions_to_create)
+        with transaction.atomic():
+            _batch_delete_contributions_by_dates(dates_to_delete)
+            created_count = _batch_create_contributions(contributions_to_create)
         
         # Report results
         total_processed = len(rows_data)
@@ -568,7 +527,6 @@ def disa_import(request, file, from_date: date_type = None):
         # ------------------------------------------------------------------
         try:
             from licenses.config import get_send_status_emails
-            from licenses.models import License
             from licenses.models import LicenseNotificationEvent
             from licenses.models import LicenseNotificationEventType
             from licenses.models import NextcloudVideoFile

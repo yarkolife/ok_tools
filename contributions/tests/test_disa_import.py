@@ -6,6 +6,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 from django.utils import timezone
+from openpyxl import Workbook
 
 from contributions import models as contrib_models
 from contributions.disa_import import (
@@ -20,6 +21,8 @@ from contributions.disa_import import (
     TITLE,
     TYPE,
     BEGIN,
+    WS_NAME,
+    validate,
 )
 from licenses.models import License
 
@@ -28,6 +31,76 @@ class Cell:
     """Minimal cell stub with .value attribute used by row processing."""
     def __init__(self, value):
         self.value = value
+
+
+def _schedule(number, times, *, spacer=True):
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = WS_NAME
+    sheet.append([None, "Anfang", "Ende", "Länge", "Titel", *([None] * 6), "Typ"])
+    if spacer:
+        sheet.append([None])
+    for time in times:
+        sheet.append([None, time, None, None, f"{number}_Test", *([None] * 6), "Film"])
+    file = io.BytesIO()
+    workbook.save(file)
+    file.seek(0)
+    validate(file)
+    file.seek(0)
+    return file
+
+
+FIRST = "08.09.2022 09:30:00"
+LATER = "08.09.2022 10:30:00"
+NEXT_DAY = "09.09.2022 09:30:00"
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("previous,times,expected,errors,spacer", [
+    ([], [FIRST], [FIRST], 0, True),
+    ([], [FIRST], [FIRST], 0, False),
+    ([FIRST], [FIRST], [FIRST], 0, True),
+    ([FIRST], [LATER], [LATER], 0, True),
+    (["08.09.2022 00:15:00"], [FIRST], [FIRST], 0, True),
+    ([], [FIRST, FIRST], [FIRST], 0, True),
+    ([], [FIRST, LATER, NEXT_DAY], [FIRST], 2, True),
+    ([], [LATER, FIRST], [FIRST], 1, True),
+    ([FIRST], [FIRST, NEXT_DAY], [FIRST], 1, True),
+    ([FIRST], [NEXT_DAY], [FIRST], 1, True),
+])
+def test_single_airing_license(license, previous, times, expected, errors, spacer):
+    """A replacement schedule can update a premiere but cannot add a repeat."""
+    license.repetitions_allowed = False
+    license.save()
+    with patch("contributions.disa_import.messages") as messages, \
+         patch("licenses.config.get_send_status_emails", return_value=False):
+        request = SimpleNamespace()
+        if previous:
+            disa_import(request, _schedule(license.number, previous))
+            messages.error.assert_not_called()
+        disa_import(request, _schedule(license.number, times, spacer=spacer))
+        assert messages.error.call_count == errors
+        for call in messages.error.call_args_list:
+            assert "No repetitions for number" in str(call.args[1])
+    saved = contrib_models.Contribution.objects.filter(license=license).order_by("broadcast_date")
+    assert list(saved.values_list("broadcast_date", flat=True)) == [_parse_date_string(t) for t in expected]
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("allowed", [True, False])
+def test_import_from_date_preserves_previous_premiere(license, allowed):
+    license.repetitions_allowed = allowed
+    license.save()
+    with patch("contributions.disa_import.messages") as messages, \
+         patch("licenses.config.get_send_status_emails", return_value=False):
+        request = SimpleNamespace()
+        disa_import(request, _schedule(license.number, [FIRST]))
+        disa_import(request, _schedule(license.number, [FIRST, NEXT_DAY]),
+                    from_date=_parse_date_string(NEXT_DAY).date())
+        assert messages.error.call_count == (0 if allowed else 1)
+    saved = contrib_models.Contribution.objects.filter(license=license).order_by("broadcast_date")
+    expected = [FIRST, NEXT_DAY] if allowed else [FIRST]
+    assert list(saved.values_list("broadcast_date", flat=True)) == [_parse_date_string(t) for t in expected]
 
 
 @pytest.mark.django_db
@@ -92,16 +165,12 @@ def test__disa_import___prepare_contributions_for_batch_creation__no_license():
 
     rows_data = [row]
     licenses_dict = {}  # No licenses loaded
-    no_repetition_license_ids = set()
-    existing_contributions_set = set()
 
     # Patch messages.error to capture calls without needing request storage
     with patch("django.contrib.messages.error") as msg_error:
         contributions_to_create, dates_to_delete, error_count = _prepare_contributions_for_batch_creation(
             rows_data,
             licenses_dict,
-            no_repetition_license_ids,
-            existing_contributions_set,
             request=SimpleNamespace()
         )
 
@@ -141,15 +210,11 @@ def test__disa_import___prepare_contributions_for_batch_creation__repetition_blo
     rows_data = [row]
     # Preloaded data
     licenses_dict = {123: lic}
-    no_repetition_license_ids = {lic.id}
-    existing_contributions_set = {lic.id}
 
     with patch("django.contrib.messages.error") as msg_error:
         contributions_to_create, dates_to_delete, error_count = _prepare_contributions_for_batch_creation(
             rows_data,
             licenses_dict,
-            no_repetition_license_ids,
-            existing_contributions_set,
             request=SimpleNamespace()
         )
         assert error_count == 1
