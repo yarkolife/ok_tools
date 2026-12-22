@@ -756,8 +756,8 @@ msgstr "Karten für eine Person"
 
 #: templates/admin/rueckblick/rueckblick/change_list.html:19
 #, python-format
-msgid "Send the mail to %(n)s users now?"
-msgstr "Die E-Mail jetzt an %(n)s Nutzer:innen senden?"
+msgid "Queue the mail to %(n)s users now?"
+msgstr "Die E-Mail an %(n)s Nutzer:innen jetzt in die Warteschlange stellen?"
 
 #: templates/admin/rueckblick/rueckblick/change_list.html:21
 #, python-format
@@ -906,3 +906,31 @@ msgid ""
 msgstr ""
 "Zählt und erstellt die Karten aller mit einem neuen Film, einer Ausleihe oder "
 "einer Raumbuchung im Jahr; vorhandene Karten werden neu erstellt."
+
+msgid "Mails per minute"
+msgstr "E-Mails pro Minute"
+
+msgid "The mails wait in a queue and go out in small portions, so the mail provider neither blocks them nor takes them for spam. 2 per minute are 120 per hour; stay below the hourly limit of the provider."
+msgstr "Die E-Mails warten in einer Warteschlange und gehen in kleinen Portionen hinaus, damit der E-Mail-Anbieter sie weder sperrt noch für Spam hält. 2 pro Minute sind 120 pro Stunde; bleiben Sie unter dem Stundenlimit des Anbieters."
+
+msgid "Mail due at"
+msgstr "E-Mail geplant für"
+
+msgid "No new mails to send; those waiting are already in the queue."
+msgstr "Keine neuen E-Mails zu senden; wartende stehen schon in der Warteschlange."
+
+#, python-format
+msgid "Mails queued: %(n)s. They go out in the background, %(rate)s per minute; the queue is done in about %(minutes)s min."
+msgstr "E-Mails in der Warteschlange: %(n)s. Sie gehen im Hintergrund hinaus, %(rate)s pro Minute; die Warteschlange ist in etwa %(minutes)s Min. abgearbeitet."
+
+#, python-format
+msgid "Sending stopped, mails taken out of the queue: %(n)s."
+msgstr "Versand gestoppt, aus der Warteschlange genommen: %(n)s."
+
+#, python-format
+msgid "Waiting in the mail queue: %(n)s."
+msgstr "In der Warteschlange: %(n)s."
+
+#, python-format
+msgid "Stop sending (%(n)s waiting)"
+msgstr "Versand stoppen (%(n)s warten)"

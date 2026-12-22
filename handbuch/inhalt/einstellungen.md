@@ -675,6 +675,7 @@ Karten erstellt und verschickt werden, steht im Kapitel
 | Auf dem Dashboard ab / bis | In diesem Zeitraum sehen Nutzer:innen mit Rückblick einen Hinweis auf ihrem Dashboard. Ohne „ab“ kein Hinweis. |
 | Betreff der E-Mail | Betreff der E-Mail mit den Karten, anfangs der Standardbetreff. Platzhalter wie im Text. |
 | Text der E-Mail | Die ganze E-Mail zum Ändern, anfangs der Standardtext; Links (z. B. zu Instagram) einfach hineinschreiben. Platzhalter: `{name}` Vorname, `{year}`, `{organization}`, `{story_url}` 9:16, `{wide_url}` 16:9, `{zip_url}` ZIP, `{page_url}` Seite mit Formatwahl. Mindestens einer der Links muss bleiben. Geleert: wieder der Standardtext. |
+| E-Mails pro Minute | Tempo des Versands aus der Warteschlange, Standard 2 (120 pro Stunde). Unter dem Stundenlimit des E-Mail-Anbieters bleiben. |
 
 
 ## 11. Benachrichtigungen {#benachrichtigungen}

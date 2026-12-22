@@ -5,8 +5,10 @@ from ..models import RueckblickConfig
 from .build import language
 from .build import names
 from .build import organization_name
+from datetime import timedelta
 from django.conf import settings
 from django.core.mail import EmailMessage
+from django.db import transaction
 from django.template import loader
 from django.urls import reverse
 from django.utils import timezone
@@ -86,21 +88,66 @@ def send(review, to_email=None) -> None:
                  (getattr(settings, 'DEFAULT_FROM_EMAIL', '') or getattr(settings, 'EMAIL_HOST_USER', '') or ''),
                  [to_email or review.user.email]).send()
     if not to_email:
-        Rueckblick.objects.filter(pk=review.pk).update(mailed_at=timezone.now())
+        Rueckblick.objects.filter(pk=review.pk).update(
+            mailed_at=timezone.now(), mail_due_at=None, mail_attempts=0)
 
 
-def send_all(year: int) -> int:
-    """Mail every rendered review of the year that has not been mailed yet."""
+RETRY_AFTER = timedelta(minutes=30)     # a refused mail waits, e.g. for the provider's hourly limit
+MAX_ATTEMPTS = 5                        # then it leaves the queue and counts as open again
+
+
+def sendable():
+    """Reviews that can be mailed: rendered, of an active user with an address."""
+    return (Rueckblick.objects
+            .filter(rendered_at__isnull=False, user__is_active=True)
+            .exclude(user__email=''))
+
+
+def queue(reviews) -> int:
+    """Put reviews into the mail queue; those already waiting keep their place."""
+    pks = list(reviews.filter(mail_due_at__isnull=True).values_list('pk', flat=True))
+    return (Rueckblick.objects.filter(pk__in=pks, mail_due_at__isnull=True)
+            .update(mail_due_at=timezone.now(), mail_attempts=0))
+
+
+def queue_all(year: int) -> int:
+    """Queue every rendered review of the year that has not been mailed yet."""
+    return queue(sendable().filter(year=year, mailed_at__isnull=True))
+
+
+def cancel_queue(year: int) -> int:
+    """Take the waiting reviews of the year out of the queue; they stay open."""
+    return (Rueckblick.objects.filter(year=year, mail_due_at__isnull=False)
+            .update(mail_due_at=None, mail_attempts=0))
+
+
+def send_due() -> int:
+    """Mail the next few waiting reviews (``mails_per_minute``), called every minute.
+
+    Each review is locked while it is mailed, so two runs at the same time
+    never send it twice. After a failure the run ends: the server probably
+    refuses the next one too.
+    """
     sent = 0
-    reviews = (Rueckblick.objects
-               .filter(year=year, rendered_at__isnull=False, mailed_at__isnull=True,
-                       user__is_active=True)
-               .exclude(user__email='')
-               .select_related('user', 'user__profile'))
-    for review in reviews:
-        try:
-            send(review)
-            sent += 1
-        except Exception:
-            logger.exception('Year in review mail to user %s failed', review.user_id)
+    if not sendable().filter(mail_due_at__lte=timezone.now()).exists():
+        return sent
+    for _number in range(RueckblickConfig.get_config().mails_per_minute):
+        with transaction.atomic():
+            review = (sendable().filter(mail_due_at__lte=timezone.now())
+                      .select_related('user')
+                      .select_for_update(skip_locked=True, of=('self',))
+                      .order_by('mail_due_at', 'pk').first())
+            if review is None:
+                break
+            try:
+                with transaction.atomic():
+                    send(review)
+                sent += 1
+            except Exception:
+                logger.exception('Year in review mail to user %s failed', review.user_id)
+                attempts = review.mail_attempts + 1
+                Rueckblick.objects.filter(pk=review.pk).update(
+                    mail_attempts=attempts,
+                    mail_due_at=None if attempts >= MAX_ATTEMPTS else timezone.now() + RETRY_AFTER)
+                break
     return sent

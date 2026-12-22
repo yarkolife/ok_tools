@@ -1,6 +1,8 @@
 """Year in review: the settings and one stored review per user and year."""
 
 from django.conf import settings
+from django.core.validators import MaxValueValidator
+from django.core.validators import MinValueValidator
 from django.db import models
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
@@ -58,6 +60,14 @@ class RueckblickConfig(models.Model):
                     '{wide_url} 16:9, {zip_url} all cards as ZIP, {page_url} page with format choice. '
                     'At least one of the links must stay in. Empty: the standard text.'),
     )
+    mails_per_minute = models.PositiveSmallIntegerField(
+        default=2,
+        validators=[MinValueValidator(1), MaxValueValidator(60)],
+        verbose_name=_('Mails per minute'),
+        help_text=_('The mails wait in a queue and go out in small portions, so the mail provider neither '
+                    'blocks them nor takes them for spam. 2 per minute are 120 per hour; stay below the '
+                    'hourly limit of the provider.'),
+    )
 
     class Meta:
         """Names in the admin."""
@@ -109,6 +119,9 @@ class Rueckblick(models.Model):
     cards = models.JSONField(default=list, blank=True, verbose_name=_('Cards'))
     rendered_at = models.DateTimeField(null=True, blank=True, verbose_name=_('Rendered at'))
     mailed_at = models.DateTimeField(null=True, blank=True, verbose_name=_('Mailed at'))
+    mail_due_at = models.DateTimeField(
+        null=True, blank=True, editable=False, db_index=True, verbose_name=_('Mail due at'))
+    mail_attempts = models.PositiveSmallIntegerField(default=0, editable=False)
     opened_at = models.DateTimeField(null=True, blank=True, verbose_name=_('First opened at'))
 
     class Meta:

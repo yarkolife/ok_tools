@@ -88,7 +88,8 @@ def build(user, year: int, config=None, fetch_views=None):
     review = existing or Rueckblick(user=user, year=year)
     review.name = full
     review.stats = stats.as_dict()
-    review.save()
+    # Only these fields: the mail queue may mark the review as mailed meanwhile.
+    review.save(update_fields=['name', 'stats'] if existing else None)
 
     organization = organization_name()
     website = config.website_label()

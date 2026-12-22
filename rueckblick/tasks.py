@@ -11,12 +11,12 @@ def build_all_task(year: int) -> int:
     return build_all(year)
 
 
-@shared_task
-def send_all_task(year: int) -> int:
-    """Mail every rendered, not yet mailed review of the year."""
-    from .services.mail import send_all
+@shared_task(ignore_result=True)
+def send_due_mails_task() -> int:
+    """Mail the next few reviews waiting in the queue (every minute)."""
+    from .services.mail import send_due
 
-    return send_all(year)
+    return send_due()
 
 
 @shared_task

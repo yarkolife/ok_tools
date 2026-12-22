@@ -52,7 +52,7 @@ class RueckblickConfigAdmin(ModelAdmin):
                              'Create and send them in "Year in review" (list of reviews).'),
         }),
         (_('Dashboard banner'), {'fields': ('show_from', 'show_until')}),
-        (_('Mail'), {'fields': ('mail_subject', 'mail_body')}),
+        (_('Mail'), {'fields': ('mail_subject', 'mail_body', 'mails_per_minute')}),
     )
     form = RueckblickConfigForm
 
@@ -76,14 +76,14 @@ def _mail_ready() -> bool:
 class RueckblickAdmin(ModelAdmin):
     """Who has a review, whether it was mailed and opened."""
 
-    list_display = ['name', 'year', 'card_count', 'airings', 'rendered_at', 'mailed_at', 'opened_at',
-                    'page_link']
+    list_display = ['name', 'year', 'card_count', 'airings', 'rendered_at', 'mail_due_at', 'mailed_at',
+                    'opened_at', 'page_link']
     list_filter = ['year', ('mailed_at', admin.EmptyFieldListFilter),
                    ('opened_at', admin.EmptyFieldListFilter)]
     search_fields = ['name', 'user__email']
-    readonly_fields = ['user', 'year', 'name', 'stats', 'card_list', 'rendered_at', 'mailed_at',
-                       'opened_at', 'page_link']
-    exclude = ['cards']
+    readonly_fields = ['user', 'year', 'name', 'stats', 'card_list', 'rendered_at', 'mail_due_at',
+                       'mailed_at', 'opened_at', 'page_link']
+    exclude = ['cards', 'mail_attempts']
     actions = ['rebuild_action', 'mail_action', 'test_mail_action']
     change_list_template = 'admin/rueckblick/rueckblick/change_list.html'
 
@@ -146,25 +146,28 @@ class RueckblickAdmin(ModelAdmin):
     @admin.action(description=_('Send the mail to the selected users'), permissions=['change'])
     def mail_action(self, request, queryset):
         """Send the mail to the selected users, also a second time."""
-        from .services.mail import send
+        from .services.mail import queue
+        from .services.mail import sendable
 
         if not _mail_ready():
             self.message_user(request, _('SITE_BASE_URL is not set, the mail would have no link.'),
                               messages.ERROR)
             return
-        sent, failed = 0, 0
-        for review in queryset.filter(rendered_at__isnull=False).exclude(user__email='').select_related('user'):
-            try:
-                send(review)
-                sent += 1
-            except Exception:
-                failed += 1
-        self.message_user(request, ngettext('%(n)s mail sent.', '%(n)s mails sent.', sent) % {'n': sent},
-                          messages.SUCCESS if not failed else messages.WARNING)
-        if failed:
-            self.message_user(request, ngettext('%(n)s mail failed, see the log.',
-                                                '%(n)s mails failed, see the log.', failed) % {'n': failed},
-                              messages.ERROR)
+        self._queued_message(request, queue(sendable().filter(pk__in=queryset.values('pk'))))
+
+    def _queued_message(self, request, count):
+        """Say how many mails were queued and how long sending them takes."""
+        if not count:
+            self.message_user(request, _('No new mails to send; those waiting are already in the queue.'),
+                              messages.WARNING)
+            return
+        waiting = Rueckblick.objects.filter(mail_due_at__isnull=False).count()
+        rate = RueckblickConfig.get_config().mails_per_minute
+        self.message_user(
+            request,
+            _('Mails queued: %(n)s. They go out in the background, %(rate)s per minute; '
+              'the queue is done in about %(minutes)s min.')
+            % {'n': count, 'rate': rate, 'minutes': -(-waiting // rate)}, messages.SUCCESS)
 
     @admin.action(description=_('Send a test mail of the first selected review to me'),
                   permissions=['change'])
@@ -189,11 +192,15 @@ class RueckblickAdmin(ModelAdmin):
         return [
             path('build-all/', self.admin_site.admin_view(self.build_all_view), name='%s_%s_build_all' % info),
             path('send-all/', self.admin_site.admin_view(self.send_all_view), name='%s_%s_send_all' % info),
+            path('cancel-mails/', self.admin_site.admin_view(self.cancel_mails_view),
+                 name='%s_%s_cancel_mails' % info),
             path('build-one/', self.admin_site.admin_view(self.build_one_view), name='%s_%s_build_one' % info),
         ] + super().get_urls()
 
     def changelist_view(self, request, extra_context=None):
         """Show the numbers of the configured year above the list."""
+        from .services.mail import sendable
+
         config = RueckblickConfig.get_config()
         reviews = Rueckblick.objects.filter(year=config.year)
         extra_context = {
@@ -201,8 +208,9 @@ class RueckblickAdmin(ModelAdmin):
             'review_year': config.year,
             'count_broadcasts': config.count_broadcasts,
             'review_count': reviews.filter(rendered_at__isnull=False).count(),
-            'review_unmailed': reviews.filter(rendered_at__isnull=False, mailed_at__isnull=True)
-                                      .exclude(user__email='').count(),
+            'review_unmailed': sendable().filter(year=config.year, mailed_at__isnull=True,
+                                                 mail_due_at__isnull=True).count(),
+            'review_queued': reviews.filter(mail_due_at__isnull=False).count(),
             'review_opened': reviews.filter(opened_at__isnull=False).count(),
         }
         return super().changelist_view(request, extra_context)
@@ -224,18 +232,25 @@ class RueckblickAdmin(ModelAdmin):
         return redirect('admin:rueckblick_rueckblick_changelist')
 
     def send_all_view(self, request):
-        """Mail every rendered, not yet mailed review of the configured year."""
-        from .tasks import send_all_task
+        """Queue the mail of every rendered, not yet mailed review of the configured year."""
+        from .services.mail import queue_all
 
         self._check(request)
         if not _mail_ready():
             self.message_user(request, _('SITE_BASE_URL is not set, the mail would have no link.'),
                               messages.ERROR)
-            return redirect('admin:rueckblick_rueckblick_changelist')
-        year = RueckblickConfig.get_config().year
-        send_all_task.delay(year)
-        self.message_user(request, _('The mails for %(year)s are being sent in the background.')
-                          % {'year': year}, messages.SUCCESS)
+        else:
+            self._queued_message(request, queue_all(RueckblickConfig.get_config().year))
+        return redirect('admin:rueckblick_rueckblick_changelist')
+
+    def cancel_mails_view(self, request):
+        """Take the mails still waiting out of the queue."""
+        from .services.mail import cancel_queue
+
+        self._check(request)
+        count = cancel_queue(RueckblickConfig.get_config().year)
+        self.message_user(request, _('Sending stopped, mails taken out of the queue: %(n)s.') % {'n': count},
+                          messages.SUCCESS)
         return redirect('admin:rueckblick_rueckblick_changelist')
 
     def build_one_view(self, request):

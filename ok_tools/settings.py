@@ -1129,6 +1129,13 @@ CELERY_BEAT_SCHEDULE = {
     },
 }
 
+if RUECKBLICK_ENABLED:
+    # Sends only what staff put into the queue, a few mails per run.
+    CELERY_BEAT_SCHEDULE['send_rueckblick_mails'] = {
+        'task': 'rueckblick.tasks.send_due_mails_task',
+        'schedule': parse_crontab_env('CELERY_BEAT_RUECKBLICK_MAILS', '* * * * *'),
+    }
+
 if NOTIFICATIONS_ENABLED:
     # The daily summary itself is scheduled from NotificationConfig.digest_time
     # through django-celery-beat, so only the cleanup lives here.

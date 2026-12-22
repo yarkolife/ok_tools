@@ -4,8 +4,8 @@ ok_tools
 
 A universal set of tools to support administrative tasks for community media organizations. Originally developed for the Offener Kanal system of Medienanstalt Sachsen-Anhalt, now configurable for any organization.
 
-**Current Version**: 4.99.1
-**Last Updated**: 21 December 2026
+**Current Version**: 4.100.0
+**Last Updated**: 22 December 2026
 
 Features
 ========
@@ -210,7 +210,8 @@ Features
     films; for staff, and once marked public at ``/jahresrueckblick/kanal/<year>/`` without login
   - Admin: "Make all cards" and "Send mails" (background jobs), "Cards for one person" (made at once, mail
     optional), test mail to oneself, render again per person, who opened it; dashboard banner in a chosen period;
-    subject and text of the mail editable with placeholders; next year only the year is changed
+    subject and text of the mail editable with placeholders;
+    mails go out through a queue at a set pace (default 2 per minute), can be stopped, and are retried when refused; next year only the year is changed
 
 - **Developer credit** - "Entwickelt von denken360" links to https://denken360.de in the admin sidebar, the classic admin footer and below the user pages (``ok_tools/templates/ok_tools/_developer_credit.html``)
 - **Manual (Handbuch)** - In-app manual for the staff (menu "Help") with the chapters "Inventar und Ausleihe" and "Einstellungen für Administratoren"; chapters show the release they were checked against and note when the installed version is newer; `python handbuch/aktualitaet.py --bump` confirms chapters whose pages did not change

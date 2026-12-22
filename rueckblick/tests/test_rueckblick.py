@@ -21,7 +21,9 @@ from rueckblick.selectors import year_stats
 from rueckblick.services.build import build
 from rueckblick.services.build import names
 from rueckblick.services.mail import send
-from rueckblick.services.mail import send_all
+from rueckblick.services.mail import cancel_queue
+from rueckblick.services.mail import queue_all
+from rueckblick.services.mail import send_due
 from rueckblick.services.render import render_card
 from unittest import mock
 import pytest
@@ -194,12 +196,65 @@ def test_mail_links_the_page_and_a_test_mail_does_not_count(year_of_films, media
     assert review.mailed_at is None
     assert mail.outbox[-1].to == ['staff@example.org']
 
-    assert send_all(YEAR) == 1
+    assert queue_all(YEAR) == 1
+    assert queue_all(YEAR) == 0                 # a second click adds nothing
+    assert send_due() == 1
     message = mail.outbox[-1]
     assert message.to == [year_of_films.email]
     for path in ('story/', 'wide/', 'alle/'):
         assert f'https://portal.example.org/jahresrueckblick/{review.token}/{path}' in message.body
-    assert send_all(YEAR) == 0                  # nobody gets it twice
+    assert queue_all(YEAR) == 0 and send_due() == 0     # nobody gets it twice
+
+
+def _reviews(user_dict, count):
+    """Rendered reviews of ``count`` users, without pictures."""
+    return [Rueckblick.objects.create(user=create_user(dict(user_dict, email=f'u{n}@example.org')),
+                                      year=YEAR, rendered_at=timezone.now())
+            for n in range(count)]
+
+
+@pytest.mark.django_db
+def test_mails_go_out_in_small_portions_and_can_be_stopped(user_dict, media):
+    _reviews(user_dict, 5)
+    assert queue_all(YEAR) == 5
+    assert not mail.outbox                      # the click itself sends nothing
+    assert send_due() == 2 and send_due() == 2
+    assert len({m.to[0] for m in mail.outbox}) == 4
+    assert cancel_queue(YEAR) == 1
+    assert send_due() == 0
+    assert Rueckblick.objects.filter(mailed_at__isnull=True, mail_due_at__isnull=True).count() == 1
+
+
+@pytest.mark.django_db
+def test_a_refused_mail_waits_and_is_given_up_after_a_few_attempts(user_dict, media):
+    review = _reviews(user_dict, 3)[0]
+    queue_all(YEAR)
+    with mock.patch('rueckblick.services.mail.EmailMessage.send', side_effect=OSError('limit')) as smtp:
+        assert send_due() == 0
+        assert smtp.call_count == 1             # the run ends, no further mails are tried
+        review.refresh_from_db()
+        assert review.mailed_at is None and review.mail_due_at > timezone.now() + timedelta(minutes=25)
+        Rueckblick.objects.exclude(pk=review.pk).delete()
+        for _attempt in range(4):
+            Rueckblick.objects.update(mail_due_at=timezone.now())
+            send_due()
+    review.refresh_from_db()
+    assert review.mail_due_at is None and review.mailed_at is None
+    assert queue_all(YEAR) == 1                 # open again for the next click
+
+
+@pytest.mark.django_db
+def test_making_cards_again_keeps_a_mail_sent_meanwhile(year_of_films, media):
+    review = build(year_of_films, YEAR)
+
+    def mailed_meanwhile(stats):
+        Rueckblick.objects.filter(pk=review.pk).update(mailed_at=timezone.now())
+        return []
+
+    with mock.patch('rueckblick.services.build.film_photos', side_effect=mailed_meanwhile):
+        build(year_of_films, YEAR)
+    review.refresh_from_db()
+    assert review.mailed_at is not None
 
 
 @pytest.mark.django_db
@@ -228,7 +283,7 @@ def test_settings_show_the_standard_mail_and_keep_a_link_in_it(client, admin_use
     assert '{year}' in form.initial['mail_subject']
 
     data = {'year': YEAR, 'website': '', 'show_from': '', 'show_until': '',
-            'mail_subject': 'Dein Jahr', 'mail_body': 'Hallo {name}, ohne Link.'}
+            'mail_subject': 'Dein Jahr', 'mail_body': 'Hallo {name}, ohne Link.', 'mails_per_minute': 2}
     response = client.post(url, data, secure=True)
     assert response.status_code == 200 and 'mail_body' in response.context['adminform'].form.errors
     data['mail_body'] = 'Hallo {name}: {zip_url}'
@@ -261,8 +316,9 @@ def test_admin_makes_the_cards_of_one_person_and_mails_them(client, admin_user, 
 
 
 @pytest.mark.django_db
-def test_admin_buttons_start_the_background_jobs(client, admin_user, year_of_films, media):
-    build(year_of_films, YEAR)
+def test_admin_buttons_start_the_background_jobs(client, admin_user, year_of_films, media, settings):
+    settings.SITE_BASE_URL = 'https://portal.example.org'
+    review = build(year_of_films, YEAR)
     config = RueckblickConfig.get_config()
     config.year = YEAR
     config.save()
@@ -271,13 +327,23 @@ def test_admin_buttons_start_the_background_jobs(client, admin_user, year_of_fil
     assert changelist.status_code == 200
     assert changelist.context['review_unmailed'] == 1
 
-    with mock.patch('rueckblick.tasks.build_all_task.delay') as build_all, \
-            mock.patch('rueckblick.tasks.send_all_task.delay') as send_all_delay:
+    with mock.patch('rueckblick.tasks.build_all_task.delay') as build_all:
         assert client.get(reverse('admin:rueckblick_rueckblick_build_all'), secure=True).status_code == 403
         client.post(reverse('admin:rueckblick_rueckblick_build_all'), secure=True)
         client.post(reverse('admin:rueckblick_rueckblick_send_all'), secure=True)
     build_all.assert_called_once_with(YEAR)
-    send_all_delay.assert_called_once_with(YEAR)
+    review.refresh_from_db()
+    assert review.mail_due_at and not review.mailed_at
+    changelist = client.get(reverse('admin:rueckblick_rueckblick_changelist'), secure=True)
+    assert (changelist.context['review_unmailed'], changelist.context['review_queued']) == (0, 1)
+    client.post(reverse('admin:rueckblick_rueckblick_cancel_mails'), secure=True)
+    review.refresh_from_db()
+    assert review.mail_due_at is None
+
+    client.post(reverse('admin:rueckblick_rueckblick_changelist'),
+                {'action': 'mail_action', '_selected_action': [review.pk]}, secure=True)
+    review.refresh_from_db()
+    assert review.mail_due_at and not mail.outbox
 
 
 @pytest.mark.django_db
@@ -285,7 +351,7 @@ def test_a_user_of_another_year_gets_no_mail(media, user_dict, license_dict):
     other = create_user(dict(user_dict, email='other@example.org'))
     _air(_film(other, license_dict, 'Film'), YEAR - 1, 6)
     assert build(other, YEAR) is None
-    assert send_all(YEAR) == 0
+    assert queue_all(YEAR) == 0
 
 
 @pytest.mark.django_db

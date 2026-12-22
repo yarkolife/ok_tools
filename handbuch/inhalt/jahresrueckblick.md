@@ -79,9 +79,13 @@ nächste Film; ohne Bild bleibt die Karte reiner Text. Der Titel hat kein Bild.
 4. Sich selbst eine Probe schicken: einen Rückblick anhaken, Aktion
    **Test-E-Mail des ersten ausgewählten Rückblicks an mich senden**. Die
    E-Mail geht an die eigene Adresse und zählt nicht als verschickt.
-5. **E-Mails senden (n offen)** schickt allen, die noch keine E-Mail
-   bekommen haben, ihre drei Links (9:16 fürs Handy, 16:9, ZIP). Niemand bekommt sie zweimal; wer später
-   dazukommt (Karten neu erstellt), bekommt sie beim nächsten Klick.
+5. **E-Mails senden (n offen)** stellt für alle, die noch keine E-Mail
+   bekommen haben, eine E-Mail mit ihren drei Links (9:16 fürs Handy, 16:9, ZIP)
+   in die **Warteschlange**. Von dort gehen sie im Hintergrund hinaus, 2 pro
+   Minute (160 E-Mails dauern also etwa 80 Minuten); die Seite kann
+   geschlossen werden. Über der Liste steht, wie viele noch warten,
+   **Versand stoppen** nimmt die wartenden heraus. Niemand bekommt sie zweimal;
+   wer später dazukommt (Karten neu erstellt), bekommt sie beim nächsten Klick.
 6. Nur für eine Person: **Karten für eine Person** über der Liste, die Person
    wählen (nur wer im Jahr eine Ausstrahlung hatte, ohne Ausstrahlungen zu
    zählen einen neuen Film, eine Ausleihe oder Raumbuchung; „Karten vorhanden“ heißt,
@@ -98,7 +102,11 @@ geschweiften Klammern stehen Platzhalter, die OK-Tools für jede Person füllt:
 `{name}` (Vorname), `{year}`, `{organization}` und die persönlichen Links
 `{story_url}` (9:16), `{wide_url}` (16:9), `{zip_url}` (ZIP) und `{page_url}`
 (Seite mit Formatwahl). Mindestens einer der Links muss im Text bleiben. Wird
-ein Feld geleert, gilt wieder der Standardtext. Vor dem Versand mit einer
+ein Feld geleert, gilt wieder der Standardtext. **E-Mails pro Minute** bestimmt
+das Tempo des Versands: 2 pro Minute sind 120 pro Stunde. Der Wert sollte unter
+dem Stundenlimit des E-Mail-Anbieters bleiben. Lehnt der Mailserver eine E-Mail
+ab, versucht OK-Tools es nach 30 Minuten wieder, höchstens fünfmal; danach zählt
+sie wieder als offen. Vor dem Versand mit einer
 Test-E-Mail an sich selbst prüfen (Schritt 4).
 
 ![Abschnitt „Mail“ der Einstellungen Jahresrückblick: Betreff mit {year} und der ganze Text der E-Mail mit den Platzhaltern {name}, {story_url}, {wide_url} und {zip_url}](bilder/j05-einstellungen-mail.jpg "Betreff und Text der E-Mail: die Platzhalter in geschweiften Klammern füllt OK-Tools für jede Person.")

@@ -1,3 +1,16 @@
+2026-12-22 (Version 4.100.0)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: Migration
+
+* **rueckblick: the mails go out through a queue**
+  * *E-Mails senden* and the action for selected reviews only queue the mails; every minute the next few are sent (new setting *E-Mails pro Minute*, default 2, i.e. 120 per hour), so the hourly limit of the mail provider is kept and portal mails still get through. The message says how long the queue takes.
+  * Clicking twice queues nobody twice, and two runs at the same time never send the same mail. *Versand stoppen* takes the waiting mails out of the queue.
+  * A refused mail is tried again after 30 minutes, at most 5 times, then it counts as open again.
+  * Making cards again while mails go out no longer resets the mark of a mail sent meanwhile.
+  * Schedule: `CELERY_BEAT_RUECKBLICK_MAILS` (default every minute).
+
 2026-12-21 (Version 4.99.1)
 ==========================
 
