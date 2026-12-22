@@ -3,19 +3,21 @@
 import logging
 import mimetypes
 import re
+from datetime import timedelta
 from pathlib import Path
 
 from django.conf import settings
-from django.core.exceptions import ImproperlyConfigured
+from django.core.exceptions import ImproperlyConfigured, ValidationError
 from django.core.files.base import ContentFile
 from django.db import models
 from django.http import FileResponse, Http404, HttpResponse, StreamingHttpResponse
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from rest_framework import status
 from rest_framework.exceptions import PermissionDenied
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAdminUser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.throttling import UserRateThrottle
@@ -23,6 +25,8 @@ from rest_framework.throttling import UserRateThrottle
 from .models import AudioNormalizeJob, SlideshowProject, SlideshowMedia, SlideshowAudio, ToolsConfig
 from .utils import resolve_tools_file_path, resolve_tools_output_path
 from .services.audio_normalizer import AudioNormalizerService, load_audio_presets
+from .services.uploads import allowed_audio_extensions, allowed_media_extensions
+from .services.uploads import check_upload, check_upload_size
 from .services.audio_waveform import WaveformError, load_or_generate_waveform
 from .services.video_generator import VideoGenerator, VideoGeneratorError
 
@@ -118,7 +122,7 @@ def get_audio_job_or_403(request, job_id: int) -> AudioNormalizeJob:
 class CreateSlideshowProjectView(APIView):
     """Create a new slideshow project."""
     
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
     
     def dispatch(self, request, *args, **kwargs):
@@ -147,7 +151,7 @@ class CreateSlideshowProjectView(APIView):
 class UploadMediaView(APIView):
     """Upload media files to slideshow project."""
     
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
     
     def dispatch(self, request, *args, **kwargs):
@@ -159,7 +163,7 @@ class UploadMediaView(APIView):
         """Upload media files."""
         project = get_project_or_403(request, project_id)
         
-        if project.status == 'processing':
+        if project.is_busy:
             return Response({
                 'error': _('Cannot modify project while processing')
             }, status=status.HTTP_400_BAD_REQUEST)
@@ -173,12 +177,14 @@ class UploadMediaView(APIView):
         # Get storage path from config
         config = ToolsConfig.get_config()
         storage_path = config.get_effective_storage_path()
+        extensions = allowed_media_extensions(config)
         
         uploaded = []
         errors = []
         
         for file in files:
             try:
+                check_upload(file, extensions, config)
                 # Get current max order
                 max_order = SlideshowMedia.objects.filter(project=project).aggregate(
                     max_order=models.Max('order')
@@ -229,10 +235,16 @@ class UploadMediaView(APIView):
                     'media_type': media.media_type,
                     'order': media.order
                 })
+            except ValidationError as e:
+                errors.append(f"{file.name}: {' '.join(e.messages)}")
             except Exception as e:
                 logger.error(f"Failed to upload media: {e}", exc_info=True)
                 errors.append(f"{file.name}: {str(e)}")
         
+        if not uploaded:
+            return Response({'error': '\n'.join(errors)}, status=status.HTTP_400_BAD_REQUEST)
+        project.touch()
+
         return Response({
             'status': 'success',
             'uploaded': uploaded,
@@ -243,7 +255,7 @@ class UploadMediaView(APIView):
 class UploadAudioView(APIView):
     """Upload audio file to slideshow project."""
     
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
     
     def dispatch(self, request, *args, **kwargs):
@@ -255,7 +267,7 @@ class UploadAudioView(APIView):
         """Upload audio file."""
         project = get_project_or_403(request, project_id)
         
-        if project.status == 'processing':
+        if project.is_busy:
             return Response({
                 'error': _('Cannot modify project while processing')
             }, status=status.HTTP_400_BAD_REQUEST)
@@ -266,13 +278,18 @@ class UploadAudioView(APIView):
                 'error': _('No file provided')
             }, status=status.HTTP_400_BAD_REQUEST)
         
+        config = ToolsConfig.get_config()
+        try:
+            check_upload(file, allowed_audio_extensions(config), config)
+        except ValidationError as e:
+            return Response({'error': ' '.join(e.messages)}, status=status.HTTP_400_BAD_REQUEST)
+
         name = request.data.get('name', Path(file.name).stem)
         
         # Remove existing audio files for this project
         SlideshowAudio.objects.filter(project=project).delete()
+        project.touch()
         
-        # Get storage path from config
-        config = ToolsConfig.get_config()
         storage_path = config.get_effective_storage_path()
         
         # Save file to mounted storage path if configured
@@ -335,7 +352,7 @@ class UploadAudioView(APIView):
 class DeleteAudioView(APIView):
     """Delete audio file from slideshow project."""
     
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
     
     def dispatch(self, request, *args, **kwargs):
@@ -347,13 +364,14 @@ class DeleteAudioView(APIView):
         """Delete audio file."""
         project = get_project_or_403(request, project_id)
         
-        if project.status == 'processing':
+        if project.is_busy:
             return Response({
                 'error': _('Cannot modify project while processing')
             }, status=status.HTTP_400_BAD_REQUEST)
         
         # Delete all audio files for this project
         deleted_count = SlideshowAudio.objects.filter(project=project).delete()[0]
+        project.touch()
         
         return Response({
             'status': 'success',
@@ -364,7 +382,7 @@ class DeleteAudioView(APIView):
 class UpdateProjectSettingsView(APIView):
     """Update slideshow project settings."""
     
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
     
     def dispatch(self, request, *args, **kwargs):
@@ -376,7 +394,7 @@ class UpdateProjectSettingsView(APIView):
         """Update project settings."""
         project = get_project_or_403(request, project_id)
         
-        if project.status == 'processing':
+        if project.is_busy:
             return Response({
                 'error': _('Cannot modify project while processing')
             }, status=status.HTTP_400_BAD_REQUEST)
@@ -389,11 +407,27 @@ class UpdateProjectSettingsView(APIView):
             'duration_mode', 'audio_trim_mode'
         ]
         
-        for field in allowed_fields:
-            if field in request.data:
-                setattr(project, field, request.data[field])
-        
-        project.save()
+        changed = [field for field in allowed_fields if field in request.data]
+        for field in changed:
+            setattr(project, field, request.data[field])
+        try:
+            project.clean_fields(exclude=[
+                field.name for field in project._meta.fields if field.name not in changed])
+        except ValidationError as e:
+            return Response({
+                'error': ' '.join(
+                    f"{project._meta.get_field(name).verbose_name}: {' '.join(messages)}"
+                    for name, messages in e.message_dict.items())
+            }, status=status.HTTP_400_BAD_REQUEST)
+        for field in ('slide_duration', 'transition_duration', 'fps', 'width', 'height'):
+            if field in changed and getattr(project, field) <= 0:
+                return Response({
+                    'error': _('%(field)s must be greater than 0.') % {
+                        'field': project._meta.get_field(field).verbose_name}
+                }, status=status.HTTP_400_BAD_REQUEST)
+
+        # Only these fields: a render started meanwhile must keep its status.
+        project.save(update_fields=[*changed, 'updated_at'])
         
         return Response({
             'status': 'success',
@@ -404,7 +438,7 @@ class UpdateProjectSettingsView(APIView):
 class GenerateSlideshowView(APIView):
     """Generate slideshow video."""
     
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
     
     def dispatch(self, request, *args, **kwargs):
@@ -418,7 +452,7 @@ class GenerateSlideshowView(APIView):
         
         project = get_project_or_403(request, project_id)
         
-        if project.status == 'processing':
+        if project.is_busy:
             return Response({
                 'error': _('Project is already being processed')
             }, status=status.HTTP_400_BAD_REQUEST)
@@ -434,8 +468,22 @@ class GenerateSlideshowView(APIView):
                 'error': _('No audio file in project')
             }, status=status.HTTP_400_BAD_REQUEST)
         
-        # Start async task
-        task = generate_slideshow_task.delay(project.id)
+        # Claim the project before queueing, so that it shows as processing while
+        # it waits and a second click cannot queue it again.
+        now = timezone.now()
+        claimed = SlideshowProject.objects.filter(pk=project.pk).exclude(
+            status='processing',
+            updated_at__gt=now - timedelta(hours=SlideshowProject.BUSY_HOURS),
+        ).update(status='processing', error_message='', updated_at=now)
+        if not claimed:
+            return Response({
+                'error': _('Project is already being processed')
+            }, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            task = generate_slideshow_task.delay(project.id)
+        except Exception:
+            SlideshowProject.objects.filter(pk=project.pk).update(status=project.status)
+            raise
         
         logger.info(f"Slideshow generation started: project_id={project.id}, task_id={task.id}, user={request.user.email}")
         
@@ -449,7 +497,7 @@ class GenerateSlideshowView(APIView):
 class ProjectStatusView(APIView):
     """Get slideshow project status."""
     
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
     
     def dispatch(self, request, *args, **kwargs):
@@ -476,7 +524,7 @@ class ProjectStatusView(APIView):
 class DownloadSlideshowView(APIView):
     """Download generated slideshow video."""
     
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
     
     def dispatch(self, request, *args, **kwargs):
@@ -508,7 +556,7 @@ class DownloadSlideshowView(APIView):
 class DeleteProjectView(APIView):
     """Delete slideshow project."""
     
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
     
     def dispatch(self, request, *args, **kwargs):
@@ -520,7 +568,7 @@ class DeleteProjectView(APIView):
         """Delete project."""
         project = get_project_or_403(request, project_id)
         
-        if project.status == 'processing':
+        if project.is_busy:
             return Response({
                 'error': _('Cannot delete project while processing')
             }, status=status.HTTP_400_BAD_REQUEST)
@@ -539,7 +587,7 @@ class DeleteProjectView(APIView):
 class CopySlideshowProjectView(APIView):
     """Copy slideshow project with all settings, media files, and audio."""
     
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
     
     def dispatch(self, request, *args, **kwargs):
@@ -551,7 +599,7 @@ class CopySlideshowProjectView(APIView):
         """Create a copy of the project."""
         original_project = get_project_or_403(request, project_id)
         
-        if original_project.status == 'processing':
+        if original_project.is_busy:
             return Response({
                 'error': _('Cannot copy project while processing')
             }, status=status.HTTP_400_BAD_REQUEST)
@@ -610,7 +658,7 @@ class CopySlideshowProjectView(APIView):
 class LibraryAudioListView(APIView):
     """List library audio files."""
     
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
     
     def dispatch(self, request, *args, **kwargs):
@@ -639,7 +687,7 @@ class LibraryAudioListView(APIView):
 class UpdateMediaOrderView(APIView):
     """Update media file order."""
     
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
     
     def dispatch(self, request, *args, **kwargs):
@@ -651,7 +699,7 @@ class UpdateMediaOrderView(APIView):
         """Update media order."""
         project = get_project_or_403(request, project_id)
         
-        if project.status == 'processing':
+        if project.is_busy:
             return Response({
                 'error': _('Cannot modify project while processing')
             }, status=status.HTTP_400_BAD_REQUEST)
@@ -679,6 +727,7 @@ class UpdateMediaOrderView(APIView):
                 logger.warning(f"Failed to update order for media_id={media_id_str}: {e}")
                 continue
         
+        project.touch()
         logger.info(f"Updated order for {updated_count} media files in project {project_id}")
         
         return Response({
@@ -691,7 +740,7 @@ class UpdateMediaOrderView(APIView):
 class DeleteMediaView(APIView):
     """Delete media file from project."""
     
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
     
     def dispatch(self, request, *args, **kwargs):
@@ -703,13 +752,14 @@ class DeleteMediaView(APIView):
         """Delete media file."""
         project = get_project_or_403(request, project_id)
         
-        if project.status == 'processing':
+        if project.is_busy:
             return Response({
                 'error': _('Cannot modify project while processing')
             }, status=status.HTTP_400_BAD_REQUEST)
         
         media = get_object_or_404(SlideshowMedia, id=media_id, project=project)
         media.delete()
+        project.touch()
         
         return Response({
             'status': 'success',
@@ -720,7 +770,7 @@ class DeleteMediaView(APIView):
 class MakeProjectMediaLibraryView(APIView):
     """Make a project media file available in the library."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
 
     def dispatch(self, request, *args, **kwargs):
@@ -732,7 +782,7 @@ class MakeProjectMediaLibraryView(APIView):
         """Create a library entry from a project media file."""
         project = get_project_or_403(request, project_id)
 
-        if project.status == 'processing':
+        if project.is_busy:
             return Response({
                 'error': _('Cannot modify project while processing')
             }, status=status.HTTP_400_BAD_REQUEST)
@@ -769,7 +819,7 @@ class MakeProjectMediaLibraryView(APIView):
 class LibraryMediaListView(APIView):
     """List library media files."""
     
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
     
     def dispatch(self, request, *args, **kwargs):
@@ -805,7 +855,7 @@ class LibraryMediaListView(APIView):
 class UploadLibraryMediaView(APIView):
     """Upload media files to library."""
     
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
     
     def dispatch(self, request, *args, **kwargs):
@@ -824,11 +874,14 @@ class UploadLibraryMediaView(APIView):
                 'error': _('No files provided')
             }, status=status.HTTP_400_BAD_REQUEST)
         
+        config = ToolsConfig.get_config()
+        extensions = allowed_media_extensions(config)
         uploaded = []
         errors = []
         
         for file in files:
             try:
+                check_upload(file, extensions, config)
                 name = request.data.get('name', Path(file.name).stem)
                 
                 media = SlideshowMedia.objects.create(
@@ -843,10 +896,15 @@ class UploadLibraryMediaView(APIView):
                     'media_type': media.media_type,
                     'url': media.get_file_url()
                 })
+            except ValidationError as e:
+                errors.append(f"{file.name}: {' '.join(e.messages)}")
             except Exception as e:
                 logger.error(f"Failed to upload library media: {e}", exc_info=True)
                 errors.append(f"{file.name}: {str(e)}")
         
+        if not uploaded:
+            return Response({'error': '\n'.join(errors)}, status=status.HTTP_400_BAD_REQUEST)
+
         return Response({
             'status': 'success',
             'uploaded': uploaded,
@@ -857,7 +915,7 @@ class UploadLibraryMediaView(APIView):
 class AddLibraryMediaToProjectView(APIView):
     """Add media from library to project."""
     
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
     
     def dispatch(self, request, *args, **kwargs):
@@ -869,7 +927,7 @@ class AddLibraryMediaToProjectView(APIView):
         """Add library media to project."""
         project = get_project_or_403(request, project_id)
         
-        if project.status == 'processing':
+        if project.is_busy:
             return Response({
                 'error': _('Cannot modify project while processing')
             }, status=status.HTTP_400_BAD_REQUEST)
@@ -916,6 +974,7 @@ class AddLibraryMediaToProjectView(APIView):
                 logger.error(f"Failed to add library media to project: {e}", exc_info=True)
                 errors.append(_("Media {media_id}: {error}").format(media_id=media_id, error=str(e)))
         
+        project.touch()
         return Response({
             'status': 'success',
             'added': added,
@@ -926,7 +985,7 @@ class AddLibraryMediaToProjectView(APIView):
 class DeleteLibraryMediaView(APIView):
     """Delete media file from library."""
     
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
     
     def dispatch(self, request, *args, **kwargs):
@@ -951,7 +1010,7 @@ class DeleteLibraryMediaView(APIView):
 class DeleteLibraryAudioView(APIView):
     """Delete audio file from library."""
     
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
     
     def dispatch(self, request, *args, **kwargs):
@@ -976,7 +1035,7 @@ class DeleteLibraryAudioView(APIView):
 class BulkDeleteMediaView(APIView):
     """Delete multiple media files from project at once."""
     
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
     
     def dispatch(self, request, *args, **kwargs):
@@ -988,7 +1047,7 @@ class BulkDeleteMediaView(APIView):
         """Delete multiple media files."""
         project = get_project_or_403(request, project_id)
         
-        if project.status == 'processing':
+        if project.is_busy:
             return Response({
                 'error': _('Cannot modify project while processing')
             }, status=status.HTTP_400_BAD_REQUEST)
@@ -1005,6 +1064,7 @@ class BulkDeleteMediaView(APIView):
             project=project
         ).delete()[0]
         
+        project.touch()
         logger.info(f"Bulk deleted {deleted_count} media files from project {project_id}")
         
         return Response({
@@ -1017,7 +1077,7 @@ class BulkDeleteMediaView(APIView):
 class BulkMakeLibraryView(APIView):
     """Add multiple project media files to library at once."""
     
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
     
     def dispatch(self, request, *args, **kwargs):
@@ -1029,7 +1089,7 @@ class BulkMakeLibraryView(APIView):
         """Add multiple media files to library."""
         project = get_project_or_403(request, project_id)
         
-        if project.status == 'processing':
+        if project.is_busy:
             return Response({
                 'error': _('Cannot modify project while processing')
             }, status=status.HTTP_400_BAD_REQUEST)
@@ -1087,7 +1147,7 @@ class BulkMakeLibraryView(APIView):
 class AddLibraryAudioToProjectView(APIView):
     """Add audio from library to project."""
     
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
     
     def dispatch(self, request, *args, **kwargs):
@@ -1099,7 +1159,7 @@ class AddLibraryAudioToProjectView(APIView):
         """Add library audio to project."""
         project = get_project_or_403(request, project_id)
         
-        if project.status == 'processing':
+        if project.is_busy:
             return Response({
                 'error': _('Cannot modify project while processing')
             }, status=status.HTTP_400_BAD_REQUEST)
@@ -1125,6 +1185,7 @@ class AddLibraryAudioToProjectView(APIView):
                 duration=library_audio.duration,
                 is_library=False
             )
+            project.touch()
             
             return Response({
                 'status': 'success',
@@ -1149,7 +1210,7 @@ class AddLibraryAudioToProjectView(APIView):
 class MakeProjectAudioLibraryView(APIView):
     """Make a project audio file available in the library."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
 
     def dispatch(self, request, *args, **kwargs):
@@ -1161,7 +1222,7 @@ class MakeProjectAudioLibraryView(APIView):
         """Create a library entry from a project audio file."""
         project = get_project_or_403(request, project_id)
 
-        if project.status == 'processing':
+        if project.is_busy:
             return Response({
                 'error': _('Cannot modify project while processing')
             }, status=status.HTTP_400_BAD_REQUEST)
@@ -1197,7 +1258,7 @@ class MakeProjectAudioLibraryView(APIView):
 class AudioPresetsView(APIView):
     """List available audio normalization presets."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
 
     def dispatch(self, request, *args, **kwargs):
@@ -1225,7 +1286,7 @@ class AudioPresetsView(APIView):
 class MediaFilesByNumberView(APIView):
     """Search media_files.VideoFile by number; returns files under MEDIA_ROOT or in storage locations."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
 
     def dispatch(self, request, *args, **kwargs):
@@ -1305,7 +1366,7 @@ class MediaFilesByNumberView(APIView):
 class VideoRenderSearchView(APIView):
     """Search media_files.VideoFile by number for the video render tool."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
 
     def dispatch(self, request, *args, **kwargs):
@@ -1354,7 +1415,7 @@ class VideoRenderSearchView(APIView):
 class VideoRenderSubmitView(APIView):
     """Submit a video render job (creates VideoFile + FileOperation, queues Celery task)."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
 
     def dispatch(self, request, *args, **kwargs):
@@ -1427,13 +1488,12 @@ class VideoRenderSubmitView(APIView):
         if not (show_title or show_subtitle or show_broadcast_resp or show_media_authority):
             return Response({"success": False, "error": _("Please select at least one element to show")}, status=status.HTTP_400_BAD_REQUEST)
 
-        if not any(
-            [
-                (show_title and style_title),
-                (show_subtitle and style_subtitle),
-                (show_broadcast_resp and style_broadcast),
-                (show_media_authority and style_authority),
-            ]
+        # An element without a style would be left out of the video silently.
+        if (
+            (show_title and not style_title)
+            or (show_subtitle and not style_subtitle)
+            or (show_broadcast_resp and not style_broadcast)
+            or (show_media_authority and not style_authority)
         ):
             return Response({"success": False, "error": _("Please select styles for each selected element.")}, status=status.HTTP_400_BAD_REQUEST)
 
@@ -1606,7 +1666,7 @@ class VideoRenderSubmitView(APIView):
 class VideoRenderUploadView(APIView):
     """Upload a local video into Media Files and open the render tool for it."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
 
     def dispatch(self, request, *args, **kwargs):
@@ -1638,6 +1698,10 @@ class VideoRenderUploadView(APIView):
         file = request.FILES.get("file")
         if not file:
             return Response({"success": False, "error": _("No file provided")}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            check_upload_size(file, ToolsConfig.get_config())
+        except ValidationError as e:
+            return Response({"success": False, "error": " ".join(e.messages)}, status=status.HTTP_400_BAD_REQUEST)
 
         media_root_abs = _media_root_abs()
         rel_dir = Path("tools/video_render/input")
@@ -1698,7 +1762,7 @@ class VideoRenderUploadView(APIView):
 class CreateAudioNormalizeJobView(APIView):
     """Create a new audio normalization job (upload input file)."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
 
     def dispatch(self, request, *args, **kwargs):
@@ -1745,10 +1809,15 @@ class CreateAudioNormalizeJobView(APIView):
         file = request.FILES.get('file')
         if not file and not existing_input and not input_media_file_id:
             return Response({'error': _('No file provided')}, status=status.HTTP_400_BAD_REQUEST)
+        if file:
+            try:
+                check_upload_size(file, config)
+            except ValidationError as e:
+                return Response({'error': ' '.join(e.messages)}, status=status.HTTP_400_BAD_REQUEST)
 
-        preset_id = request.data.get('preset_id', 'tv_natural')
+        preset_id = request.data.get('preset_id') or config.audio_normalize_default_preset or 'tv_natural'
         target = request.data.get('target', 'tv')
-        audio_bitrate = request.data.get('audio_bitrate', '192k')
+        audio_bitrate = request.data.get('audio_bitrate') or config.audio_normalize_default_bitrate or '192k'
         sample_rate = int(request.data.get('sample_rate', 48000))
         force_stereo = str(request.data.get('force_stereo', 'false')).lower() in ('1', 'true', 'yes', 'on')
         output_filename = (request.data.get('output_filename') or '').strip()
@@ -1834,7 +1903,7 @@ class CreateAudioNormalizeJobView(APIView):
 class AnalyzeOnlyView(APIView):
     """Run analysis only (ffprobe + loudnorm pass 1)."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
 
     def dispatch(self, request, *args, **kwargs):
@@ -1860,7 +1929,7 @@ class AnalyzeOnlyView(APIView):
 class StartNormalizeView(APIView):
     """Start full audio normalization job."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
 
     def dispatch(self, request, *args, **kwargs):
@@ -1905,7 +1974,7 @@ class StartNormalizeView(APIView):
 class AudioJobStatusView(APIView):
     """Get job status and report."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
 
     def dispatch(self, request, *args, **kwargs):
@@ -1974,7 +2043,7 @@ class AudioJobStatusView(APIView):
 class AudioWaveformView(APIView):
     """Get cached waveform peaks for before/after audio."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
 
     def dispatch(self, request, *args, **kwargs):
@@ -2033,7 +2102,7 @@ class AudioWaveformView(APIView):
 class StreamOutputView(APIView):
     """Stream output file from output_path_external with HTTP Range support (for video preview)."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
 
     def dispatch(self, request, *args, **kwargs):
@@ -2116,7 +2185,7 @@ class StreamOutputView(APIView):
 class DownloadNormalizedView(APIView):
     """Download normalized output file."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
 
     def dispatch(self, request, *args, **kwargs):
@@ -2155,7 +2224,7 @@ class DownloadNormalizedView(APIView):
 class DeleteAudioJobView(APIView):
     """Delete audio normalization job and its files."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
 
     def dispatch(self, request, *args, **kwargs):
@@ -2209,7 +2278,7 @@ def _reel_task_status(task_id: str) -> dict:
 class ReelHooksView(APIView):
     """POST /api/reels/hooks/ -> {task_id}. Then poll the task (result = candidates)."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
 
     def dispatch(self, request, *args, **kwargs):
@@ -2240,7 +2309,7 @@ class ReelHooksView(APIView):
 class ReelCtaView(APIView):
     """GET /api/reels/cta/?hook_type=naehe -> curated CTA texts (synchronous, fast)."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
 
     def dispatch(self, request, *args, **kwargs):
@@ -2262,7 +2331,7 @@ class ReelCtaView(APIView):
 class ReelRenderView(APIView):
     """POST /api/reels/render/ -> {task_id} (async reel render)."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
 
     def dispatch(self, request, *args, **kwargs):
@@ -2307,7 +2376,7 @@ class ReelRenderView(APIView):
 class ReelTaskStatusView(APIView):
     """GET /api/reels/tasks/<task_id>/ -> polling for hook OR reel task."""
 
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsAdminUser]
     throttle_classes = [UserRateThrottle]
 
     def dispatch(self, request, *args, **kwargs):

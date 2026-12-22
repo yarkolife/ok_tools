@@ -25,6 +25,7 @@ from django.utils import translation
 from django.utils.translation import gettext_lazy as _
 from pathlib import Path
 from urllib.parse import urlencode
+import json
 import logging
 
 
@@ -385,6 +386,21 @@ def _record_rendered_reel_video(_payload: dict, result: dict) -> None:
     video.save()
 
 
+def slideshow_cleanup_days() -> int | None:
+    """Days without a change after which slideshows are deleted; None if never."""
+    try:
+        from django_celery_beat.models import PeriodicTask
+
+        task = PeriodicTask.objects.filter(
+            task='tools.tasks.cleanup_old_projects_task', enabled=True).first()
+        if task is None:
+            return None
+        return int(json.loads(task.kwargs or '{}').get('older_than_days', 30))
+    except Exception:
+        logger.exception('Could not read the schedule of the slideshow cleanup')
+        return None
+
+
 def _media_root_abs() -> Path:
     media_root = Path(getattr(settings, "MEDIA_ROOT", "media/"))
     if media_root.is_absolute():
@@ -425,7 +441,7 @@ def generate_slideshow_task(self, project_id):
     # Update status to processing
     project.status = 'processing'
     project.error_message = ''
-    project.save(update_fields=['status', 'error_message'])
+    project.save(update_fields=['status', 'error_message', 'updated_at'])
     
     try:
         # Initialize generator
@@ -479,7 +495,7 @@ def generate_slideshow_task(self, project_id):
         project.status = 'completed'
         project.completed_at = timezone.now()
         project.error_message = ''
-        project.save(update_fields=['status', 'completed_at', 'error_message', 'output_file'])
+        project.save(update_fields=['status', 'completed_at', 'error_message', 'output_file', 'updated_at'])
         
         logger.info(
             f"Slideshow generation completed successfully for project {project_id}, "
@@ -533,7 +549,8 @@ def cleanup_old_projects_task(older_than_days=30, keep_failed=False):
     Clean up old slideshow projects and their files.
     
     Args:
-        older_than_days: Delete projects older than this many days (default: 30)
+        older_than_days: Delete projects not changed or rendered for this many
+            days (default: 30)
         keep_failed: If True, keep failed projects (default: False)
         
     Returns:
@@ -546,7 +563,7 @@ def cleanup_old_projects_task(older_than_days=30, keep_failed=False):
     cutoff_date = timezone.now() - timedelta(days=older_than_days)
     
     # Find old projects
-    queryset = SlideshowProject.objects.filter(created_at__lt=cutoff_date)
+    queryset = SlideshowProject.objects.filter(updated_at__lt=cutoff_date)
     
     if keep_failed:
         queryset = queryset.exclude(status='failed')

@@ -12,6 +12,7 @@ from typing import Optional
 import logging
 import os
 import random
+import re
 import shutil
 import subprocess
 import tempfile
@@ -22,6 +23,16 @@ logger = logging.getLogger("django")
 
 _FFMPEG_VALIDATE_TIMEOUT_SECONDS = 10
 _FFMPEG_VALIDATE_RETRY_TIMEOUT_SECONDS = 30
+
+# H.264 level, largest frame and rate in macroblocks (ITU-T H.264, table A-1).
+_H264_LEVELS = (
+    ("4.1", 8192, 245760),
+    ("4.2", 8704, 522240),
+    ("5.1", 36864, 983040),
+    ("5.2", 36864, 2073600),
+)
+_DEFAULT_BITRATE_KBIT = 5000
+_BITRATE_BY_LEVEL = {"4.1": 5000, "4.2": 8000, "5.1": 20000, "5.2": 30000}
 
 
 class VideoGeneratorError(Exception):
@@ -63,6 +74,12 @@ class VideoGenerator:
         # GOP settings (frames per keyframe)
         self.gop = 75
 
+    def effective_transition(self) -> float:
+        """Seconds two slides overlap; a transition is at most half a slide."""
+        if not self.use_transitions:
+            return 0.0
+        return min(float(self.trans_dur), float(self.slide_sec) / 2)
+
     def calculate_total_duration(self, audio_len: float, duration_mode: str = 'music') -> float:
         """
         Calculate total video duration based on mode.
@@ -82,80 +99,50 @@ class VideoGenerator:
         if not media_files:
             raise VideoGeneratorError("No media files found in project")
 
-        # Calculate total image duration (with transitions)
-        total = 0
-        for i, media in enumerate(media_files):
-            # Use duration_override if set, otherwise use slide_duration
-            duration = media.duration_override if media.duration_override else self.slide_sec
-            total += duration
+        # Every file is shown once. Neighbouring slides overlap during a
+        # transition, so transitions make the video shorter, not longer.
+        count = len(media_files)
+        return count * self.slide_sec - (count - 1) * self.effective_transition()
 
-            # Add transition duration (except for last slide)
-            if i < len(media_files) - 1 and self.use_transitions:
-                total += self.trans_dur
-
-        return total
-
-    def prepare_audio_for_images_mode(self, audio_path: Path, image_duration: float, audio_duration: float) -> Path:
+    def prepare_audio_for_images_mode(
+        self, audio_path: Path, image_duration: float, audio_duration: float, work_dir: Path,
+    ) -> Path:
         """
-        Prepare audio file for images mode - fade out or trim to match image duration.
+        Make the music exactly as long as the images.
+
+        Music that is too short starts again from the beginning, otherwise the
+        last images would be cut off with it. The end is faded out or cut, as
+        set in the project.
 
         Args:
             audio_path: Path to original audio file
             image_duration: Total duration of images in seconds
             audio_duration: Duration of audio file in seconds
+            work_dir: Folder for the processed file
 
         Returns:
-            Path to processed audio file (may be the same as input if no processing needed)
+            Path to processed audio file (the input if the length already fits)
         """
-        if audio_duration <= image_duration:
-            # Audio is shorter or equal, no processing needed
+        if abs(audio_duration - image_duration) < 0.05:
             return audio_path
 
-        # Get audio_trim_mode from project settings
-        audio_trim_mode = getattr(self.project, 'audio_trim_mode', 'fade')
-
-        # Create output path for processed audio
-        output_dir = audio_path.parent
-        if audio_trim_mode == 'fade':
-            # Fade out audio in last 2 seconds
-            fade_duration = 2.0
-            fade_start = image_duration - fade_duration
-
-            if fade_start <= 0:
-                # Audio is too short to fade, just trim
-                fade_start = 0
-                fade_duration = image_duration
-
-            output_path = output_dir / f"{audio_path.stem}_faded{audio_path.suffix}"
-
-            cmd = [
-                self.ffmpeg, '-y',
-                '-i', str(audio_path),
-                '-af', f'afade=t=out:st={fade_start}:d={fade_duration}',
-                '-t', str(image_duration),
-                str(output_path)
-            ]
-        else:
-            # Trim to match image duration
-            output_path = output_dir / f"{audio_path.stem}_trimmed{audio_path.suffix}"
-
-            cmd = [
-                self.ffmpeg, '-y',
-                '-i', str(audio_path),
-                '-t', str(image_duration),
-                str(output_path)
-            ]
+        cmd = [self.ffmpeg, '-y', '-nostdin', '-v', 'error']
+        if audio_duration < image_duration:
+            cmd += ['-stream_loop', '-1']
+        cmd += ['-i', str(audio_path), '-map', '0:a:0']
+        if getattr(self.project, 'audio_trim_mode', 'fade') == 'fade':
+            fade = min(2.0, image_duration)
+            cmd += ['-af', f'afade=t=out:st={image_duration - fade:.3f}:d={fade:.3f}']
+        output_path = work_dir / 'music.wav'
+        cmd += ['-t', f'{image_duration:.3f}', '-c:a', 'pcm_s16le', str(output_path)]
 
         try:
-            subprocess.run(cmd, capture_output=True, check=True, timeout=60)
-            return output_path
-        except subprocess.CalledProcessError as e:
-            # If processing fails, return original audio
-            import logging
-            logger = logging.getLogger('django')
-            logger.warning(f"Audio processing failed, using original: {e}")
-            return audio_path
-        
+            subprocess.run(cmd, capture_output=True, check=True, timeout=300)
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired) as e:
+            details = (e.stderr or b'').decode('utf-8', 'replace').strip()[-500:]
+            raise VideoGeneratorError(f"Audio processing failed: {details or e}") from e
+        return output_path
+
     @staticmethod
     def is_image(file_path: Path) -> bool:
         """Check if file is an image."""
@@ -224,15 +211,39 @@ class VideoGenerator:
         # - AMD drivers for amf
         # These are typically not available in standard Docker containers
     
+    def h264_level(self) -> str:
+        """Lowest H.264 level, from 4.1 up, that allows the frame size and rate."""
+        frame = ((self.width + 15) // 16) * ((self.height + 15) // 16)
+        for level, max_frame, max_rate in _H264_LEVELS:
+            if frame <= max_frame and frame * self.fps <= max_rate:
+                return level
+        return _H264_LEVELS[-1][0]
+
+    def video_bitrate_kbit(self) -> int:
+        """Video bitrate in kbit/s.
+
+        The default of the project (5 Mbit/s) is meant for up to 1080p30;
+        larger or faster video gets more. Another value is used as it is.
+        """
+        match = re.fullmatch(r'(\d+(?:\.\d+)?)([kKmM]?)', (self.video_bitrate or '').strip())
+        kbit = 0
+        if match:
+            factor = {'k': 1, 'm': 1000, '': 0.001}[match.group(2).lower()]
+            kbit = int(float(match.group(1)) * factor)
+        if kbit <= 0 or kbit == _DEFAULT_BITRATE_KBIT:
+            return _BITRATE_BY_LEVEL[self.h264_level()]
+        return kbit
+
     def video_encoder_args(self, codec: str) -> List[str]:
         """Get video encoder arguments for specified codec."""
-        bufsize = "10M"
+        kbit = self.video_bitrate_kbit()
+        bitrate = f"{kbit}k"
         common = [
-            "-b:v", self.video_bitrate, "-maxrate", self.video_bitrate, "-bufsize", bufsize,
+            "-b:v", bitrate, "-maxrate", bitrate, "-bufsize", f"{2 * kbit}k",
             "-g", str(self.gop),
             "-bf", "0",  # No B-frames
             "-pix_fmt", "yuv420p",  # 4:2:0
-            "-profile:v", "high", "-level:v", "4.1",
+            "-profile:v", "high", "-level:v", self.h264_level(),
         ]
         color = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709"]
         
@@ -251,7 +262,7 @@ class VideoGenerator:
             *disa_mp4_args("libx264"),
             *common,
             "-keyint_min", str(self.gop), "-sc_threshold", "0",
-            "-x264-params", "nal-hrd=cbr:vbv-bufsize=10000:vbv-maxrate=5000:scenecut=0:force-cfr=1:bframes=0",
+            "-x264-params", f"nal-hrd=cbr:vbv-bufsize={2 * kbit}:vbv-maxrate={kbit}:scenecut=0:force-cfr=1:bframes=0",
             *color
         ]
     
@@ -404,11 +415,12 @@ class VideoGenerator:
         """
         if not media:
             raise VideoGeneratorError("No media files provided")
-        trans = min(float(self.trans_dur), float(self.slide_sec) / 2)
+        trans = self.effective_transition()
         step = max(0.01, self.slide_sec - trans)
         needed = 1
         covered = self.slide_sec
-        while covered < audio_len:
+        # The tolerance keeps rounding errors from adding a slide.
+        while covered < audio_len - 0.001:
             needed += 1
             covered += step
         base = needed * self.slide_sec - (needed - 1) * trans
@@ -609,10 +621,6 @@ class VideoGenerator:
         duration_mode = getattr(self.project, 'duration_mode', 'music')
         total_duration = self.calculate_total_duration(audio_len, duration_mode)
 
-        # Handle audio trimming/fading when images mode is used and audio is longer than images
-        if duration_mode == 'images' and audio_len > total_duration:
-            audio_path = self.prepare_audio_for_images_mode(audio_path, total_duration, audio_len)
-        
         # Determine output path - use mounted path from config if available
         output_path_config = self.config.get_effective_output_path()
         if output_path_config:
@@ -630,7 +638,11 @@ class VideoGenerator:
         if progress_callback:
             progress_callback("Starting video generation...")
 
+        audio_dir = tempfile.TemporaryDirectory(prefix="oktools_slideshow_audio_")
         try:
+            if duration_mode == 'images':
+                audio_path = self.prepare_audio_for_images_mode(
+                    audio_path, total_duration, audio_len, Path(audio_dir.name))
             try:
                 self._render(media_paths, audio_path, output_path, total_duration, progress_callback)
             except _FfmpegFailed as failure:
@@ -649,6 +661,8 @@ class VideoGenerator:
             raise
         except Exception as e:
             raise VideoGeneratorError(f"Video generation failed: {str(e)}")
+        finally:
+            audio_dir.cleanup()
 
         if not output_path.exists():
             raise VideoGeneratorError("Output file was not created")

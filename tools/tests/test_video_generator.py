@@ -13,6 +13,7 @@ class VideoGeneratorValidationTest(SimpleTestCase):
     def test_video_encoder_args_force_h264_level_4_1(self):
         self.generator.video_bitrate = "5000k"
         self.generator.gop = 50
+        self.generator.width, self.generator.height, self.generator.fps = 1920, 1080, 25
 
         args = self.generator.video_encoder_args("libx264")
 

@@ -7,6 +7,9 @@ from .models import SlideshowProject
 from .models import ToolsConfig
 from .services.audio_normalizer import PresetError
 from .services.audio_normalizer import load_audio_presets
+from .services.uploads import allowed_audio_extensions
+from .services.uploads import allowed_media_extensions
+from .tasks import slideshow_cleanup_days
 from .utils import resolve_tools_output_path
 from django.apps import apps
 from django.conf import settings
@@ -286,6 +289,7 @@ class SlideshowListView(UserPassesTestMixin, LoginRequiredMixin, ListView):
         """Add context data."""
         context = super().get_context_data(**kwargs)
         context['current_status'] = self.request.GET.get('status', '')
+        context['cleanup_days'] = slideshow_cleanup_days()
         context['tools_enabled'] = True
         return context
 
@@ -414,6 +418,10 @@ class SlideshowCreatorView(UserPassesTestMixin, LoginRequiredMixin, TemplateView
         context['library_media_images'] = SlideshowMedia.objects.filter(is_library=True, media_type='image').order_by('-uploaded_at')
         context['library_media_videos'] = SlideshowMedia.objects.filter(is_library=True, media_type='video').order_by('-uploaded_at')
         
+        config = ToolsConfig.get_config()
+        context['media_accept'] = ','.join(f'.{ext}' for ext in allowed_media_extensions(config))
+        context['audio_accept'] = ','.join(f'.{ext}' for ext in allowed_audio_extensions(config))
+
         # Transition choices
         context['transition_choices'] = SlideshowProject.TRANSITION_CHOICES
         
@@ -446,6 +454,15 @@ class AudioNormalizeView(UserPassesTestMixin, LoginRequiredMixin, TemplateView):
             logger.error(f"Failed to load audio presets: {e}")
             context['audio_presets'] = []
             context['audio_defaults'] = {}
+        config = ToolsConfig.get_config()
+        preset_ids = [preset.get('id') for preset in context['audio_presets']]
+        default_preset = config.audio_normalize_default_preset
+        context['default_preset'] = default_preset if default_preset in preset_ids else 'tv_natural'
+        context['default_bitrate'] = config.audio_normalize_default_bitrate or '192k'
+        bitrates = ['192k', '256k']
+        if context['default_bitrate'] not in bitrates:
+            bitrates.append(context['default_bitrate'])
+        context['audio_bitrates'] = bitrates
         job_id = self.request.GET.get('job')
         context['initial_job_id'] = int(job_id) if job_id and str(job_id).isdigit() else None
         # Optional integration with media_files module (search by VideoFile.number).

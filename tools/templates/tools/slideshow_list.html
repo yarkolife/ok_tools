@@ -61,6 +61,9 @@
         </a>
     </div>
     <p class="help">{% trans 'Create video slideshows from images and videos with background music' %}</p>
+    {% if cleanup_days %}
+    <p class="help">{% blocktrans trimmed with days=cleanup_days %}Projects not changed for {{ days }} days are deleted automatically, together with the generated video. Download videos you want to keep.{% endblocktrans %}</p>
+    {% endif %}
     
     <div class="filter-section">
         <form method="get" action="{% url 'tools:slideshow_list' %}">

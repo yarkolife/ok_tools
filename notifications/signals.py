@@ -9,6 +9,8 @@ from django.apps import apps
 from django.core.cache import cache
 from django.db import transaction
 from django.db.models.signals import post_save
+from django.urls import NoReverseMatch
+from django.urls import reverse
 from notifications import links
 from notifications.process_state import refresh_missing_asset_events
 from notifications.services import emit
@@ -190,6 +192,18 @@ def on_exchange_import_saved(sender, instance, created, **kwargs):
     )
 
 
+def _tools_job_url(instance) -> str:
+    """Page of the job in the tools; its admin page is for superusers only."""
+    name = {
+        'slideshowproject': 'tools:slideshow_detail',
+        'audionormalizejob': 'tools:audio_normalize_job_detail',
+    }[instance._meta.model_name]
+    try:
+        return reverse(name, args=[instance.pk])
+    except NoReverseMatch:
+        return ''
+
+
 def _emit_job_finished(instance, label: str, owner_field: str) -> None:
     """Report only failed jobs; successful completion needs no attention."""
     if instance.status != 'failed':
@@ -207,7 +221,7 @@ def _emit_job_finished(instance, label: str, owner_field: str) -> None:
         payload={
             'job': f'{label}: {instance}',
             'status': instance.get_status_display(),
-            'url': admin_url(instance),
+            'url': _tools_job_url(instance),
         },
         recipients=[owner],
     )

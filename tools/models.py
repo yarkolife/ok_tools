@@ -1,6 +1,7 @@
 """Models for the Tools module."""
 
 from datetime import time
+from datetime import timedelta
 from django.conf import settings
 from django.core.validators import FileExtensionValidator
 from django.db import models
@@ -97,7 +98,9 @@ def audio_normalize_output_upload_path(instance, filename):
 
 class SlideshowProject(models.Model):
     """Model representing a slideshow project."""
-    
+
+    BUSY_HOURS = 12
+
     STATUS_CHOICES = [
         ('draft', _('Draft')),
         ('processing', _('Processing')),
@@ -302,6 +305,22 @@ class SlideshowProject(models.Model):
         """Return count of media files."""
         return self.media_files.count()
     
+    @property
+    def is_busy(self) -> bool:
+        """Whether a render is queued or running.
+
+        A render that was lost, e.g. with a restarted worker, would lock the
+        project forever; after ``BUSY_HOURS`` it can be changed again.
+        """
+        return (
+            self.status == 'processing'
+            and self.updated_at > timezone.now() - timedelta(hours=self.BUSY_HOURS))
+
+    def touch(self) -> None:
+        """Note a change of the files; the cleanup goes by the last change."""
+        self.updated_at = timezone.now()
+        type(self).objects.filter(pk=self.pk).update(updated_at=self.updated_at)
+
     @property
     def has_audio(self):
         """Check if project has audio file."""

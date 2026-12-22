@@ -1,3 +1,21 @@
+2026-12-22 (Version 4.100.1)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: keine Änderung
+
+* Fixed: slideshows with the length "By Image Duration" and transitions showed images again from the beginning (20 images of 5 s became 30 slides). Every image is shown once now.
+* Fixed: with "By Image Duration", music shorter than the images cut off the last images. The music starts again now until all images were shown, and ends as set (fade out or cut).
+* Fixed: *Generate Video* could render with the settings from before the last change, and a project waiting for the render still showed "Draft" and could be started twice. The settings are saved first, and the project shows "Processing" at once. A render that got lost no longer locks the project forever: after 12 hours it can be changed and started again.
+* Fixed: the weekly cleanup deleted slideshows 30 days after they were created, even when they were still being worked on. It now counts from the last change or render, and the project list says so.
+* Fixed: slideshows in 4K or with 60 fps were encoded with the bitrate and H.264 level of 1080p25. They now get a matching level and 8 to 30 Mbit/s; up to 1080p30 nothing changes.
+* Fixed: many images uploaded at once failed when they were larger than the web server's limit together. They are sent one by one, with a counter, and every refused file is named with the reason. A single file is still limited by the web server (`client_max_body_size`, 100 MB in the supplied nginx configuration).
+* Fixed: *Max Upload Size* and *Allowed formats* in the tools settings had no effect. The size now applies to all uploads of the tools, the formats to slideshows (formats the slideshow cannot read stay refused). *Default Preset* and *Default Bitrate* of the audio normalization are preselected.
+* Fixed: errors when starting an audio analysis or normalization, even "select a file first", were not shown.
+* Fixed: a video render with *Title* or *Subtitle* switched on but no style chosen left the text out without a message. The first style is preselected, and a missing style is reported.
+* Fixed: the notification about a failed slideshow or audio job led to a page only superusers can open. It leads to the job in the tools now.
+* Fixed: the slideshow interface could be called by every logged-in user. All tools interfaces are for staff only now.
+
 2026-12-22 (Version 4.100.0)
 ============================
 

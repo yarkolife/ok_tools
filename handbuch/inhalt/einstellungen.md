@@ -466,8 +466,8 @@ Kachel *Werkzeuge-Konfiguration*.
 
 | Bereich | Wirkung |
 |---|---|
-| Lager | Wo hochgeladene und erzeugte Dateien der Werkzeuge liegen; maximale Upload-Größe in MB. |
-| Erlaubte Formate | Dateiendungen für Bilder, Videos und Audio. |
+| Lager | Wo hochgeladene und erzeugte Dateien der Werkzeuge liegen; maximale Upload-Größe in MB für alle Werkzeuge (der Webserver kann eine kleinere Grenze haben, mitgeliefert 100 MB). |
+| Erlaubte Formate | Dateiendungen für Bilder, Videos und Audio beim Hochladen in Slideshows. Formate, die der Generator nicht lesen kann, bleiben auch dann gesperrt, wenn sie hier stehen. |
 | FFmpeg | Pfade zu `ffmpeg` und `ffprobe`; nur ändern, wenn der Server-Betreuer es sagt. |
 | Audio-Normalisierung | Ein- und Ausgabeordner, Standard-Preset und Bitrate, Modell für die Rauschentfernung. |
 

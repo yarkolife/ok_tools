@@ -4256,5 +4256,33 @@ msgstr "Sendeverantwortung"
 msgid "Rendered reel not found"
 msgstr "Gerendertes Reel nicht gefunden"
 
+#: services/uploads.py
+#, python-format
+msgid "The file is larger than the allowed %(limit)s MB."
+msgstr "Die Datei ist größer als die erlaubten %(limit)s MB."
+
+#: services/uploads.py
+#, python-format
+msgid "File type not allowed. Allowed: %(extensions)s"
+msgstr "Dateityp nicht erlaubt. Erlaubt: %(extensions)s"
+
+#: api.py
+#, python-format
+msgid "%(field)s must be greater than 0."
+msgstr "%(field)s muss größer als 0 sein."
+
+#: templates/tools/slideshow_creator.html
+msgid "The file is too large for the server."
+msgstr "Die Datei ist zu groß für den Server."
+
+#: templates/tools/slideshow_creator.html
+msgid "Settings could not be saved"
+msgstr "Die Einstellungen konnten nicht gespeichert werden"
+
+#: templates/tools/slideshow_list.html
+#, python-format
+msgid "Projects not changed for %(days)s days are deleted automatically, together with the generated video. Download videos you want to keep."
+msgstr "Projekte, die %(days)s Tage lang nicht geändert wurden, werden automatisch gelöscht, zusammen mit dem erzeugten Video. Videos, die bleiben sollen, bitte herunterladen."
+
 #~ msgid "Instagram posts"
 #~ msgstr "Instagram-Posts"

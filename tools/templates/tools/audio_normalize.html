@@ -188,7 +188,7 @@
                 <label for="mediaNumber">{% trans 'Media number' %}</label>
                 <div style="display:flex; gap:10px; align-items:center;">
                     <input id="mediaNumber" type="text" inputmode="numeric" placeholder="17150" style="width: 130px; flex: 0 0 130px;">
-                    <button type="button" class="button" onclick="searchMediaByNumber()">{% trans 'Suche' %}</button>
+                    <button type="button" class="button" onclick="showErrors(searchMediaByNumber)">{% trans 'Suche' %}</button>
                 </div>
                 <div class="hint">{% trans 'Find an existing video file by number (from Media Files).' %}</div>
                 <div id="mediaSearchResults" style="margin-top:10px; display:none;"></div>
@@ -215,7 +215,7 @@
                 <label for="presetId">{% trans 'Processing profile' %}</label>
                 <select id="presetId">
                     {% for p in audio_presets %}
-                        <option value="{{ p.id }}" {% if p.id == 'tv_natural' %}selected{% endif %}>{{ p.title }}</option>
+                        <option value="{{ p.id }}" {% if p.id == default_preset %}selected{% endif %}>{{ p.title }}</option>
                     {% endfor %}
                 </select>
                 <div class="hint">{% trans 'Choose a preset. Natural/Strong use 2-pass loudnorm; Fast Auto uses dynamic loudnorm. AI presets (tv_ai_speech, tv_ai_strong) use neural network denoising for better speech clarity.' %}</div>
@@ -223,8 +223,9 @@
             <div class="field" style="min-width: 160px;">
                 <label for="audioBitrate">{% trans 'Bitrate' %}</label>
                 <select id="audioBitrate">
-                    <option value="192k" selected>192k</option>
-                    <option value="256k">256k</option>
+                    {% for bitrate in audio_bitrates %}
+                    <option value="{{ bitrate }}" {% if bitrate == default_bitrate %}selected{% endif %}>{{ bitrate }}</option>
+                    {% endfor %}
                 </select>
             </div>
             <div class="field" style="min-width: 320px;">
@@ -242,8 +243,8 @@
         <div class="section-title">{% trans 'Run' %}</div>
         <div class="actions">
             <button type="button" class="button" onclick="resetJob()">{% trans 'New job' %}</button>
-            <button type="button" class="button default" onclick="runAnalyze()">{% trans 'Analyze (no output)' %}</button>
-            <button type="button" class="button default" onclick="runNormalize()">{% trans 'Generate (job)' %}</button>
+            <button type="button" class="button default" onclick="showErrors(runAnalyze)">{% trans 'Analyze (no output)' %}</button>
+            <button type="button" class="button default" onclick="showErrors(runNormalize)">{% trans 'Generate (job)' %}</button>
             <span class="status-pill" id="statusPill">{% trans 'Status' %}: <span id="statusText" style="margin-left:6px;">-</span></span>
             <span class="muted">{% trans 'Progress' %}: <span id="progressText">0%</span></span>
         </div>
@@ -561,6 +562,17 @@ function setError(msg) {
     }
 }
 
+// Run a button's action; whatever goes wrong is shown in the error box.
+async function showErrors(action) {
+    setError('');
+    try {
+        await action();
+    } catch (error) {
+        setError(error.message);
+        document.getElementById('errorBox').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+}
+
 function setStatus(status, progress) {
     const raw = (status || '-');
     const label = statusLabels[raw] || raw;
@@ -621,6 +633,9 @@ async function createJobIfNeeded() {
         body: formData
     });
     const data = await resp.json().catch(() => ({}));
+    if (resp.status === 413) {
+        throw new Error('{% trans "The file is too large for the server." %}');
+    }
     if (!resp.ok || data.status !== 'success') {
         throw new Error(data.error || '{% trans "Failed to create job." %}');
     }

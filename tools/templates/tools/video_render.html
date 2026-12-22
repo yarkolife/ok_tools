@@ -249,7 +249,7 @@
                                     </div>
                                     <div class="style-card-info">
                                         <label style="display:flex; gap:8px; align-items:center; cursor:pointer;">
-                                            <input type="radio" name="style_title" value="{{ style.id }}">
+                                            <input type="radio" name="style_title" value="{{ style.id }}" {% if forloop.first %}checked{% endif %}>
                                             <span class="style-card-name">{{ style.name }}</span>
                                         </label>
                                         {% if style.description %}<div class="style-desc">{{ style.description }}</div>{% endif %}
@@ -344,7 +344,7 @@
                                     </div>
                                     <div class="style-card-info">
                                         <label style="display:flex; gap:8px; align-items:center; cursor:pointer;">
-                                            <input type="radio" name="style_subtitle" value="{{ style.id }}">
+                                            <input type="radio" name="style_subtitle" value="{{ style.id }}" {% if forloop.first %}checked{% endif %}>
                                             <span class="style-card-name">{{ style.name }}</span>
                                         </label>
                                         {% if style.description %}<div class="style-desc">{{ style.description }}</div>{% endif %}
@@ -600,6 +600,7 @@ async function uploadLocalVideo() {
         fd.append('license_number', number);
         const csrf = document.querySelector('input[name="csrfmiddlewaretoken"]')?.value || '';
         const resp = await fetch('/tools/api/video-render/upload/', { method: 'POST', body: fd, headers: { 'X-CSRFToken': csrf }});
+        if (resp.status === 413) throw new Error('{% trans "The file is too large for the server." %}');
         const data = await resp.json();
         if (!resp.ok || !data.success) throw new Error(data.error || ('HTTP ' + resp.status));
         let url = data.redirect_url || (`/tools/video-render/${data.video_id}/`);
