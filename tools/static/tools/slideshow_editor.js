@@ -13,6 +13,9 @@
     const POLL_BUSY = 3000;
     const POLL_WATCHING = 15000;
 
+    // Same value as in tools/services/slideshow_design.py.
+    const ZOOM = 0.1;
+
     const byId = id => document.getElementById(id);
 
     function fill(text, values) {
@@ -35,6 +38,7 @@
     }
 
     /* Plays the timeline of the server with the original pictures and music.
+     * Texts and the logo are the pictures the video gets, drawn by the server.
      * Every kind of transition is shown as a simple fade. */
     class Player {
         constructor(onStep) {
@@ -71,6 +75,9 @@
                     this.nodes.delete(id);
                 }
             }
+            const logo = byId('playerLogo');
+            logo.hidden = !state.logo;
+            if (state.logo && logo.getAttribute('src') !== state.logo) logo.src = state.logo;
             byId('playerSeek').max = state.seconds;
             byId('playerToggle').disabled = byId('playerSeek').disabled = !state.slides.length;
             this.now = Math.min(this.now, state.seconds);
@@ -78,20 +85,77 @@
             this.show();
         }
 
+        /* One slide: blurred copy, picture or video, text. */
         node(slide) {
             if (!this.nodes.has(slide.id)) {
-                const node = document.createElement(slide.type === 'image' ? 'img' : 'video');
-                node.src = slide.url;
-                if (slide.type !== 'image') {
-                    node.muted = node.playsInline = true;
-                    node.preload = 'auto';
-                } else {
-                    node.alt = '';
-                }
+                const node = document.createElement('div');
+                node.className = 'player-slide';
+                node.frame = document.createElement('div');
+                node.frame.className = 'player-frame';
+                node.text = new Image();
+                node.text.alt = '';
+                node.append(node.frame, node.text);
                 this.nodes.set(slide.id, node);
                 this.stage.append(node);
             }
-            return this.nodes.get(slide.id);
+            const node = this.nodes.get(slide.id);
+            if (node.shown !== slide) this.design(node, slide);
+            return node;
+        }
+
+        design(node, slide) {
+            node.shown = slide;
+            const { look } = slide;
+            if (node.url !== slide.url) {
+                node.url = slide.url;
+                node.media = null;
+                if (slide.url) {
+                    node.media = document.createElement(slide.type === 'video' ? 'video' : 'img');
+                    if (slide.type === 'video') {
+                        node.media.muted = node.media.playsInline = true;
+                        node.media.preload = 'auto';
+                        node.media.onloadeddata = node.media.onseeked = () => this.blur(node);
+                    } else {
+                        node.media.alt = '';
+                        node.media.onload = () => this.blur(node);
+                    }
+                    node.media.src = slide.url;
+                }
+            }
+            node.canvas = look.background === 'blur' ? node.canvas || document.createElement('canvas') : null;
+            const parts = [node.canvas, node.media].filter(Boolean);
+            // Putting a video in its place again would stop it.
+            if (parts.length !== node.frame.children.length || parts.some((part, n) => node.frame.children[n] !== part)) {
+                node.frame.replaceChildren(...parts);
+            }
+            node.style.background = look.color;
+            node.classList.toggle('is-cut', look.background === 'crop');
+            node.classList.toggle('is-dim', look.dim);
+            node.text.hidden = !slide.text;
+            if (slide.text && node.text.getAttribute('src') !== slide.text) node.text.src = slide.text;
+            this.blur(node);
+        }
+
+        /* A tiny copy that covers the frame; the style sheet blurs it. */
+        blur(node) {
+            const { canvas, media } = node;
+            if (!canvas || !media) return;
+            const width = media.videoWidth || media.naturalWidth;
+            const height = media.videoHeight || media.naturalHeight;
+            if (!width || !height) return;
+            const { settings } = this.state;
+            const across = 160;
+            const down = Math.max(1, Math.round(across * settings.height / settings.width));
+            if (canvas.width !== across || canvas.height !== down) Object.assign(canvas, { width: across, height: down });
+            const scale = Math.max(across / width, down / height);
+            canvas.getContext('2d').drawImage(media,
+                (across - width * scale) / 2, (down - height * scale) / 2, width * scale, height * scale);
+        }
+
+        zoom(slide, passed) {
+            if (!slide.look.zoom) return '';
+            const part = Math.min(1, passed / (slide.duration || this.state.settings.slide_duration));
+            return 'scale(' + (1 + ZOOM * (slide.look.zoom === 'in' ? part : 1 - part)) + ')';
         }
 
         /* Number of the appearance shown at the current time. */
@@ -122,16 +186,22 @@
                 const node = this.node(slide);
                 node.style.opacity = shown ? shown.opacity : 0;
                 node.style.zIndex = shown && index === items[number][0] ? 2 : 1;
-                if (slide.type === 'image') return;
+                if (shown) node.frame.style.transform = this.zoom(slide, Math.max(0, this.now - shown.item[1]));
+                if (slide.type !== 'video') return;
+                const video = node.media;
                 if (!shown) {
-                    node.pause();
+                    video.pause();
                     return;
                 }
                 const at = Math.max(0, this.now - shown.item[1]);
-                const end = Number.isFinite(node.duration) ? Math.max(0, node.duration - 0.05) : at;
-                if (Math.abs(node.currentTime - Math.min(at, end)) > 0.4) node.currentTime = Math.min(at, end);
-                if (this.playing && at < end) node.play().catch(() => {});
-                else node.pause();
+                const end = Number.isFinite(video.duration) ? Math.max(0, video.duration - 0.05) : at;
+                if (Math.abs(video.currentTime - Math.min(at, end)) > 0.4) video.currentTime = Math.min(at, end);
+                if (this.playing && at < end) {
+                    video.play().catch(() => {});
+                    this.blur(node);
+                } else {
+                    video.pause();
+                }
             });
             byId('playerSeek').value = this.now;
             byId('playerTime').textContent = clock(this.now) + ' / ' + clock(this.state.seconds);
@@ -201,14 +271,19 @@
             this.show();
         }
 
-        /* Start with a slide; false if the video ends before it is shown. */
-        playFrom(id) {
+        /* Go to a slide; false if the video ends before it is shown. */
+        goTo(id) {
             const index = this.state.slides.findIndex(slide => slide.id === id);
             const item = this.state.timeline.find(one => one[0] === index);
             if (!item) return false;
             this.seek(item[1] + item[3]);
-            if (!this.playing) this.play();
             return true;
+        }
+
+        playFrom(id) {
+            const found = this.goTo(id);
+            if (found && !this.playing) this.play();
+            return found;
         }
     }
 
@@ -219,6 +294,7 @@
             this.id = this.state.id;
             this.dirtySettings = {};
             this.dirtyDurations = new Map();
+            this.dirtySlides = new Map();      // id of the slide: changed values
             this.chosen = new Set();
             this.queue = Promise.resolve();
             this.waiting = 0;
@@ -315,7 +391,7 @@
         /* --- saving --- */
 
         isDirty() {
-            return Object.keys(this.dirtySettings).length > 0 || this.dirtyDurations.size > 0;
+            return Object.keys(this.dirtySettings).length > 0 || this.dirtyDurations.size > 0 || this.dirtySlides.size > 0;
         }
 
         later(delay) {
@@ -347,6 +423,15 @@
                 for (const [name, value] of Object.entries(settings)) {
                     if (this.dirtySettings[name] === value) delete this.dirtySettings[name];
                 }
+                this.saved();
+                this.apply(state);
+            }
+            for (const [id, values] of [...this.dirtySlides]) {
+                const state = await this.request(this.id + '/slide/' + id + '/', 'PUT', values);
+                const unsaved = Object.entries(this.dirtySlides.get(id) || {})
+                    .filter(([name, value]) => values[name] !== value);
+                if (unsaved.length) this.dirtySlides.set(id, Object.fromEntries(unsaved));
+                else this.dirtySlides.delete(id);
                 this.saved();
                 this.apply(state);
             }
@@ -426,6 +511,7 @@
             const unsaved = this.isDirty();
             this.dirtySettings = {};
             this.dirtyDurations.clear();
+            this.dirtySlides.clear();
             this.error = '';
             this.say(message + (unsaved ? ' ' + this.text.lostChanges : ''), true);
             this.apply({ ...this.state, editing: false, editor });
@@ -489,11 +575,13 @@
             const ids = new Set(state.slides.map(slide => slide.id));
             this.chosen = new Set([...this.chosen].filter(id => ids.has(id)));
             for (const id of this.dirtyDurations.keys()) if (!ids.has(id)) this.dirtyDurations.delete(id);
+            for (const id of this.dirtySlides.keys()) if (!ids.has(id)) this.dirtySlides.delete(id);
             this.renderSlides(locked);
             this.renderMusic();
             this.renderLength();
             this.renderVideo(busy);
             this.renderChoice();
+            this.renderDesign(locked);
             this.player.load(state);
             this.showSaving();
         }
@@ -518,6 +606,14 @@
                 node.querySelector('.slide-start').textContent = first.has(index)
                     ? clock(first.get(index)) : this.text.notShown;
                 node.classList.toggle('is-unseen', !first.has(index));
+                node.querySelector('.slide-name').textContent = node.title = slide.name;
+                node.querySelector('.slide-caption').textContent = slide.type === 'title' ? slide.subtitle : slide.caption;
+                if (slide.type === 'title') {
+                    const picture = node.querySelector('.slide-picture');
+                    picture.textContent = slide.title;
+                    picture.style.backgroundColor = slide.look.color;
+                    picture.style.backgroundImage = slide.url ? 'url("' + slide.url + '")' : '';
+                }
                 const seconds = node.querySelector('.slide-seconds');
                 seconds.placeholder = this.state.settings.slide_duration;
                 if (!this.dirtyDurations.has(slide.id) && seconds !== document.activeElement) {
@@ -538,8 +634,7 @@
         tile(slide) {
             const node = byId('slideTemplate').content.firstElementChild.cloneNode(true);
             node.dataset.id = slide.id;
-            node.title = slide.name;
-            node.querySelector('.slide-name').textContent = slide.name;
+            node.classList.toggle('is-title', slide.type === 'title');
             const picture = node.querySelector('img');
             if (slide.type === 'image') {
                 picture.src = slide.url;
@@ -554,6 +649,7 @@
                 if (!this.player.playFrom(slide.id)) this.say(this.text.neverShown, true);
                 else byId('player').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
             };
+            node.querySelector('.slide-edit').onclick = () => this.edit(slide.id);
             node.querySelector('.slide-remove').onclick = () => this.remove([slide.id]);
             const seconds = node.querySelector('.slide-seconds');
             seconds.oninput = () => {
@@ -601,6 +697,103 @@
             if (this.current === id) return;
             this.current = id;
             for (const [key, node] of this.tiles) node.classList.toggle('is-playing', key === id);
+        }
+
+        /* --- design of the slideshow and of one slide --- */
+
+        renderDesign(locked) {
+            const { slides, settings } = this.state;
+            byId('captionPlace').hidden = settings.caption_style === 'large';
+            byId('colourField').hidden = settings.background !== 'color'
+                && !slides.some(slide => slide.type === 'title' && !slide.url && !slide.background_color);
+            const index = slides.findIndex(slide => slide.id === this.edited);
+            const slide = slides[index];
+            const panel = byId('slidePanel');
+            panel.hidden = !slide;
+            for (const [id, node] of this.tiles) node.classList.toggle('is-edited', Boolean(slide) && id === slide.id);
+            if (!slide) {
+                this.edited = null;
+                return;
+            }
+            const isTitle = slide.type === 'title';
+            const dirty = this.dirtySlides.get(slide.id) || {};
+            byId('panelHead').textContent = fill(this.text.slide, { n: index + 1 });
+            byId('panelBefore').disabled = index === 0;
+            byId('panelNext').disabled = index === slides.length - 1;
+            panel.querySelectorAll('.for-title').forEach(node => { node.hidden = !isTitle; });
+            panel.querySelectorAll('.for-picture').forEach(node => { node.hidden = isTitle; });
+            byId('panelColour').hidden = isTitle ? Boolean(slide.url) : slide.look.background !== 'color';
+            byId('panelZoom').hidden = slide.type === 'video' || !slide.url;
+            byId('titlePlain').hidden = !slide.url;
+            panel.querySelectorAll('[data-slide]').forEach(field => {
+                const name = field.dataset.slide;
+                const isCurrent = field === document.activeElement && this.filled === slide.id && !locked;
+                if (name in dirty) {
+                    if (!isCurrent) field.value = dirty[name];
+                } else if (!isCurrent) {
+                    field.value = name === 'background_color' ? slide.background_color || settings.background_color
+                        : slide[name] === undefined ? '' : slide[name];
+                }
+            });
+            this.filled = slide.id;
+        }
+
+        /* Show the fields of a slide next to the player. */
+        edit(id) {
+            this.edited = id;
+            byId('titlePictures').hidden = true;
+            this.player.pause();
+            if (id !== null) {
+                if (this.player.goTo(id)) this.say('');
+                else this.say(this.text.neverShown, true);
+            }
+            this.renderDesign(byId('slidePanel').disabled);
+            if (id === null) return;
+            byId('player').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            const field = Array.from(byId('slidePanel').querySelectorAll('textarea, input[type=text]'))
+                .find(one => one.offsetParent);
+            if (field) field.focus({ preventScroll: true });
+        }
+
+        step(by) {
+            const ids = this.state.slides.map(slide => slide.id);
+            const id = ids[ids.indexOf(this.edited) + by];
+            if (id !== undefined) this.edit(id);
+        }
+
+        typedSlide(field) {
+            this.dirtySlides.set(this.edited, {
+                ...this.dirtySlides.get(this.edited), [field.dataset.slide]: field.value });
+            this.later();
+        }
+
+        async addTitle(place) {
+            const state = await this.attempt('title/', 'POST', { place });
+            if (state) this.edit(state.added[0]);
+        }
+
+        async titlePicture(method, body) {
+            if (await this.attempt('slide/' + this.edited + '/picture/', method, body)) {
+                this.say('');
+                byId('titlePictures').hidden = true;
+            }
+        }
+
+        /* The pictures of the library to choose one from. */
+        titleLibrary() {
+            const list = byId('titlePictures');
+            list.hidden = !list.hidden;
+            const pictures = this.mediaLibrary.files.filter(file => file.media_type === 'image');
+            list.replaceChildren(...pictures.map(file => {
+                const button = document.createElement('button');
+                const picture = new Image();
+                Object.assign(button, { type: 'button', title: file.name,
+                    onclick: () => this.titlePicture('POST', { media_id: file.id }) });
+                Object.assign(picture, { src: file.url, alt: file.name, loading: 'lazy' });
+                button.append(picture);
+                return button;
+            }));
+            if (!pictures.length) list.textContent = this.text.noPictures;
         }
 
         renderMusic() {
@@ -807,6 +1000,26 @@
                 field.addEventListener('input', () => this.typed(field));
                 field.addEventListener('blur', () => { if (this.isDirty()) this.flush().catch(() => {}); });
             });
+            document.querySelectorAll('[data-slide]').forEach(field => {
+                field.addEventListener('input', () => this.typedSlide(field));
+                field.addEventListener('blur', () => { if (this.isDirty()) this.flush().catch(() => {}); });
+            });
+            byId('addTitle').onclick = () => this.addTitle('start');
+            byId('addClosing').onclick = () => this.addTitle('end');
+            byId('panelBefore').onclick = () => this.step(-1);
+            byId('panelNext').onclick = () => this.step(1);
+            byId('panelClose').onclick = () => this.edit(null);
+            byId('titleUpload').onclick = () => byId('titleInput').click();
+            byId('titleInput').onchange = event => {
+                const file = event.target.files[0];
+                event.target.value = '';
+                if (!file) return;
+                const body = new FormData();
+                body.append('file', file);
+                this.titlePicture('POST', body);
+            };
+            byId('titleLibrary').onclick = () => this.titleLibrary();
+            byId('titlePlain').onclick = () => this.titlePicture('DELETE');
             byId('slideshowForm').onsubmit = event => event.preventDefault();
             // Enter in a field must not press the first button of the form.
             byId('slideshowForm').addEventListener('keydown', event => {
@@ -840,7 +1053,7 @@
             };
             byId('musicToLibrary').onclick = () => this.toLibrary({ kind: 'audio' }, this.audioLibrary);
 
-            for (const input of [byId('fileInput'), byId('audioInput')]) {
+            for (const input of [byId('fileInput'), byId('audioInput'), byId('titleInput')]) {
                 // Keeps the admin theme from looking for a text field next to it.
                 input.hasChangeListener = true;
             }

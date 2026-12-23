@@ -14,7 +14,8 @@ bleiben die eigenen.
 - **Ansehen, bearbeiten, Video erstellen, herunterladen und kopieren** dürfen
   alle Mitarbeitenden, auch bei Diashows von anderen.
 - **Löschen** können nur die Person, die sie angelegt hat, und
-  Administratoren. Das fertige Video wird mitgelöscht.
+  Administratoren. Das fertige Video wird mitgelöscht. Wird das Konto dieser
+  Person gelöscht, bleiben ihre Diashows erhalten.
 - **Kopie erstellen** übernimmt alle Einstellungen, Bilder und die Musik. Das
   Original bleibt unverändert. So wird eine gelungene Diashow zur Vorlage.
 - **Behalten**: Diashows, die längere Zeit niemand geändert hat, löscht
@@ -36,7 +37,8 @@ noch nicht den letzten Stand. Es lässt sich trotzdem herunterladen.
 4. Unter **Hintergrundmusik** ein Musikstück hochladen oder aus der
    **Musikbibliothek** übernehmen. Ein neues ersetzt das alte. Ohne Musik
    bekommt das Video eine stumme Tonspur.
-5. Unter **Einstellungen** Foliendauer, Übergänge und **Videodauer** wählen:
+5. Unter **Einstellungen** Foliendauer, Gestaltung (siehe [Abschnitt 3](#gestaltung)),
+   Übergänge und **Videodauer** wählen:
    *Nach Musikdauer* endet das Video mit der Musik, *Nach Bilddauer* wird jede
    Folie genau einmal gezeigt.
 6. **Video generieren**. Das Video entsteht im Hintergrund, die Seite darf
@@ -67,7 +69,8 @@ daneben, und die Folien sind mit „nicht zu sehen“ markiert.
 ![Vorschau mit Folie, Abspielknopf und dem Knopf „Ausschnitt prüfen“](bilder/f04-diashow-vorschau.jpg "Vorschau im Browser und Ausschnitt in niedriger Qualität.")
 
 - **Vorschau** spielt Folien und Musik sofort im Browser ab. Der Knopf ▶ an
-  einer Folie startet dort. Übergänge erscheinen vereinfacht als Überblendung.
+  einer Folie startet dort. Hintergrund, Texte, Zoom und Logo sehen aus wie im
+  Video, nur Übergänge erscheinen vereinfacht als Überblendung.
 - **Ausschnitt prüfen** erstellt 15 Sekunden so, wie das Video wirklich
   aussieht, nur in niedriger Qualität: ab der ausgewählten Folie, sonst ab der
   Folie in der Vorschau. Das fertige Video bleibt unberührt, der Ausschnitt
@@ -81,7 +84,45 @@ die andere Person bekommt eine Meldung und kann nichts mehr überschreiben. Am
 besten vorher kurz absprechen. Wird die Seite geschlossen, ist die Diashow
 sofort wieder frei, bei abgebrochener Verbindung nach etwa zwei Minuten.
 
-## 3. Die gemeinsame Bibliothek {#bibliothek}
+## 3. Gestaltung {#gestaltung}
+
+![Vorschau einer Folie mit unscharfem Hintergrund, Bildunterschrift und Logo, daneben die Felder der Folie](bilder/f05-diashow-gestaltung.jpg "Mit ✎ öffnen sich die Felder einer Folie neben der Vorschau.")
+
+### Für die ganze Diashow
+
+Unter **Einstellungen → Gestaltung**:
+
+| Einstellung | Wirkung |
+|---|---|
+| Hintergrund | Was hinter Hochkant- und quadratischen Bildern zu sehen ist: *Unscharfe Kopie des Bildes* (Standard), *Schwarz*, *Eigene Farbe*, oder *Bild füllt den Rahmen*, dann werden die Ränder abgeschnitten. |
+| Langsamer Zoom | Bilder kommen abwechselnd näher und entfernen sich. Videos bleiben unverändert. |
+| Stil der Bildunterschriften | *Auf dunkler Fläche*, *Text mit Schatten* oder *Groß in der Mitte* |
+| Platz der Bildunterschriften | *Unten links* oder *Unten Mitte* |
+| Logo | Das Logo aus den Einstellungen der Organisation, in einer Ecke des ganzen Videos |
+| Übergangstyp | Oben stehen die ruhigen Übergänge, die übrigen unter *Weitere*. |
+
+Diashows aus der Zeit vor dieser Funktion behalten den schwarzen Hintergrund.
+
+### Für eine einzelne Folie
+
+**✎** an der Folie öffnet ihre Felder neben der Vorschau. **‹** und **›** führen
+zur nächsten Folie, so sind viele Bildunterschriften schnell geschrieben.
+
+- **Bildunterschrift**: höchstens zwei Zeilen und 160 Zeichen. Lange Texte
+  werden kleiner, abgeschnitten wird nichts.
+- **Hintergrund** und **Zoom**: *Wie in der Diashow* oder für diese Folie anders.
+
+### Titel und Schluss
+
+**+ Titelfolie** fügt am Anfang, **+ Schlussfolie** am Ende eine Folie mit Titel
+und Untertitel ein, zuerst für 5 Sekunden. Der Text steht auf einer Farbe oder
+auf einem Bild, das hochgeladen oder aus der Bibliothek genommen wird; das Bild
+wird abgedunkelt, damit der Text lesbar bleibt.
+
+Wiederholen sich die Folien, bis die Musik endet, erscheint die Titelfolie nur
+am Anfang und die Schlussfolie nur am Ende.
+
+## 4. Die gemeinsame Bibliothek {#bibliothek}
 
 ![Gemeinsame Bibliothek mit den Ordnern links, sieben ausgewählten Bildern und dem Knopf „In die Diashow (7)“](bilder/f02-gemeinsame-bibliothek.jpg "Bibliothek: Ordner öffnen, Bilder auswählen, in einem Schritt hinzufügen.")
 

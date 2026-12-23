@@ -63,6 +63,11 @@
   background: rgba(0, 0, 0, .75); color: #fff; font-size: 12px; text-align: center; box-sizing: border-box; }
 .slide-body { padding: 8px; font-size: 13px; }
 .slide-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slide-caption { height: 17px; overflow: hidden; color: var(--ok-ink-3, #666); font-size: 12px; text-overflow: ellipsis;
+  white-space: nowrap; }
+.slide.is-title .slide-picture { padding: 8px; box-sizing: border-box; font-weight: 600; text-align: center; overflow: hidden;
+  background-size: cover; background-position: center; text-shadow: 0 0 4px #000; }
+.slide.is-edited { box-shadow: 0 0 0 3px #c2410c; }
 .slide-line { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; }
 .slide-start { color: var(--ok-ink-3, #666); font-variant-numeric: tabular-nums; }
 .editor .slide-seconds { width: 74px; height: 30px; padding: 3px 6px; font-size: 13px; }
@@ -71,9 +76,31 @@
   align-items: center; gap: 14px; padding: 12px 18px; border-radius: 8px; background: #1f2937; color: #fff;
   box-shadow: 0 6px 24px rgba(0, 0, 0, .3); }
 .editor-undo button { border: 0; background: none; color: #93c5fd; font: inherit; font-weight: 600; cursor: pointer; }
-.player-stage { position: relative; overflow: hidden; width: 100%; max-width: 720px; background: #000; border-radius: 6px; }
-.player-stage img, .player-stage video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; opacity: 0;
-  background: #000; }
+.player-stage { container-type: inline-size; position: relative; overflow: hidden; width: 100%; max-width: 720px; background: #000; border-radius: 6px; }
+.player-stage img, .player-stage video, .player-stage canvas, .player-slide, .player-frame { position: absolute; inset: 0;
+  width: 100%; height: 100%; object-fit: contain; }
+.player-slide { opacity: 0; overflow: hidden; }
+/* Same values as in tools/services/slideshow_design.py. */
+.player-stage canvas { filter: blur(2.5cqw) brightness(.6); transform: scale(1.12); }
+.is-cut img, .is-cut video { object-fit: cover; }
+.is-dim .player-frame img { filter: brightness(.55); }
+#playerLogo { z-index: 5; pointer-events: none; }
+.player-columns { display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start; margin-bottom: 10px; }
+.player-main { flex: 1 1 420px; max-width: 720px; min-width: 0; }
+.editor .slide-panel { flex: 1 1 260px; max-width: 420px; }
+.slide-panel label { display: flex; flex-direction: column; gap: 6px; margin-top: 14px; font-size: 14px; font-weight: 600; }
+.slide-panel small { color: var(--ok-ink-3, #666); font-size: 12px; font-weight: 400; }
+.slide-panel textarea { padding: 6px 10px; border: 1px solid var(--ok-line-2, #ced4da); border-radius: 6px; resize: vertical;
+  background: var(--ok-surface, #fff); color: var(--ok-ink, #333); font: inherit; font-weight: 400; box-sizing: border-box; }
+.slide-panel h3 { margin: 0 auto 0 0; }
+.slide-panel div.for-title { margin-top: 14px; }
+.editor input[type=color] { width: 64px; height: 38px; padding: 3px; border: 1px solid var(--ok-line-2, #ced4da);
+  border-radius: 6px; background: var(--ok-surface, #fff); cursor: pointer; }
+.title-pictures { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 8px; margin-top: 12px;
+  max-height: 260px; overflow: auto; }
+.title-pictures button { padding: 0; border: 1px solid var(--ok-line-2, #ced4da); border-radius: 6px; overflow: hidden;
+  background: #222; cursor: pointer; height: 64px; }
+.title-pictures img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .player-controls { display: flex; align-items: center; gap: 12px; max-width: 720px; margin: 10px 0; }
 .player-controls input { flex: 1; min-width: 0; }
 .player-controls span { font-variant-numeric: tabular-nums; font-size: 14px; }

@@ -6,6 +6,7 @@ minutes of music (52 slides) took 7 GB and the kernel killed ffmpeg.
 
 from pathlib import Path
 from tools.services.slideshow_timeline import build_timeline
+from tools.services.video_generator import Source
 from tools.services.video_generator import VideoGenerator
 from types import SimpleNamespace
 import json
@@ -39,7 +40,7 @@ def _inputs(cmd):
 
 def test_long_music_needs_no_command_with_more_than_two_inputs(tmp_path):
     generator = _generator()
-    media = [Path(f'/m/{n}.jpg') for n in range(8)]
+    media = [Source(Path(f'/m/{n}.jpg')) for n in range(8)]
     timeline = build_timeline([20.0] * 8, 2.0, 923.3)
 
     segments = generator.build_segments(media, timeline, tmp_path)
@@ -53,7 +54,7 @@ def test_long_music_needs_no_command_with_more_than_two_inputs(tmp_path):
 @pytest.mark.parametrize('durations,trans,until', [
     ([20.0, 20.0], 2.0, 100.0), ([3.33, 1.07, 0.5, 7.77] * 25, 0.33, None), ([0.7] * 90, 0.0, None)])
 def test_pieces_add_up_to_the_timeline(tmp_path, durations, trans, until):
-    media = [Path(f'/m/{n}.jpg') for n in range(len(durations))]
+    media = [Source(Path(f'/m/{n}.jpg')) for n in range(len(durations))]
     timeline = build_timeline(durations, trans, until)
 
     segments = _generator().build_segments(media, timeline, tmp_path)
@@ -76,7 +77,7 @@ def test_slideshow_is_rendered_and_as_long_as_the_music(tmp_path):
                     '-c:a', 'aac', str(audio)], check=True)
     out = tmp_path / 'show.mp4'
 
-    generator._render(images, audio, out, build_timeline([2.0] * 3, 0.5, 7.3), None)
+    generator._render([Source(image) for image in images], audio, out, build_timeline([2.0] * 3, 0.5, 7.3), None)
 
     probe = json.loads(subprocess.run(
         ['ffprobe', '-v', 'error', '-show_entries', 'format=duration:stream=codec_type,width,height',

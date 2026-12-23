@@ -13,6 +13,7 @@ from tools.models import SlideshowAudio
 from tools.models import SlideshowMedia
 from tools.models import SlideshowProject
 from tools.models import ToolsConfig
+from tools.services.video_generator import Source
 from tools.services.video_generator import VideoGenerator
 from types import SimpleNamespace
 from unittest import mock
@@ -24,7 +25,7 @@ import subprocess
 
 def _generator(count=20, slide=5.0, trans=1.0, transitions=True, **values):
     generator = VideoGenerator.__new__(VideoGenerator)
-    media = [SimpleNamespace(duration_override=None) for _ in range(count)]
+    media = [SimpleNamespace(duration_override=None, media_type='image') for _ in range(count)]
     generator.project = SimpleNamespace(
         slides=lambda: media,
         audio_trim_mode=values.pop('audio_trim_mode', 'fade'))
@@ -94,7 +95,7 @@ def test_music_is_made_as_long_as_the_images(tmp_path, music, mode):
     out = tmp_path / 'show.mp4'
 
     prepared = generator.prepare_audio(audio, timeline.seconds, music, tmp_path)
-    generator._render(images, prepared, out, timeline, None)
+    generator._render([Source(image) for image in images], prepared, out, timeline, None)
 
     assert timeline.seconds == 5.0
     assert _seconds(out) == pytest.approx(5.0, abs=0.15)

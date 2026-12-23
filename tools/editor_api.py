@@ -15,14 +15,20 @@ from .models import SlideshowAudio
 from .models import SlideshowMedia
 from .models import SlideshowProject
 from .models import ToolsConfig
-from .services.slideshow_timeline import build_timeline
+from .models import clean_text
+from .services import slideshow_design as design
+from .services.slideshow_timeline import timeline_of
+from .services.uploads import IMAGE_EXTENSIONS
 from .services.uploads import allowed_audio_extensions
 from .services.uploads import allowed_media_extensions
 from .services.uploads import check_upload
+from .signals import discard
+from .utils import resolve_tools_file_path
 from contextlib import contextmanager
 from django.core.exceptions import ValidationError
 from django.core.files.storage import FileSystemStorage
 from django.db import transaction
+from django.db.models import Min
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
@@ -40,7 +46,12 @@ logger = logging.getLogger('django')
 SETTINGS = (
     'slide_duration', 'fps', 'width', 'height', 'use_transitions', 'transition_type',
     'transition_duration', 'video_bitrate', 'audio_bitrate', 'video_codec', 'duration_mode',
-    'audio_trim_mode')
+    'audio_trim_mode', 'background', 'background_color', 'zoom', 'caption_style', 'caption_position',
+    'logo_corner')
+# What can be different on one slide, besides its duration.
+SLIDE_SETTINGS = ('caption', 'background', 'background_color', 'zoom')
+TITLE_SETTINGS = ('title', 'subtitle', 'background_color', 'zoom')
+TITLE_SECONDS = 5.0
 SHORTEST_SLIDE, LONGEST_SLIDE = 0.5, 3600
 
 
@@ -103,6 +114,26 @@ def _preview(project: SlideshowProject) -> dict:
     }
 
 
+def _layer(project: SlideshowProject, what, key: str) -> str | None:
+    """Address of a drawn text or of the logo; it changes with the picture."""
+    return f"{reverse('tools:slideshow_layer', args=[project.pk, what])}?v={key}" if key else None
+
+
+def _slide(project: SlideshowProject, slide: SlideshowMedia, index: int) -> dict:
+    look = design.look_of(project, slide, index)
+    is_title = slide.media_type == 'title'
+    return {
+        'id': slide.pk,
+        'name': (slide.title or _('Title slide')) if is_title else slide.name or Path(slide.file.name).name,
+        'type': slide.media_type,
+        'url': slide.get_file_url(),
+        'duration': slide.duration_override,
+        **{name: getattr(slide, name) for name in (TITLE_SETTINGS if is_title else SLIDE_SETTINGS)},
+        'text': _layer(project, slide.pk, design.text_key(project, slide)),
+        'look': {'background': look.background, 'color': look.color, 'zoom': look.zoom, 'dim': look.dim},
+    }
+
+
 def state(project: SlideshowProject, request) -> dict:
     """Everything the editor shows; a new slideshow has no id yet."""
     slides, music = [], None
@@ -114,8 +145,8 @@ def state(project: SlideshowProject, request) -> dict:
         music.duration = audio_seconds(music)
         music.save(update_fields=['duration'])
     by_music = project.duration_mode == 'music'
-    timeline = build_timeline(
-        [slide.duration_override or project.slide_duration for slide in slides],
+    timeline = timeline_of(
+        slides, project.slide_duration,
         project.transition_duration if project.use_transitions else 0.0,
         music.duration if by_music and music and music.duration else None)
     token = _token(request)
@@ -125,10 +156,8 @@ def state(project: SlideshowProject, request) -> dict:
         'name': project.name,
         'keep': project.keep,
         'settings': {name: getattr(project, name) for name in SETTINGS},
-        'slides': [{
-            'id': slide.pk, 'name': slide.name or Path(slide.file.name).name, 'type': slide.media_type,
-            'url': slide.get_file_url(), 'duration': slide.duration_override,
-        } for slide in slides],
+        'slides': [_slide(project, slide, index) for index, slide in enumerate(slides)],
+        'logo': _layer(project, 'logo', design.logo_key(project)) if project.pk else None,
         'music': {
             'id': music.pk, 'name': music.name, 'duration': music.duration, 'url': music.get_file_url(),
         } if music else None,
@@ -143,6 +172,22 @@ def state(project: SlideshowProject, request) -> dict:
         'editing': bool(token) and token == project.editor_token,
         'editor': project.editor_name,
     }
+
+
+def assign(instance, data, names) -> list[str]:
+    """Set the given values after checking them; return the names that were given."""
+    changed = [name for name in names if name in data]
+    for name in changed:
+        value = data[name]
+        setattr(instance, name, value.strip() if isinstance(value, str) else value)
+    try:
+        instance.clean_fields(exclude=[
+            field.name for field in instance._meta.fields if field.name not in changed])
+    except ValidationError as error:
+        raise bad_request(' '.join(
+            f"{instance._meta.get_field(name).verbose_name}: {' '.join(messages)}"
+            for name, messages in error.message_dict.items()))
+    return changed
 
 
 class EditorAPIView(LibraryAPIView):
@@ -219,16 +264,7 @@ class SettingsView(EditorAPIView):
             return self.answer(project, request)
         with editing(request, project_id) as project:
             before = {name: getattr(project, name) for name in SETTINGS}
-            changed = [name for name in ('name', *SETTINGS) if name in data]
-            for name in changed:
-                setattr(project, name, data[name].strip() if isinstance(data[name], str) else data[name])
-            try:
-                project.clean_fields(exclude=[
-                    field.name for field in project._meta.fields if field.name not in changed])
-            except ValidationError as error:
-                raise bad_request(' '.join(
-                    f"{project._meta.get_field(name).verbose_name}: {' '.join(messages)}"
-                    for name, messages in error.message_dict.items()))
+            changed = assign(project, data, ('name', *SETTINGS))
             for name in ('slide_duration', 'transition_duration', 'fps', 'width', 'height'):
                 # "not > 0" also refuses NaN.
                 if name in changed and not 0 < getattr(project, name) < 100000:
@@ -393,6 +429,87 @@ class DurationView(EditorAPIView):
         return self.answer(project, request)
 
 
+class SlideView(EditorAPIView):
+    """Caption, background and zoom of one slide; the texts of a title slide."""
+
+    def put(self, request, project_id, slide_id):
+        """Store the given values; an empty one means "as in the slideshow"."""
+        with editing(request, project_id) as project:
+            slide = self.slides_in(project, [slide_id], removed_at=None).first()
+            if slide is None:
+                raise bad_request(_('This slide does not exist any more.'))
+            names = TITLE_SETTINGS if slide.media_type == 'title' else SLIDE_SETTINGS
+            data = {name: request.data[name] for name in names if name in request.data}
+            if not all(isinstance(value, str) for value in data.values()):
+                raise bad_request(_('Invalid value.'))
+            for name in {'caption', 'title', 'subtitle'} & set(data):
+                data[name] = clean_text(data[name], lines=2 if name == 'caption' else 1)
+            changed = assign(slide, data, names)
+            if changed:
+                slide.save(update_fields=changed)
+                project.touch()
+        return self.answer(project, request)
+
+
+class TitleSlideView(EditorAPIView):
+    """Add a title slide at the beginning or a closing slide at the end."""
+
+    def post(self, request, project_id):
+        """Add the slide; its texts are typed afterwards."""
+        with editing(request, project_id) as project:
+            order = project.last_order() + 1
+            if request.data.get('place') != 'end':
+                order = (project.media_files.aggregate(first=Min('order'))['first'] or 0) - 1
+            slide = SlideshowMedia.objects.create(
+                project=project, media_type='title', order=order, duration_override=TITLE_SECONDS)
+            project.touch()
+        return self.answer(project, request, added=[slide.pk])
+
+
+class TitlePictureView(EditorAPIView):
+    """The picture behind a title."""
+
+    def _change(self, request, project_id, slide_id, picture) -> Response:
+        """Replace the picture by what ``picture(project)`` returns, the name of a file."""
+        with editing(request, project_id) as project:
+            slide = self.slides_in(project, [slide_id], removed_at=None, media_type='title').first()
+            if slide is None:
+                raise bad_request(_('This slide does not exist any more.'))
+            before = slide.file.name and SlideshowMedia(file=slide.file.name).file
+            slide.file = picture(project)
+            slide.save(update_fields=['file'])
+            if before:
+                discard(before, resolve_tools_file_path)
+            project.touch()
+        return self.answer(project, request)
+
+    def post(self, request, project_id, slide_id):
+        """Use an uploaded file or a picture from the library."""
+        file = request.FILES.get('file')
+        if file:
+            config = ToolsConfig.get_config()
+            try:
+                check_upload(
+                    file, [name for name in allowed_media_extensions(config) if name in IMAGE_EXTENSIONS], config)
+                return self._change(request, project_id, slide_id, lambda project: _store(
+                    file, f'tools/slideshow/{project.pk}/media', config))
+            except ValidationError as error:
+                raise bad_request(' '.join(error.messages))
+            except OSError as error:
+                logger.error('Failed to upload a title picture: %s', error, exc_info=True)
+                raise bad_request(f'{file.name}: {error}')
+        chosen = SlideshowMedia.objects.filter(
+            is_library=True, media_type='image', pk=request.data['media_id']).first() \
+            if type(request.data.get('media_id')) is int else None
+        if chosen is None:
+            raise bad_request(_('Please choose a picture.'))
+        return self._change(request, project_id, slide_id, lambda project: chosen.file.name)
+
+    def delete(self, request, project_id, slide_id):
+        """Show the title on a plain colour again."""
+        return self._change(request, project_id, slide_id, lambda project: '')
+
+
 class RemoveView(EditorAPIView):
     """Remove slides; they can be brought back for a day."""
 
@@ -429,7 +546,7 @@ class MakeLibraryView(EditorAPIView):
             model, files, fields = SlideshowAudio, project.audio_files.all(), ('name', 'duration')
         else:
             model, fields = SlideshowMedia, ('name', 'media_type')
-            files = self.slides_in(project, request.data.get('ids'), removed_at=None)
+            files = self.slides_in(project, request.data.get('ids'), removed_at=None).exclude(media_type='title')
         added = 0
         for entry in files:
             if not model.objects.filter(is_library=True, file=entry.file.name).exists():

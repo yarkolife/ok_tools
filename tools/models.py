@@ -4,6 +4,7 @@ from datetime import time
 from datetime import timedelta
 from django.conf import settings
 from django.core.validators import FileExtensionValidator
+from django.core.validators import RegexValidator
 from django.db import models
 from django.db import transaction
 from django.db.models.functions import Lower
@@ -11,6 +12,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from pathlib import Path
 import json
+import unicodedata
 import uuid
 
 
@@ -108,9 +110,24 @@ def _values(instance, skip) -> dict:
 
 def staff_name(user) -> str:
     """Name of a staff member as shown to colleagues."""
+    if user is None:
+        return str(_('Deleted account'))
     profile = getattr(user, 'profile', None)
     name = f'{profile.first_name or ""} {profile.last_name or ""}'.strip() if profile else ''
     return name or str(user)
+
+
+def clean_text(text: str, lines: int = 1) -> str:
+    """Text for a slide: no stray spaces, at most ``lines`` lines.
+
+    Umlauts pasted from a Mac may consist of two characters; the font needs one.
+    """
+    rows = [' '.join(row.split()) for row in unicodedata.normalize('NFC', text).splitlines()]
+    rows = [row for row in rows if row]
+    return '\n'.join([*rows[:lines - 1], ' '.join(rows[lines - 1:])]).strip()
+
+
+validate_colour = RegexValidator(r'^#[0-9a-fA-F]{6}\Z', _('Please choose a colour.'))
 
 
 class LibraryFolder(models.Model):
@@ -162,7 +179,7 @@ class SlideshowProject(models.Model):
     ]
     
     TRANSITION_CHOICES = [
-        ('fade', _('Fade')),
+        ('fade', _('Crossfade')),
         ('fadeblack', _('Fade to Black')),
         ('fadewhite', _('Fade to White')),
         ('wipeleft', _('Wipe Left')),
@@ -179,6 +196,31 @@ class SlideshowProject(models.Model):
         ('circleclose', _('Circle Close')),
         ('radial', _('Radial')),
         ('random', _('Random')),
+    ]
+    # Offered first; the others stand below "More".
+    CALM_TRANSITIONS = ('fade', 'fadeblack', 'fadewhite', 'smoothleft', 'smoothright')
+
+    BACKGROUND_CHOICES = [
+        ('blur', _('Blurred copy')),
+        ('black', _('Black')),
+        ('color', _('Own colour')),
+        ('crop', _('Fill the picture, cut the edges')),
+    ]
+    CAPTION_STYLE_CHOICES = [
+        ('box', _('On a dark plate')),
+        ('shadow', _('Text with shadow')),
+        ('large', _('Large in the centre')),
+    ]
+    CAPTION_POSITION_CHOICES = [
+        ('left', _('Bottom left')),
+        ('center', _('Bottom centre')),
+    ]
+    LOGO_CORNER_CHOICES = [
+        ('', _('No logo')),
+        ('top_left', _('Top Left')),
+        ('top_right', _('Top Right')),
+        ('bottom_left', _('Bottom Left')),
+        ('bottom_right', _('Bottom Right')),
     ]
 
     DURATION_MODE_CHOICES = [
@@ -199,7 +241,10 @@ class SlideshowProject(models.Model):
     )
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
-        on_delete=models.CASCADE,
+        # All staff work on it, so it outlives the account of its author.
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
         related_name='slideshow_projects',
         verbose_name=_('Created By')
     )
@@ -242,13 +287,52 @@ class SlideshowProject(models.Model):
     transition_type = models.CharField(
         max_length=20,
         choices=TRANSITION_CHOICES,
-        default='random',
+        default='fade',
         verbose_name=_('Transition Type')
     )
     transition_duration = models.FloatField(
         default=2.0,
         verbose_name=_('Transition Duration (seconds)'),
         help_text=_('Duration of transitions in seconds')
+    )
+
+    # Design
+    background = models.CharField(
+        max_length=10,
+        choices=BACKGROUND_CHOICES,
+        default='blur',
+        verbose_name=_('Background'),
+        help_text=_('Behind pictures that do not fill the frame')
+    )
+    background_color = models.CharField(
+        max_length=7,
+        default='#1f3a4d',
+        validators=[validate_colour],
+        verbose_name=_('Colour')
+    )
+    zoom = models.BooleanField(
+        default=False,
+        verbose_name=_('Slow zoom'),
+        help_text=_('Pictures slowly come closer and move away in turn')
+    )
+    caption_style = models.CharField(
+        max_length=10,
+        choices=CAPTION_STYLE_CHOICES,
+        default='box',
+        verbose_name=_('Style of the captions')
+    )
+    caption_position = models.CharField(
+        max_length=10,
+        choices=CAPTION_POSITION_CHOICES,
+        default='left',
+        verbose_name=_('Place of the captions')
+    )
+    logo_corner = models.CharField(
+        max_length=15,
+        choices=LOGO_CORNER_CHOICES,
+        default='',
+        blank=True,
+        verbose_name=_('Logo')
     )
     
     # Encoding settings
@@ -489,6 +573,13 @@ class SlideshowMedia(models.Model):
     MEDIA_TYPE_CHOICES = [
         ('image', _('Image')),
         ('video', _('Video')),
+        ('title', _('Title slide')),
+    ]
+    ZOOM_CHOICES = [
+        ('', _('As in the slideshow')),
+        ('none', _('No zoom')),
+        ('in', _('Come closer')),
+        ('out', _('Move away')),
     ]
     
     project = models.ForeignKey(
@@ -502,6 +593,7 @@ class SlideshowMedia(models.Model):
     )
     file = models.FileField(
         upload_to=slideshow_media_upload_path,
+        blank=True,  # a title slide on a plain colour has none
         verbose_name=_('Media File'),
         validators=[
             FileExtensionValidator(
@@ -531,6 +623,30 @@ class SlideshowMedia(models.Model):
         verbose_name=_('Duration Override (seconds)'),
         help_text=_('Override default slide duration for this file')
     )
+    caption = models.CharField(max_length=160, blank=True, verbose_name=_('Caption'))
+    # Empty: as set for the slideshow. A title slide uses only the colour.
+    background = models.CharField(
+        max_length=10,
+        choices=SlideshowProject.BACKGROUND_CHOICES,
+        blank=True,
+        verbose_name=_('Background')
+    )
+    background_color = models.CharField(
+        max_length=7,
+        blank=True,
+        validators=[validate_colour],
+        verbose_name=_('Colour')
+    )
+    zoom = models.CharField(
+        max_length=5,
+        choices=ZOOM_CHOICES,
+        blank=True,
+        verbose_name=_('Zoom')
+    )
+    # Only on title slides.
+    title = models.CharField(max_length=120, blank=True, verbose_name=_('Title'))
+    subtitle = models.CharField(max_length=160, blank=True, verbose_name=_('Subtitle'))
+
     # Removed in the editor; deleted for good a day later.
     removed_at = models.DateTimeField(null=True, blank=True, editable=False)
     is_library = models.BooleanField(
@@ -571,6 +687,8 @@ class SlideshowMedia(models.Model):
         """Get file URL, handling mounted storage paths."""
         from django.urls import reverse
 
+        if not self.file:
+            return ''
         # Use tools_media_stream for files that might be in mounted storage
         return reverse('tools:media_stream', args=[self.file.name])
     

@@ -1,12 +1,15 @@
 """Video generator service for slideshow creation."""
 
+from PIL import Image
+from dataclasses import dataclass
 from django.conf import settings
 from pathlib import Path
 from tools.models import SlideshowProject
 from tools.models import ToolsConfig
 from tools.rendering.h264 import disa_mp4_args
+from tools.services import slideshow_design as design
 from tools.services.slideshow_timeline import Timeline
-from tools.services.slideshow_timeline import build_timeline
+from tools.services.slideshow_timeline import timeline_of
 from tools.utils import resolve_tools_file_path
 from typing import Callable
 from typing import List
@@ -45,6 +48,19 @@ PREVIEW_HEIGHT = 360
 class VideoGeneratorError(Exception):
     """Exception raised by VideoGenerator."""
     pass
+
+
+@dataclass(frozen=True)
+class Source:
+    """What ffmpeg needs to show one slide."""
+
+    path: Path
+    is_still: bool = False         # a finished frame, see VideoGenerator.prepare_design
+    background: str = 'black'      # behind a video: blur, black, color or crop
+    color: str = '#000000'
+    zoom: str = ''                 # only with a finished frame
+    seconds: float = 0.0           # length of the zoom
+    text: Optional[Path] = None    # transparent picture above it
 
 
 class VideoGenerator:
@@ -88,10 +104,6 @@ class VideoGenerator:
             raise VideoGeneratorError("No media files found in project")
         return slides
 
-    def slide_seconds(self, slides) -> List[float]:
-        """Seconds each slide is shown: its own or the common duration."""
-        return [float(slide.duration_override or self.slide_sec) for slide in slides]
-
     def timeline(self, slides, audio_len: Optional[float], duration_mode: str = 'music') -> Timeline:
         """When each slide is shown.
 
@@ -100,7 +112,7 @@ class VideoGenerator:
         """
         until = audio_len if duration_mode == 'music' and audio_len else None
         transition = float(self.trans_dur) if self.use_transitions else 0.0
-        return build_timeline(self.slide_seconds(slides), transition, until)
+        return timeline_of(slides, self.slide_sec, transition, until)
 
     def prepare_audio(
         self, audio_path: Optional[Path], seconds: float, audio_len: Optional[float], work_dir: Path,
@@ -253,6 +265,8 @@ class VideoGenerator:
         
         # Check all files exist - handle mounted paths
         for media in media_files:
+            if media.media_type == 'title' and not media.file:
+                continue
             try:
                 media_path = resolve_tools_file_path(media.file, self.config)
                 if media_path.exists():
@@ -347,14 +361,59 @@ class VideoGenerator:
             f"{display_name} not working: {executable} (exit {result.returncode}){details}"
         )
 
-    def prepare_inputs(self, slides) -> tuple[List[Path], Optional[Path]]:
-        """Paths of the slides and of the music (None without music)."""
+    def prepare_inputs(self, slides) -> tuple[List[Optional[Path]], Optional[Path]]:
+        """Paths of the slides (None: plain colour) and of the music (None without music)."""
         try:
-            media_paths = [resolve_tools_file_path(slide.file, self.config) for slide in slides]
+            media_paths = [
+                resolve_tools_file_path(slide.file, self.config) if slide.file else None for slide in slides]
             audio = self.project.audio_files.first()
             return media_paths, resolve_tools_file_path(audio.file, self.config) if audio else None
         except (ValueError, AttributeError) as error:
             raise VideoGeneratorError(f"Media file path not found: {error}")
+
+    def prepare_design(self, slides, paths, timeline: Timeline, work_dir: Path) -> List[Optional[Source]]:
+        """Draw what the slides need besides their files; None for those never shown.
+
+        A picture on black without zoom and text is left to ffmpeg as it is,
+        so slideshows without the newer settings look as they always did.
+        """
+        size = (self.width, self.height)
+        sources: List[Optional[Source]] = [None] * len(slides)
+        for index in sorted({item.index for item in timeline.items}):
+            slide, path = slides[index], paths[index]
+            look = design.look_of(self.project, slide, index)
+            text = design.text_layer(self.project, slide, size)
+            seconds = float(slide.duration_override or self.slide_sec)
+            text_path = None
+            if slide.media_type == 'video':
+                still = None
+            elif look.background == 'black' and not look.zoom and text is None and self.is_image(path):
+                still = None
+            else:
+                try:
+                    still = design.compose(path, look, size)
+                except (OSError, ValueError, Image.DecompressionBombError) as error:
+                    raise VideoGeneratorError(f"Picture cannot be read: {path.name}: {error}") from error
+                if text and not look.zoom:
+                    still.paste(text, mask=text)
+                    text = None
+                path = work_dir / f"still_{index:04d}.png"
+                still.save(path, compress_level=1)
+            if text:
+                text_path = work_dir / f"text_{index:04d}.png"
+                text.save(text_path, compress_level=1)
+            sources[index] = Source(
+                path, still is not None, look.background, look.color, look.zoom, seconds, text_path)
+        return sources
+
+    def prepare_logo(self, work_dir: Path) -> Optional[Path]:
+        """The logo above the whole video."""
+        layer = design.logo_layer(self.project, (self.width, self.height))
+        if layer is None:
+            return None
+        path = work_dir / "logo.png"
+        layer.save(path, compress_level=1)
+        return path
 
     def _clip_input(self, item: Path, start: float, length: float) -> List[str]:
         """Input arguments for ``length`` seconds of a slide from ``start``."""
@@ -377,14 +436,56 @@ class VideoGenerator:
                 lengths[item] = 0.0
         return lengths[item]
 
-    def _slide_filter(self) -> str:
-        """Scale and pad one slide; a short video holds its last frame."""
+    def _slide_filter(self, source: Source) -> str:
+        """Scale one slide to the frame; a short video holds its last frame."""
+        size = f"{self.width}:{self.height}"
+        before = f"settb=expr=1/{self.fps},fps={self.fps},"
+        after = "format=yuv420p,setsar=1,tpad=stop=-1:stop_mode=clone"
+        if source.background == 'crop':
+            return (f"{before}scale={size}:force_original_aspect_ratio=increase,"
+                    f"crop={size},{after}")
+        if source.background == 'blur':
+            # Blurred in an eighth of the size: looks the same and is much faster.
+            small = f"{max(2, self.width // 8)}:{max(2, self.height // 8)}"
+            dark = design.BLUR_BRIGHTNESS
+            return (
+                f"{before}split[front][back];"
+                f"[back]scale={small}:force_original_aspect_ratio=increase:out_range=tv,crop={small},"
+                f"gblur=sigma={design.BLUR * self.width / 8:.2f},scale={size}:flags=bicubic,format=yuv420p,"
+                f"lutyuv=y=16+(val-16)*{dark}:u=128+(val-128)*{dark}:v=128+(val-128)*{dark},setsar=1[dark];"
+                f"[front]scale={size}:force_original_aspect_ratio=decrease:out_range=tv,setsar=1[sharp];"
+                f"[dark][sharp]overlay=(W-w)/2:(H-h)/2,{after}")
+        color = source.color.replace('#', '0x') if source.background == 'color' else 'black'
         return (
-            f"settb=expr=1/{self.fps},fps={self.fps},"
-            f"scale={self.width}:{self.height}:force_original_aspect_ratio=decrease,"
-            f"pad={self.width}:{self.height}:(ow-iw)/2:(oh-ih)/2:color=black,"
-            f"format=yuv420p,setsar=1,tpad=stop=-1:stop_mode=clone"
+            f"{before}scale={size}:force_original_aspect_ratio=decrease,"
+            f"pad={size}:(ow-iw)/2:(oh-ih)/2:color={color},{after}"
         )
+
+    def _still_filter(self, source: Source, start: float) -> str:
+        """Show a finished frame, zooming on from ``start``."""
+        chain = (f"loop=loop=-1:size=1:start=0,settb=expr=1/{self.fps},setpts=N,fps={self.fps},"
+                 f"format=yuv420p,setsar=1")
+        if source.zoom:
+            # zoompan moves in whole pixels, which trembles in a slow zoom.
+            zoom = design.zoom_expression(source.zoom, start, source.seconds, self.fps)
+            x, y = f"W*(1-1/{zoom})/2", f"H*(1-1/{zoom})/2"
+            chain += (f",perspective=x0='{x}':y0='{y}':x1='W-{x}':y1='{y}':x2='{x}':y2='H-{y}'"
+                      f":x3='W-{x}':y3='H-{y}':interpolation=cubic:eval=frame")
+        return chain
+
+    def _slide_graph(self, source: Source, start: float, length: float, first: int, name: str):
+        """Inputs from number ``first`` on and the filters that make ``[name]``."""
+        if source.is_still:
+            inputs, chain = ["-i", str(source.path)], self._still_filter(source, start)
+        else:
+            inputs, chain = self._clip_input(source.path, start, length), self._slide_filter(source)
+        # Link names inside a chain must differ between two slides.
+        for link in ('front', 'back', 'dark', 'sharp'):
+            chain = chain.replace(f"[{link}]", f"[{name}_{link}]")
+        if source.text is None:
+            return inputs, f"[{first}:v]{chain}[{name}]"
+        return [*inputs, "-i", str(source.text)], (
+            f"[{first}:v]{chain}[{name}_plain];[{name}_plain][{first + 1}:v]overlay=format=yuv420[{name}]")
 
     def _segment_output(self, frames: int, out: Path) -> List[str]:
         return [
@@ -395,11 +496,13 @@ class VideoGenerator:
             str(out),
         ]
 
-    def build_segments(self, media: List[Path], timeline: Timeline, work_dir: Path) -> List[tuple[List[str], Path]]:
+    def build_segments(
+            self, sources: List[Optional[Source]], timeline: Timeline, work_dir: Path,
+            logo: Optional[Path] = None) -> List[tuple[List[str], Path]]:
         """FFmpeg commands for the pieces of the slideshow.
 
         One command for the still part of every slide and one for every
-        transition, each with at most two inputs. A single xfade chain over
+        transition, each with at most two slides. A single xfade chain over
         all slides keeps frames of every input in memory; with long music
         (52 slides for 15 minutes) that took 7 GB and the kernel killed it.
         The pieces have identical encoding and are joined without
@@ -407,38 +510,43 @@ class VideoGenerator:
         frames of the common timeline, so many slides do not add up to a
         difference in length.
         """
-        vf = self._slide_filter()
         segments = []
         items = timeline.items
 
-        def add(first: float, last: float, inputs, filters) -> None:
+        def add(first: float, last: float, inputs, graph: str) -> None:
+            """``graph`` ends with the picture without the logo, ``[picture]``."""
             frames = round(last * self.fps) - round(first * self.fps)
             if frames < 1:
                 return
+            shown = "[picture]"
+            if logo:
+                number = inputs.count("-i")
+                inputs = [*inputs, "-i", str(logo)]
+                graph += f";[picture][{number}:v]overlay=format=yuv420[marked]"
+                shown = "[marked]"
             out = work_dir / f"seg_{len(segments):04d}.mp4"
             segments.append(([
                 self.ffmpeg, "-y", "-nostdin", "-v", "error",
-                *inputs, *filters, *self._segment_output(frames, out),
+                *inputs, "-filter_complex", graph, "-map", shown,
+                *self._segment_output(frames, out),
             ], out))
 
         for number, item in enumerate(items):
-            path = media[item.index]
+            source = sources[item.index]
             following = items[number + 1] if number + 1 < len(items) else None
             body_start = item.start + item.transition
             body_end = following.start if following else item.end
-            add(body_start, body_end,
-                self._clip_input(path, item.transition, max(body_end - body_start, 1 / self.fps)),
-                ["-vf", vf])
+            add(body_start, body_end, *self._slide_graph(
+                source, item.transition, max(body_end - body_start, 1 / self.fps), 0, 'picture'))
             if following and following.transition * self.fps >= 1:
                 trans = following.transition
                 tname = random.choice(self.TRANSITIONS_POOL) if self.transition == "random" else self.transition
-                add(following.start, following.start + trans,
-                    [*self._clip_input(path, following.start - item.start, trans),
-                     *self._clip_input(media[following.index], 0.0, trans)],
-                    ["-filter_complex",
-                     f"[0:v]{vf}[a];[1:v]{vf}[b];"
-                     f"[a][b]xfade=transition={tname}:duration={trans:.3f}:offset=0[v]",
-                     "-map", "[v]"])
+                old, old_graph = self._slide_graph(source, following.start - item.start, trans, 0, 'old')
+                new, new_graph = self._slide_graph(
+                    sources[following.index], 0.0, trans, old.count("-i"), 'new')
+                add(following.start, following.start + trans, [*old, *new],
+                    f"{old_graph};{new_graph};"
+                    f"[old][new]xfade=transition={tname}:duration={trans:.3f}:offset=0[picture]")
         return segments
 
     def build_concat_command(
@@ -509,10 +617,12 @@ class VideoGenerator:
         if progress_callback:
             progress_callback("Starting video generation...")
         try:
-            with tempfile.TemporaryDirectory(prefix="oktools_slideshow_audio_") as audio_dir:
-                audio = self.prepare_audio(audio_path, total, audio_len, Path(audio_dir))
+            with tempfile.TemporaryDirectory(prefix="oktools_slideshow_parts_") as parts:
+                audio = self.prepare_audio(audio_path, total, audio_len, Path(parts))
+                sources = self.prepare_design(slides, media_paths, timeline, Path(parts))
+                logo = self.prepare_logo(Path(parts))
                 try:
-                    self._render(media_paths, audio, unfinished, timeline, progress_callback, start)
+                    self._render(sources, audio, unfinished, timeline, progress_callback, start, logo)
                 except _FfmpegFailed as failure:
                     # Hardware encoders need drivers the container may not have.
                     hardware = self.video_codec in ("h264_nvenc", "h264_qsv", "h264_amf")
@@ -520,7 +630,7 @@ class VideoGenerator:
                         raise
                     logger.warning(f"Hardware encoder {self.video_codec} failed, falling back to libx264")
                     self.video_codec = "libx264"
-                    self._render(media_paths, audio, unfinished, timeline, progress_callback, start)
+                    self._render(sources, audio, unfinished, timeline, progress_callback, start, logo)
             if not unfinished.exists():
                 raise VideoGeneratorError("Output file was not created")
             target = output_dir / filename
@@ -544,12 +654,13 @@ class VideoGenerator:
             progress_callback("Video generation completed successfully")
         return target
 
-    def _render(self, media_paths, audio_path, output_path, timeline, progress_callback, audio_start=0.0) -> None:
+    def _render(self, sources, audio_path, output_path, timeline, progress_callback, audio_start=0.0,
+                logo=None) -> None:
         """Run the FFmpeg steps that write ``output_path``."""
         # Pieces are written locally: many small files on the NAS are slow.
         with tempfile.TemporaryDirectory(prefix="oktools_slideshow_") as tmp:
             work_dir = Path(tmp)
-            segments = self.build_segments(media_paths, timeline, work_dir)
+            segments = self.build_segments(sources, timeline, work_dir, logo)
             for number, (cmd, _out) in enumerate(segments, start=1):
                 if progress_callback:
                     progress_callback(f"Segment {number}/{len(segments)}")

@@ -63,6 +63,11 @@
             <input type="file" id="fileInput" multiple accept="{{ media_accept }}" hidden>
         </div>
         <div id="libraryTab" hidden><div id="mediaLibrary"></div></div>
+        <div class="editor-row" style="margin-top: 15px;">
+            <button type="button" class="editor-button" id="addTitle">{% trans '+ Title slide' %}</button>
+            <button type="button" class="editor-button" id="addClosing">{% trans '+ Closing slide' %}</button>
+            <span class="editor-hint">{% trans 'Heading and second line on a colour or a picture' %}</span>
+        </div>
 
         <h3>{% trans 'Slides in the slideshow' %} <span class="editor-hint">{% trans 'Drag to reorder. Without own seconds a slide is shown for the common duration.' %}</span></h3>
         <div class="editor-row">
@@ -114,13 +119,47 @@
                     <option value="trim">{% trans 'Trim Audio' %}</option>
                 </select></label>
         </div>
+        <h3>{% trans 'Design' %} <span class="editor-hint">{% trans 'For all slides. Background and zoom can be different on single slides.' %}</span></h3>
+        <div class="editor-settings">
+            <label>{% trans 'Background' %}
+                <select data-setting="background">
+                    {% for value, label in slideshow_model.BACKGROUND_CHOICES %}<option value="{{ value }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+                <small>{% trans 'Behind pictures that do not fill the frame' %}</small></label>
+            <label id="colourField">{% trans 'Colour' %}
+                <input type="color" data-setting="background_color"></label>
+            <label class="is-check"><input type="checkbox" data-setting="zoom"> {% trans 'Slow zoom' %}</label>
+        </div>
+        <div class="editor-settings" style="margin-top: 20px;">
+            <label>{% trans 'Style of the captions' %}
+                <select data-setting="caption_style">
+                    {% for value, label in slideshow_model.CAPTION_STYLE_CHOICES %}<option value="{{ value }}">{{ label }}</option>
+                    {% endfor %}
+                </select></label>
+            <label id="captionPlace">{% trans 'Place of the captions' %}
+                <select data-setting="caption_position">
+                    {% for value, label in slideshow_model.CAPTION_POSITION_CHOICES %}<option value="{{ value }}">{{ label }}</option>
+                    {% endfor %}
+                </select></label>
+            <label>{% trans 'Logo' %}
+                <select data-setting="logo_corner" {% if not has_logo %}disabled{% endif %}>
+                    {% for value, label in slideshow_model.LOGO_CORNER_CHOICES %}<option value="{{ value }}">{{ label }}</option>
+                    {% endfor %}
+                </select>
+                {% if not has_logo %}<small>{% trans 'There is no logo in the settings of the organization.' %}</small>{% endif %}</label>
+        </div>
         <h3>{% trans 'Transitions' %}</h3>
         <div class="editor-settings">
             <label class="is-check"><input type="checkbox" data-setting="use_transitions"> {% trans 'Use Transitions' %}</label>
             <label>{% trans 'Transition Type' %}
                 <select data-setting="transition_type">
-                    {% for value, label in transition_choices %}<option value="{{ value }}">{{ label }}</option>
+                    {% for value, label in calm_transitions %}<option value="{{ value }}">{{ label }}</option>
                     {% endfor %}
+                    <optgroup label="{% trans 'More' %}">
+                    {% for value, label in other_transitions %}<option value="{{ value }}">{{ label }}</option>
+                    {% endfor %}
+                    </optgroup>
                 </select></label>
             <label>{% trans 'Transition Duration' %}
                 <input type="number" data-setting="transition_duration" min="0.1" step="0.1">
@@ -142,11 +181,49 @@
 
 <div class="section" id="player">
     <h2>{% trans 'Preview' %}</h2>
-    <div class="player-stage" id="playerStage"></div>
-    <div class="player-controls">
-        <button type="button" class="editor-button" id="playerToggle" aria-label="{% trans 'Play or pause' %}">▶</button>
-        <input type="range" id="playerSeek" min="0" max="0" step="0.01" value="0" aria-label="{% trans 'Position' %}">
-        <span id="playerTime"></span>
+    <div class="player-columns">
+    <div class="player-main">
+        <div class="player-stage" id="playerStage"><img id="playerLogo" alt="" hidden></div>
+        <div class="player-controls">
+            <button type="button" class="editor-button" id="playerToggle" aria-label="{% trans 'Play or pause' %}">▶</button>
+            <input type="range" id="playerSeek" min="0" max="0" step="0.01" value="0" aria-label="{% trans 'Position' %}">
+            <span id="playerTime"></span>
+        </div>
+    </div>
+    <fieldset class="editor-fields slide-panel" id="slidePanel" hidden>
+        <div class="editor-row">
+            <h3 id="panelHead"></h3>
+            <button type="button" class="editor-button" id="panelBefore" aria-label="{% trans 'Previous slide' %}">‹</button>
+            <button type="button" class="editor-button" id="panelNext" aria-label="{% trans 'Next slide' %}">›</button>
+            <button type="button" class="editor-button" id="panelClose" aria-label="{% trans 'Close' %}">✕</button>
+        </div>
+        <label class="for-picture">{% trans 'Caption' %}
+            <textarea data-slide="caption" rows="2" maxlength="160"></textarea>
+            <small>{% trans 'At most two lines; long texts get smaller' %}</small></label>
+        <label class="for-title">{% trans 'Title' %} <input type="text" data-slide="title" maxlength="120"></label>
+        <label class="for-title">{% trans 'Subtitle' %} <input type="text" data-slide="subtitle" maxlength="160"></label>
+        <label class="for-picture">{% trans 'Background' %}
+            <select data-slide="background">
+                <option value="">{% trans 'As in the slideshow' %}</option>
+                {% for value, label in slideshow_model.BACKGROUND_CHOICES %}<option value="{{ value }}">{{ label }}</option>
+                {% endfor %}
+            </select></label>
+        <label id="panelColour">{% trans 'Colour' %} <input type="color" data-slide="background_color"></label>
+        <label id="panelZoom">{% trans 'Zoom' %}
+            <select data-slide="zoom">
+                {% for value, label in zoom_choices %}<option value="{{ value }}">{{ label }}</option>
+                {% endfor %}
+            </select></label>
+        <div class="for-title">
+            <div class="editor-row">
+                <button type="button" class="editor-button" id="titleUpload">{% trans 'Upload picture' %}</button>
+                <button type="button" class="editor-button" id="titleLibrary">{% trans 'From the library' %}</button>
+                <button type="button" class="editor-button is-danger" id="titlePlain">{% trans 'Remove picture' %}</button>
+            </div>
+            <input type="file" id="titleInput" accept="{{ image_accept }}" hidden>
+            <div id="titlePictures" class="title-pictures" hidden></div>
+        </div>
+    </fieldset>
     </div>
     <p class="editor-hint">{% trans 'The player shows every transition as a simple fade. To see the real picture, check an excerpt: 15 seconds in low quality from the selected slide, or from the slide in the player.' %}</p>
     <button type="button" class="editor-button" id="checkButton" disabled>{% trans 'Check excerpt' %}</button>
@@ -179,12 +256,14 @@
         <span class="slide-number"></span>
         <div class="slide-body">
             <div class="slide-name"></div>
+            <div class="slide-caption"></div>
             <div class="slide-line">
                 <span class="slide-start" title="{% trans 'Shown from' %}"></span>
                 <label class="editor-label"><input type="number" class="slide-seconds" min="0.5" max="3600" step="0.1" aria-label="{% trans 'Own duration in seconds' %}"> s</label>
             </div>
             <div class="slide-line">
                 <button type="button" class="editor-button slide-play" title="{% trans 'Play from here' %}" aria-label="{% trans 'Play from here' %}">▶</button>
+                <button type="button" class="editor-button slide-edit" title="{% trans 'Caption, background and zoom' %}" aria-label="{% trans 'Caption, background and zoom' %}">✎</button>
                 <button type="button" class="editor-button is-danger slide-remove">{% trans 'Remove' %}</button>
             </div>
         </div>
@@ -227,6 +306,8 @@ const editorText = {
     tooLarge: '{% trans "The file is too large for the server." as text %}{{ text|escapejs }}',
     addedToLibrary: '{% trans "Added to the library: {n}" as text %}{{ text|escapejs }}',
     inLibrary: '{% trans "Already in the library." as text %}{{ text|escapejs }}',
+    slide: '{% trans "Slide {n}" as text %}{{ text|escapejs }}',
+    noPictures: '{% trans "There are no pictures in the library." as text %}{{ text|escapejs }}',
     added: '{% trans "Added to the slideshow: {n}" as text %}{{ text|escapejs }}',
     musicAdded: '{% trans "Audio added to project" as text %}{{ text|escapejs }}',
     replaceVideo: '{% trans "Make the video again? The finished one is replaced as soon as the new one is ready." as text %}{{ text|escapejs }}',

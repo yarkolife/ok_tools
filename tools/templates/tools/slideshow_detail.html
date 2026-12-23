@@ -160,6 +160,18 @@
                 <div class="info-label">{% trans 'Transitions' %}</div>
                 <div>{% if project.use_transitions %}{{ project.get_transition_type_display }}{% else %}{% trans 'Disabled' %}{% endif %}</div>
             </div>
+            <div class="info-item">
+                <div class="info-label">{% trans 'Background' %}</div>
+                <div>{{ project.get_background_display }}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">{% trans 'Slow zoom' %}</div>
+                <div>{{ project.zoom|yesno }}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">{% trans 'Logo' %}</div>
+                <div>{{ project.get_logo_corner_display }}</div>
+            </div>
         </div>
     </div>
     
@@ -171,13 +183,17 @@
             <div class="media-item">
                 {% if media.media_type == 'image' %}
                 <img src="{{ media.get_file_url }}" alt="{{ media.file.name }}">
+                {% elif media.media_type == 'title' %}
+                <div style="width: 100%; height: 150px; padding: 10px; box-sizing: border-box; overflow: hidden; background: {{ media.background_color|default:project.background_color }}{% if media.file %} url('{{ media.get_file_url }}') center / cover{% endif %}; display: flex; align-items: center; justify-content: center; text-align: center; color: white; text-shadow: 0 0 4px #000; border-radius: 4px;">
+                    {{ media.title }}
+                </div>
                 {% else %}
                 <div style="width: 100%; height: 150px; background: #000; display: flex; align-items: center; justify-content: center; color: white; border-radius: 4px;">
                     🎥 {% trans 'Video' %}
                 </div>
                 {% endif %}
                 <div style="margin-top: 5px; font-size: 12px; color: var(--ok-ink-3, #666);">
-                    #{{ media.order }} - {{ media.media_type|title }}
+                    #{{ forloop.counter }} - {{ media.get_media_type_display }}{% if media.caption %}<br>{{ media.caption }}{% endif %}
                 </div>
             </div>
             {% empty %}

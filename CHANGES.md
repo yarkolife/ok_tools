@@ -1,3 +1,20 @@
+2026-12-23 (Version 4.104.0)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: Migration
+
+* **tools: design of slideshows**
+  * Background for pictures and videos that do not fill the frame: blurred copy, black, own colour, or filling the frame with the edges cut off. New slideshows start with the blurred copy, existing ones stay black and are rendered as before.
+  * *Langsamer Zoom*: pictures come closer and move away in turn. Off by default.
+  * Captions of at most two lines, on a dark plate, with a shadow, or large in the centre; at the bottom left or in the middle. Long texts get smaller, they are never cut off.
+  * *Titelfolie* and *Schlussfolie* add a slide with title and subtitle on a colour or a picture. When the slides repeat until the music ends, the title is shown only at the beginning and the closing slide only at the end.
+  * The logo from the settings of the organization in a corner of the whole video. Off by default.
+  * The five calm transitions come first, the others stand under *Weitere*. New slideshows start with a crossfade instead of a random transition.
+  * Background, zoom and caption of a single slide are set next to the player (✎ on the slide). The player shows all of it as the video will.
+* **tools: slideshows outlive the account of their author.** They used to be deleted with it, together with their files. Now they stay without an author; only an administrator can delete them.
+* The manual chapter *Diashow* describes the design.
+
 2026-12-23 (Version 4.103.0)
 ============================
 

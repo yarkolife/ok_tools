@@ -1,10 +1,13 @@
 """Views for Tools module."""
 
 from .models import AudioNormalizeJob
+from .models import SlideshowMedia
 from .models import SlideshowProject
 from .models import ToolsConfig
+from .services import slideshow_design
 from .services.audio_normalizer import PresetError
 from .services.audio_normalizer import load_audio_presets
+from .services.uploads import IMAGE_EXTENSIONS
 from .services.uploads import allowed_audio_extensions
 from .services.uploads import allowed_media_extensions
 from .tasks import slideshow_cleanup_days
@@ -370,7 +373,14 @@ class SlideshowCreatorView(UserPassesTestMixin, LoginRequiredMixin, TemplateView
         context['audio_accept'] = ','.join(f'.{ext}' for ext in allowed_audio_extensions(config))
 
         # Transition choices
-        context['transition_choices'] = SlideshowProject.TRANSITION_CHOICES
+        calm = SlideshowProject.CALM_TRANSITIONS
+        context['calm_transitions'] = [one for one in SlideshowProject.TRANSITION_CHOICES if one[0] in calm]
+        context['other_transitions'] = [one for one in SlideshowProject.TRANSITION_CHOICES if one[0] not in calm]
+        context['slideshow_model'] = SlideshowProject
+        context['zoom_choices'] = SlideshowMedia.ZOOM_CHOICES
+        context['has_logo'] = slideshow_design.logo_file() is not None
+        context['image_accept'] = ','.join(
+            f'.{ext}' for ext in allowed_media_extensions(config) if ext in IMAGE_EXTENSIONS)
         
         context['tools_enabled'] = True
         return context
@@ -1122,6 +1132,31 @@ def slideshow_output_stream(request, project_id: int):
 def slideshow_preview_stream(request, project_id: int):
     """Stream the short sample of a slideshow."""
     return _stream_slideshow(request, project_id, 'preview_file')
+
+
+def slideshow_layer(request, project_id: int, what: str):
+    """The caption or title of a slide, or the logo, as the video will show it."""
+    check_tools_enabled()
+
+    if not request.user.is_authenticated or not request.user.is_staff:
+        raise Http404("Not found")
+
+    project = get_object_or_404(SlideshowProject, id=project_id)
+    width = min(1280, project.width)
+    size = (width, max(1, round(width * project.height / project.width)))
+    if what == 'logo':
+        layer = slideshow_design.logo_layer(project, size)
+    elif what.isdecimal():
+        layer = slideshow_design.text_layer(project, get_object_or_404(project.media_files, pk=what), size)
+    else:
+        layer = None
+    if layer is None:
+        raise Http404("Not found")
+    response = HttpResponse(content_type='image/png')
+    layer.save(response, 'PNG')
+    # The page asks with a new address when the picture changes.
+    response['Cache-Control'] = 'private, max-age=86400'
+    return response
 
 
 def _stream_slideshow(request, project_id: int, field: str):

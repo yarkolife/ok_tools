@@ -4742,5 +4742,178 @@ msgstr "{n} Folien"
 msgid "{n} slides removed"
 msgstr "{n} Folien entfernt"
 
+#: tools/templates/tools/slideshow_creator.html
+msgid "+ Closing slide"
+msgstr "+ Schlussfolie"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "+ Title slide"
+msgstr "+ Titelfolie"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "As in the slideshow"
+msgstr "Wie in der Diashow"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "At most two lines; long texts get smaller"
+msgstr "Höchstens zwei Zeilen; lange Texte werden kleiner"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Background"
+msgstr "Hintergrund"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Behind pictures that do not fill the frame"
+msgstr "Hinter Bildern, die den Rahmen nicht füllen"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Blurred copy"
+msgstr "Unscharfe Kopie des Bildes"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Bottom centre"
+msgstr "Unten Mitte"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Bottom left"
+msgstr "Unten links"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Caption, background and zoom"
+msgstr "Bildunterschrift, Hintergrund und Zoom"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Colour"
+msgstr "Farbe"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Come closer"
+msgstr "Näher kommen"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Crossfade"
+msgstr "Überblenden"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Deleted account"
+msgstr "Gelöschtes Konto"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Design"
+msgstr "Gestaltung"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Fill the picture, cut the edges"
+msgstr "Bild füllt den Rahmen, Ränder abgeschnitten"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "For all slides. Background and zoom can be different on single slides."
+msgstr "Für alle Folien. Hintergrund und Zoom lassen sich an einzelnen Folien ändern."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "From the library"
+msgstr "Aus der Bibliothek"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Heading and second line on a colour or a picture"
+msgstr "Titel und Untertitel auf einer Farbe oder einem Bild"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Large in the centre"
+msgstr "Groß in der Mitte"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Logo"
+msgstr "Logo"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Move away"
+msgstr "Sich entfernen"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Next slide"
+msgstr "Nächste Folie"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "No logo"
+msgstr "Kein Logo"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "No zoom"
+msgstr "Kein Zoom"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "On a dark plate"
+msgstr "Auf dunkler Fläche"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Own colour"
+msgstr "Eigene Farbe"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Pictures slowly come closer and move away in turn"
+msgstr "Bilder kommen abwechselnd langsam näher und entfernen sich"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Place of the captions"
+msgstr "Platz der Bildunterschriften"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Please choose a colour."
+msgstr "Bitte eine Farbe wählen."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Please choose a picture."
+msgstr "Bitte ein Bild wählen."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Previous slide"
+msgstr "Vorherige Folie"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Remove picture"
+msgstr "Bild entfernen"
+
+#: tools/templates/tools/slideshow_creator.html
+#, python-brace-format
+msgid "Slide {n}"
+msgstr "Folie {n}"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Slow zoom"
+msgstr "Langsamer Zoom"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Style of the captions"
+msgstr "Stil der Bildunterschriften"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Text with shadow"
+msgstr "Text mit Schatten"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "There are no pictures in the library."
+msgstr "In der Bibliothek sind keine Bilder."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "There is no logo in the settings of the organization."
+msgstr "In den Einstellungen der Organisation ist kein Logo hinterlegt."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "This slide does not exist any more."
+msgstr "Diese Folie gibt es nicht mehr."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Title slide"
+msgstr "Titelfolie"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Upload picture"
+msgstr "Bild hochladen"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Zoom"
+msgstr "Zoom"
+
 #~ msgid "Instagram posts"
 #~ msgstr "Instagram-Posts"
