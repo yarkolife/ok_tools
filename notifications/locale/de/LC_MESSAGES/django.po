@@ -1899,3 +1899,20 @@ msgstr ""
 
 msgid "{user}: {error}"
 msgstr "{user}: {error}"
+
+#: notifications/event_types.py
+msgid "Planned video is not fit for broadcast"
+msgstr "Geplantes Video ist nicht sendefähig"
+
+#: notifications/event_types.py
+msgid "A video planned for the next days has the wrong format, no sound, or is damaged."
+msgstr "Ein Video, das für die nächsten Tage geplant ist, hat das falsche Format, keinen Ton oder ist beschädigt."
+
+#: notifications/event_types.py
+#, python-brace-format
+msgid "{date}, {start}: {number} {title} ({reasons})"
+msgstr "{date}, {start}: {number} {title} ({reasons})"
+
+#: notifications/event_types.py
+msgid "How far ahead the plan is checked for unfit files."
+msgstr "Wie viele Tage im Voraus die Dateien im Plan geprüft werden."

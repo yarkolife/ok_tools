@@ -34,6 +34,7 @@ PROCESS_EVENT_TYPES = {
     'media_files.new_video',
     'media_files.orphan_video',
     'media_files.format_mismatch',
+    'media_files.planned_unfit',
     'media_files.missing_reel',
     'media_files.missing_cover',
     'media_files.reel_post_today',
@@ -61,6 +62,7 @@ SCAN_STATE_EVENT_TYPES = {
     'licenses.confirmed_without_video',
     'media_files.orphan_video',
     'media_files.format_mismatch',
+    'media_files.planned_unfit',
     'media_files.reel_post_today',
     'media_files.storage_low',
     'media_files.storage_unavailable',
@@ -448,6 +450,9 @@ def inactive_event_ids(events: Iterable[NotificationEvent]) -> Set[int]:
         'licenses.new_unconfirmed', 'licenses.unconfirmed_aging')
     active = _supersede(
         active, grouped,
+        'media_files.format_mismatch', 'media_files.planned_unfit')
+    active = _supersede(
+        active, grouped,
         'registration.new_profile', 'registration.unverified_aging')
     return {event.pk for event in process_events} - active
 
@@ -476,7 +481,8 @@ def refresh_missing_asset_events() -> int:
     for code in (
             'media_files.missing_reel',
             'media_files.missing_cover',
-            'media_files.reel_post_today'):
+            'media_files.reel_post_today',
+            'media_files.planned_unfit'):
         if not config.is_enabled(code):
             continue
         check = registry.get_check(code)

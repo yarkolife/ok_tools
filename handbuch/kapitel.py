@@ -58,8 +58,8 @@ KAPITEL: Tuple[Kapitel, ...] = (
             'Eigentümer festlegen, Etikett drucken und aufkleben, ausleihen '
             '(geführt oder mit dem Scanner) und zurücknehmen.'
         ),
-        version='4.105.0',
-        stand=date(2026, 12, 23),
+        version='4.106.0',
+        stand=date(2026, 12, 24),
         icon='inventory_2',
         requires=('inventory', 'rental'),
         pfade=(
@@ -84,8 +84,8 @@ KAPITEL: Tuple[Kapitel, ...] = (
             'eine Freigabe veröffentlicht ihn auf Instagram, Facebook und der '
             'Website, jeweils mit eigenem Text.'
         ),
-        version='4.105.0',
-        stand=date(2026, 12, 23),
+        version='4.106.0',
+        stand=date(2026, 12, 24),
         icon='campaign',
         requires=('beitraege',),
         pfade=(
@@ -106,8 +106,8 @@ KAPITEL: Tuple[Kapitel, ...] = (
             'eigenen Zahlen als Bild für Storys und YouTube, erstellt und per '
             'E-Mail verschickt mit zwei Knöpfen; dazu das Jahr des ganzen Kanals.'
         ),
-        version='4.105.0',
-        stand=date(2026, 12, 23),
+        version='4.106.0',
+        stand=date(2026, 12, 24),
         icon='auto_awesome',
         requires=('rueckblick',),
         pfade=(
@@ -122,8 +122,8 @@ KAPITEL: Tuple[Kapitel, ...] = (
             'der gemeinsamen Bibliothek übernehmen, Dauer, Musik und Gestaltung '
             'einstellen, Vorschau ansehen, kopieren und vor dem Aufräumen schützen.'
         ),
-        version='4.105.0',
-        stand=date(2026, 12, 23),
+        version='4.106.0',
+        stand=date(2026, 12, 24),
         icon='slideshow',
         requires=('tools',),
         pfade=(
@@ -137,6 +137,23 @@ KAPITEL: Tuple[Kapitel, ...] = (
         ),
     ),
     Kapitel(
+        slug='sendefaehige-videos',
+        title='Sendefähige Videos',
+        summary=(
+            'Was „Nicht sendefähig“ und „Hinweis“ im Sendeplan bedeuten und wie '
+            'aus einem unpassenden Video mit einem Knopf eine passende Version wird.'
+        ),
+        version='4.106.0',
+        stand=date(2026, 12, 24),
+        icon='fact_check',
+        requires=('media_files', 'planung'),
+        pfade=(
+            'media_files/broadcast_check.py',
+            'media_files/convert.py',
+            'ok_tools/static/ok_tools/js/broadcast_check.js',
+        ),
+    ),
+    Kapitel(
         slug='einstellungen',
         title='Einstellungen für Administratoren',
         summary=(
@@ -144,8 +161,8 @@ KAPITEL: Tuple[Kapitel, ...] = (
             'Feld für Feld, Benachrichtigungen, Stammdaten, periodische Aufgaben '
             'und was nur in der .env eingestellt wird.'
         ),
-        version='4.105.0',
-        stand=date(2026, 12, 23),
+        version='4.106.0',
+        stand=date(2026, 12, 24),
         icon='settings',
         pfade=(
             'ok_tools/admin.py',

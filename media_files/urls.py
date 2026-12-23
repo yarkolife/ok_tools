@@ -21,6 +21,8 @@ urlpatterns = [
     path('render/submit/', views.render_video, name='render_submit'),
     path('render/video/<int:video_id>/', views.render_video_admin, name='render_video_admin'),
     
+    path('convert/<int:video_id>/', views.convert_for_broadcast, name='convert_for_broadcast'),
+
     # Preset management - redirect to admin
     path('presets/<int:preset_id>/edit/', redirect_to_admin_preset_edit, name='preset_edit'),
 ]

@@ -3468,6 +3468,93 @@ msgstr ""
 "Video-Rendering gestartet. Sie können den Fortschritt unter Dateioperationen "
 "verfolgen."
 
+#: media_files/broadcast_check.py
+msgid "The file cannot be read"
+msgstr "Die Datei ist nicht lesbar"
+
+#: media_files/broadcast_check.py
+msgid "The file breaks off, the end is missing"
+msgstr "Die Datei bricht ab, das Ende fehlt"
+
+#: media_files/broadcast_check.py
+msgid "The server cannot read the video codec"
+msgstr "Der Server kann den Video-Codec nicht lesen"
+
+#: media_files/broadcast_check.py
+msgid "No picture"
+msgstr "Kein Bild"
+
+#: media_files/broadcast_check.py
+msgid "No sound"
+msgstr "Kein Ton"
+
+#: media_files/broadcast_check.py
+#, python-format
+msgid "%(actual)s instead of %(expected)s frames per second"
+msgstr "%(actual)s statt %(expected)s Bilder pro Sekunde"
+
+#: media_files/broadcast_check.py
+#, python-format
+msgid "%(actual)s instead of %(expected)s"
+msgstr "%(actual)s statt %(expected)s"
+
+#: media_files/broadcast_check.py
+msgid "Not fit for broadcast"
+msgstr "Nicht sendefähig"
+
+#: media_files/broadcast_check.py
+msgid "Format note"
+msgstr "Hinweis"
+
+#: media_files/broadcast_check.py
+msgid "Converting does not help. Please export and upload the file again."
+msgstr "Umwandeln hilft hier nicht. Bitte die Datei neu exportieren und hochladen."
+
+#: media_files/broadcast_check.py
+msgid "Being converted …"
+msgstr "Wird umgewandelt …"
+
+#: media_files/broadcast_check.py
+#, python-format
+msgid "There is already a suitable version: %(name)s"
+msgstr "Passende Version vorhanden: %(name)s"
+
+#: media_files/broadcast_check.py
+msgid "Convert for broadcast"
+msgstr "Für die Sendung umwandeln"
+
+#: media_files/broadcast_check.py
+msgid "Broadcast format"
+msgstr "Sendeformat"
+
+#: media_files/broadcast_check.py
+msgid "Only a note (SD)"
+msgstr "Nur Hinweis (SD)"
+
+#: media_files/broadcast_check.py
+msgid "Only staff members can convert videos."
+msgstr "Nur Mitarbeitende können Videos umwandeln."
+
+#: media_files/broadcast_check.py
+msgid "This file does not need to be converted or cannot be converted."
+msgstr "Diese Datei muss oder kann nicht umgewandelt werden."
+
+#: media_files/broadcast_check.py
+msgid "This video is already being converted."
+msgstr "Dieses Video wird schon umgewandelt."
+
+#: media_files/broadcast_check.py
+msgid "There is already a suitable version of this video."
+msgstr "Von diesem Video gibt es schon eine passende Version."
+
+#: media_files/broadcast_check.py
+msgid "The file is not on the storage at the moment."
+msgstr "Die Datei ist gerade nicht auf dem Speicher erreichbar."
+
+#: media_files/broadcast_check.py
+msgid "The conversion could not be started."
+msgstr "Die Umwandlung ließ sich nicht starten."
+
 #~ msgid "Check task results for progress"
 #~ msgstr "Überprüfen Sie die Aufgabenresultate für den Fortschritt"
 

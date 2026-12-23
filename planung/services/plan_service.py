@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from django.apps import apps
 from django.contrib.auth.models import AnonymousUser
 from django.core.cache import cache
 from django.db import transaction
@@ -141,6 +142,16 @@ def _saved_duration(value) -> float | None:
         return None
 
 
+def broadcast_marks(numbers) -> dict:
+    """Mark (HTML) of the files that are not fit for broadcast, by number."""
+    if not apps.is_installed("media_files"):
+        return {}
+    from media_files import broadcast_check
+
+    files = broadcast_check.broadcast_files(numbers)
+    return {number: str(broadcast_check.mark(video)) for number, video in files.items()}
+
+
 def enrich_plan_items(items: list[dict]) -> list[dict]:
     """Enrich stored items with actual license/video metadata."""
     from licenses.models import YouthProtectionWindow
@@ -151,6 +162,7 @@ def enrich_plan_items(items: list[dict]) -> list[dict]:
     licenses_dict = {}
     video_files_dict = {}
     durations = {}
+    marks = broadcast_marks(license_numbers)
     youth_windows = YouthProtectionWindow.enforced_windows()
 
     if license_numbers:
@@ -200,6 +212,8 @@ def enrich_plan_items(items: list[dict]) -> list[dict]:
                 "filename": actual.filename,
             }
         enriched_item["license_id"] = license_obj.id
+        # Not for live broadcasts: their file, if any, is not what goes on air.
+        enriched_item["broadcast_mark"] = "" if license_obj.is_live else marks.get(license_number, "")
         # Carried along so a plan saved before a window changed is still shown
         # as violating it when the day is reopened.
         window = youth_windows.get(license_obj.youth_protection_category)

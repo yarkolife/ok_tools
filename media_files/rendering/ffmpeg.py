@@ -1585,7 +1585,9 @@ def render_plain_encode(
     else:
         cmd.extend(["-map", "1:a"])
 
-    cmd.extend(_encode_args(encode))
+    # Silence after the sound: "-shortest" must end the file with the picture,
+    # not cut off the credits of a film whose sound ends earlier.
+    cmd.extend(f"{arg},apad" if arg == LOUDNORM_FILTER else arg for arg in _encode_args(encode))
     cmd.extend(disa_mp4_args(encode.vcodec))
     cmd.extend(["-shortest", str(out_path)])
     _run(cmd, timeout=_render_timeout(_duration_seconds(main_video)))

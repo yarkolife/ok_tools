@@ -385,6 +385,8 @@
   background-color: #fee2e2;
 }
 
+.plan-broadcast { margin-top: 4px; }
+
 /* Duration of a row whose file changed since the day was saved. */
 #licenseTable tbody td.plan-duration-changed {
   color: #b45309;

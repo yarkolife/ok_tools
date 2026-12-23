@@ -481,3 +481,15 @@ html.dark .ok-btn--destructive:hover { background: #dc2626; }
 .ok-notes strong { color: var(--ok-ink); }
 .ok-list { margin: 0; padding-left: 18px; display: grid; gap: 4px; }
 .ok-grid-2 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); }
+
+/* Mark of a video file that is not fit for broadcast (media_files/broadcast_check.py) */
+.ok-broadcast { display: inline-block; max-width: 22rem; padding: 2px 7px; border-radius: 4px; font-size: 12px;
+    line-height: 1.35; white-space: normal; background: var(--ok-warning-soft); color: var(--ok-warning-ink); }
+.ok-broadcast--bad { background: var(--ok-danger-soft); color: var(--ok-danger-ink); }
+.ok-broadcast-hint { display: block; max-width: 22rem; margin-top: 3px; font-size: 12px; white-space: normal;
+    color: var(--ok-ink-3); overflow-wrap: anywhere; }
+.ok-broadcast-hint.is-error { color: var(--ok-danger-ink); }
+.ok-broadcast-convert { display: block; margin-top: 4px; padding: 4px 9px; border: 1px solid var(--ok-line-2);
+    border-radius: 5px; background: var(--ok-surface); color: var(--ok-ink); font-size: 12px; cursor: pointer; }
+.ok-broadcast-convert:hover { background: var(--ok-surface-2); }
+.ok-broadcast-convert:disabled { opacity: .55; cursor: default; }

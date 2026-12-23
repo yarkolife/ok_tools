@@ -424,7 +424,7 @@
     }
 
     function rowTitle($row) {
-      const text = $row.find('td').eq(3).text().trim();
+      const text = titleText($row).trim();
       return text || String($row.data('license-number') || '');
     }
 
@@ -784,6 +784,7 @@
                       '</tr>');
                     $row.data('is-live', isLive);
                     $row.data('youth-protection', item.youth_protection || null);
+                    showBroadcastMark($row, item.broadcast_mark);
                     if (item.duration_changed) {
                       // The file changed since the day was saved: the row
                       // already has the new duration; saving keeps it.
@@ -1152,6 +1153,18 @@
       return '<span class="license-number">' + link + live + '</span>' + edit;
     }
 
+    // Title of a row as it is saved, without the mark below it.
+    function titleText($row) {
+      return $row.find('td').eq(3).clone().children('.plan-broadcast').remove().end().text();
+    }
+
+    // Mark of a file that is not fit for broadcast; the server sends ready HTML.
+    function showBroadcastMark($row, mark) {
+      const $cell = $row.find('td').eq(3);
+      $cell.find('.plan-broadcast').remove();
+      if (mark) $cell.append($('<div class="plan-broadcast">').html(mark));
+    }
+
     // Actions cell: contributions of the license, drag handle, remove.
     function actionsCellHtml(number, licenseId) {
       const contributions = licenseId
@@ -1175,6 +1188,7 @@
         cells.eq(2).html(numberCellHtml(data.number, licenseId, isLive));
         cells.eq(6).html(actionsCellHtml(data.number, licenseId));
         cells.eq(3).text(data.title + (data.subtitle ? ' – ' + data.subtitle : ''));
+        showBroadcastMark($row, data.broadcast_mark);
         cells.eq(4).text(data.sender_responsible || data.author || '');
         cells.eq(5).text(formatTime(data.duration_seconds))
           .removeClass('plan-duration-changed').removeAttr('data-note title');
@@ -1263,6 +1277,7 @@
           '</tr>');
         $row.data('is-live', isLive);
         $row.data('youth-protection', data.youth_protection || null);
+        showBroadcastMark($row, data.broadcast_mark);
 
         const $input = $row.find('.start-time-input');
         setDesiredTime($input, startTimeDisplay);
@@ -1653,7 +1668,7 @@
 
       $('#licenseTable tbody tr:not(.gap-row)').each(function (index) {
           const $row = $(this);
-          const titleCell = $row.find('td').eq(3).text(); // index changed
+          const titleCell = titleText($row); // index changed
           let title = titleCell;
           let subtitle = "";
           if (titleCell.includes(' – ')) {
@@ -1903,7 +1918,7 @@
         if (linkText) {
           licenseNumber = linkText.trim();
         }
-        const titleCell = $row.find('td').eq(3).text();
+        const titleCell = titleText($row);
         let [title, subtitle] = titleCell.split(' – ', 2);
         const senderResponsible = $row.find('td.sender-responsible').text();
         const durationText = $row.find('td').eq(5).text(); // Duration is now column 5

@@ -1082,6 +1082,10 @@ CELERY_BEAT_SCHEDULE = {
         'schedule': parse_crontab_env('CELERY_BEAT_CLEANUP_OLD_FILE_OPERATIONS', '0 1 * * 0'),
         'kwargs': {'older_than_days': 30, 'keep_failed': True},
     },
+    'examine_file_ends': {
+        'task': 'media_files.tasks.examine_file_ends',
+        'schedule': parse_crontab_env('CELERY_BEAT_EXAMINE_FILE_ENDS', '10,30,50 * * * *'),
+    },
     'cleanup_missing_files': {
         'task': 'media_files.tasks.run_cleanup_missing_files',
         'schedule': parse_crontab_env('CELERY_BEAT_CLEANUP_MISSING_FILES', '0 5 * * 0'),

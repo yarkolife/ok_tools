@@ -794,6 +794,9 @@ class ArchiveMediumTypeFilter(admin.SimpleListFilter):
 class LicenseAdmin(ExportMixin, ModelAdmin):
     """How should the Licenses be shown on the admin site."""
 
+    class Media:
+        js = ('ok_tools/js/broadcast_check.js',)
+
     form = LicenseAdminForm
     resource_classes = [LicenseResource]
     export_form_class = ExportForm
@@ -977,6 +980,13 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
                             _('Sync from Video')
                         )
                 
+                broadcast_mark = ''
+                if video_file.is_available and not obj.is_live:
+                    from media_files.broadcast_check import mark
+                    broadcast_mark = mark(video_file)
+                    if broadcast_mark:
+                        broadcast_mark = format_html('<br>{}', broadcast_mark)
+
                 # Render button if video is available
                 render_button = ''
                 if video_file.is_available:
@@ -1002,7 +1012,7 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
                     '{} <a href="{}">{}</a><br>'
                     '<span class="ok-muted">{}</span><br>'
                     '<span class="badge badge-{}">{}</span> • <span class="ok-muted">{}</span>'
-                    '{}{}{}',
+                    '{}{}{}{}',
                     icon,
                     url,
                     video_file.filename,
@@ -1011,6 +1021,7 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
                     status_text,
                     video_file.storage_location.name if video_file.storage_location else '-',
                     duration_warning,
+                    broadcast_mark,
                     render_button,
                     reel_button
                 )
@@ -1092,6 +1103,12 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
                     duration = str(video_file.duration) if video_file.duration else 'N/A'
                     size_display = f"{video_file.file_size_mb} MB" if video_file.file_size_mb else 'N/A'
                     bitrate_display = f"{video_file.total_bitrate} bps" if video_file.total_bitrate else 'N/A'
+                    broadcast_mark = ''
+                    if not obj.is_live:
+                        from media_files.broadcast_check import mark
+                        broadcast_mark = mark(video_file, button=False)
+                        if broadcast_mark:
+                            broadcast_mark = format_html('<br>{}', broadcast_mark)
                     
                     # Return clickable link with modal attributes (Bootstrap 5)
                     return format_html(
@@ -1107,7 +1124,7 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
                         'data-size="{}" '
                         'data-bitrate="{}" '
                         'class="ok-link">'
-                        '<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: text-bottom;"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg> {}</a>',
+                        '<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: text-bottom;"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg> {}</a>{}',
                         _('Available'),
                         stream_url,
                         video_file.filename or '',
@@ -1116,7 +1133,8 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
                         duration,
                         size_display,
                         bitrate_display,
-                        _('Player')
+                        _('Player'),
+                        broadcast_mark
                     )
                 else:
                     return format_html(

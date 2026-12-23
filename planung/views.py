@@ -17,6 +17,7 @@ from planung.services.anchor_render_service import _placeholder_video
 from planung.services.anchor_render_service import get_anchor_job_status
 from planung.services.anchor_render_service import render_anchor_preview
 from planung.services import period_service
+from planung.services.plan_service import broadcast_marks
 from planung.services.plan_service import delete_day_plan
 from planung.services.plan_service import enrich_plan_items
 from planung.services.plan_service import \
@@ -79,6 +80,7 @@ def get_license_by_number(request, number):
             # Lets the planner flag a forbidden slot while the item is being
             # placed instead of only when the day is saved.
             "youth_protection": _youth_protection_info(license),
+            "broadcast_mark": "" if license.is_live else broadcast_marks([license.number]).get(license.number, ""),
         }
     )
 

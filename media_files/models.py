@@ -518,6 +518,10 @@ class VideoFile(models.Model):
         verbose_name=_('Full Metadata (JSON)'),
         help_text=_('Complete ffprobe output for extensibility'),
     )
+    # Set by media_files.broadcast_check: the result of reading the end of the
+    # file, and the file size it is true for.
+    end_state = models.CharField(max_length=12, blank=True, default='', editable=False)
+    end_checked_size = models.BigIntegerField(null=True, blank=True, editable=False)
     thumbnail = models.CharField(
         max_length=500,
         blank=True,

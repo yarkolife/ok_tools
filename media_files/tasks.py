@@ -1,6 +1,7 @@
 """Celery tasks for the media_files app."""
 
 from celery import shared_task
+from django.core.cache import cache
 from django.core.management import call_command
 from django.db import transaction
 from django.utils import timezone
@@ -217,6 +218,20 @@ def run_cleanup_old_file_operations_task(**kwargs):
     logger.info("Finished cleanup_old_file_operations task.")
 
 
+@shared_task(name="media_files.tasks.examine_file_ends")
+def examine_file_ends_task():
+    """Read the last seconds of new and planned files; see broadcast_check."""
+    from media_files.broadcast_check import examine_new_files
+
+    # Longer than one run may take, so that a slow storage gets one reader only.
+    if not cache.add("examine_file_ends", True, 1800):
+        return {"skipped": True}
+    try:
+        return examine_new_files()
+    finally:
+        cache.delete("examine_file_ends")
+
+
 @shared_task(name="media_files.tasks.run_cleanup_missing_files")
 def run_cleanup_missing_files_task(**kwargs):
     """Run the cleanup_missing_files management command."""
@@ -335,6 +350,13 @@ def render_video_task(operation_id):
                 operation.save(update_fields=["status"])
 
             logger.info("Successfully rendered plain encode for operation_id=%s, video_id=%s", operation_id, new_video.id)
+            from django.apps import apps
+            if not is_preview and apps.is_installed('planung'):
+                from planung.services.auto_copy_service import copy_to_saved_plans
+                try:
+                    copy_to_saved_plans(new_video.number, user_id=operation.performed_by_id)
+                except Exception:
+                    logger.exception("Could not copy the new version of %s for its plans", new_video.number)
             return
 
         # Get license

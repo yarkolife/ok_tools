@@ -303,6 +303,28 @@ MEDIA_FORMAT_MISMATCH = register(EventType(
     ),
 ))
 
+MEDIA_PLANNED_UNFIT = register(EventType(
+    code='media_files.planned_unfit',
+    module='media_files',
+    label=_('Planned video is not fit for broadcast'),
+    description=_(
+        'A video planned for the next days has the wrong format, no sound, '
+        'or is damaged.'),
+    message=_('{date}, {start}: {number} {title} ({reasons})'),
+    category=CATEGORY_ACTION_REQUIRED,
+    source=SOURCE_SCAN,
+    model='media_files.VideoFile',
+    settings_flag='MEDIA_FILES_ENABLED',
+    params=(
+        ParamSpec(
+            name='horizon_days',
+            label=_('Days ahead'),
+            default=3,
+            help_text=_('How far ahead the plan is checked for unfit files.'),
+        ),
+    ),
+))
+
 # What a reel is asked for. A reel advertises something the audience can watch,
 # so a repeat that is nowhere online has nothing to link to; whether such a
 # repeat should still be promoted is an editorial decision, not a fixed rule.

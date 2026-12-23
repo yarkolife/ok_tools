@@ -1,3 +1,17 @@
+2026-12-24 (Version 4.106.0)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: Migration
+
+* **media_files: files that are not fit for broadcast are marked**
+  * *Nicht sendefähig* with the reason stands at the title in the day plan, at the license and in the list of video files (column and filter *Sendeformat*): another frame rate or size than the encoding preset, no sound, no picture, not readable, or not copied completely. Standard definition (720×576) at 25 frames per second is only a *Hinweis*. Nothing is forbidden. Reels and previews are not judged.
+  * *Für die Sendung umwandeln* next to the mark makes a new version in the format of the encoding preset. The original stays, the new version becomes the primary one. If the number is in a saved plan for today or later, the new version is copied into the week folder by itself; until now the plan had to be saved again.
+  * New task `examine_file_ends`, every 20 minutes (`CELERY_BEAT_EXAMINE_FILE_ENDS`): reads the last seconds of files of the last 30 days and of planned files, once per file, to find incomplete copies. For MPEG files (`.mpg`) a missing end cannot be noticed.
+  * New notification *Geplantes Video ist nicht sendefähig* for the next 3 days (adjustable). It closes once a suitable version exists. The daily one about new files stays, but no longer reports standard definition.
+* Fixed: encoding a film with the default preset ended it with the sound. If the sound was shorter than the picture, the rest of the film was missing. Now the film keeps its full length.
+* New manual chapter *Sendefähige Videos*.
+
 2026-12-23 (Version 4.105.0)
 ============================
 

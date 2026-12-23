@@ -60,6 +60,7 @@ class Command(BaseCommand):
             'send_rueckblick_mails': ('CELERY_BEAT_RUECKBLICK_MAILS', '* * * * *'),
             'update_video_metadata': ('CELERY_BEAT_UPDATE_VIDEO_METADATA', '0 1 1 * *'),
             'cleanup_old_file_operations': ('CELERY_BEAT_CLEANUP_OLD_FILE_OPERATIONS', '0 1 * * 0'),
+            'examine_file_ends': ('CELERY_BEAT_EXAMINE_FILE_ENDS', '10,30,50 * * * *'),
             'cleanup_missing_files': ('CELERY_BEAT_CLEANUP_MISSING_FILES', '0 5 * * 0'),
             'cleanup_deleted_nextcloud_videos': ('CELERY_BEAT_CLEANUP_DELETED_NEXTCLOUD_VIDEOS', '0 2 * * *'),
             'download_pending_nextcloud_videos': ('CELERY_BEAT_DOWNLOAD_PENDING_NEXTCLOUD_VIDEOS', '*/20 * * * *'),

@@ -448,7 +448,12 @@ def check_storage_unavailable(params: Dict[str, int]) -> List[Finding]:
 
 @scan_check('media_files.format_mismatch')
 def check_format_mismatch(params: Dict[str, int]) -> List[Finding]:
-    """Find recent videos whose format differs from the encoding preset."""
+    """Find recent videos whose format differs from the encoding preset.
+
+    Standard definition is only a note next to the file, no task.
+    """
+    from media_files.broadcast_check import NOTE
+    from media_files.broadcast_check import verdict
     from media_files.utils import format_deviation
     from media_files.utils import get_target_encode_preset
 
@@ -474,7 +479,7 @@ def check_format_mismatch(params: Dict[str, int]) -> List[Finding]:
     findings = []
     for video in queryset:
         deviation = format_deviation(video, preset)
-        if not deviation:
+        if not deviation or (verdict(video, preset) or {}).get('level') == NOTE:
             continue
         parts = [
             f'{key} {value["actual"]} != {value["expected"]}'
@@ -488,6 +493,55 @@ def check_format_mismatch(params: Dict[str, int]) -> List[Finding]:
                 'number': video.number,
                 'deviation': ', '.join(parts),
                 'url': _admin_url(video),
+            },
+        ))
+    return findings
+
+
+@scan_check('media_files.planned_unfit')
+def check_planned_unfit(params: Dict[str, int]) -> List[Finding]:
+    """Find files of the coming days that are not fit for broadcast."""
+    from media_files import broadcast_check
+
+    if not apps.is_installed('planung'):
+        return []
+    from planung.selectors import planned_entries
+
+    today = timezone.localdate()
+    horizon = max(int(params.get('horizon_days', 3)), 0)
+    entries = [
+        entry for entry in planned_entries(
+            [today + timedelta(days=offset) for offset in range(horizon + 1)])
+        if entry['plan'].json_plan.get('planned') is True
+        and entry['plan'].json_plan.get('draft') is not True
+    ]
+    numbers = {entry['number'] for entry in entries}
+    License = apps.get_model('licenses.License')
+    numbers -= set(License.objects.filter(number__in=numbers, is_live=True).values_list('number', flat=True))
+    preset = broadcast_check.get_target_encode_preset()
+    unfit = {}
+    for number, video in broadcast_check.broadcast_files(numbers).items():
+        result = broadcast_check.verdict(video, preset)
+        if result and result['level'] == broadcast_check.BAD:
+            unfit[number] = (video, ', '.join(result['reasons']))
+    findings = []
+    seen = set()
+    for entry in entries:
+        # The first airing is what counts: one task for every file.
+        if entry['number'] not in unfit or entry['number'] in seen:
+            continue
+        seen.add(entry['number'])
+        video, reasons = unfit[entry['number']]
+        findings.append(Finding(
+            obj=video,
+            dedup_key=f'media_files.planned_unfit|{entry["date"]:%Y-%m-%d}|{video.pk}',
+            payload={
+                'date': entry['date'].strftime('%d.%m.%Y'),
+                'start': entry['start'],
+                'number': entry['number'],
+                'title': entry['title'],
+                'reasons': reasons,
+                'url': links.planung_calendar_url(entry['date']),
             },
         ))
     return findings

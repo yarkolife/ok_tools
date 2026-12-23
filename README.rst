@@ -4,8 +4,8 @@ ok_tools
 
 A universal set of tools to support administrative tasks for community media organizations. Originally developed for the Offener Kanal system of Medienanstalt Sachsen-Anhalt, now configurable for any organization.
 
-**Current Version**: 4.105.0
-**Last Updated**: 23 December 2026
+**Current Version**: 4.106.0
+**Last Updated**: 24 December 2026
 
 Features
 ========
@@ -53,6 +53,7 @@ Features
   - Rendered ``_vN`` files are automatically promoted to primary version after successful render; preview renders are excluded
   - Storage location tracking with UNC path support
   - License-to-video file linking and synchronization
+  - Mark for files that are not fit for broadcast (frame rate, size, no sound, incomplete copy) in the plan, at the license and in the file list, with a button to convert them; the new version reaches the saved plans by itself
   - Checksum calculation (SHA256) for file integrity
   - File operation tracking and logging
   - Automatic orphan license linking
@@ -417,7 +418,7 @@ Features
 - **Admin Notifications** - Daily summary and event feed inside the Django admin
   - Summary block on the admin start page: what is expected today and what happened
   - Personal feed with action items that are closed individually
-  - Twenty-four event types: rental (hand-out, return, overdue, damage), licenses (confirmation, Nextcloud uploads, approved without a video), media files (new files, format deviating from the encoding preset, missing reel or cover, failed jobs, low disk space), exchange, planning (missing plan, entries without a video, missed broadcasts), registration, tools and system health
+  - Twenty-five event types: rental (hand-out, return, overdue, damage), licenses (confirmation, Nextcloud uploads, approved without a video), media files (new files, format deviating from the encoding preset, planned files not fit for broadcast, missing reel or cover, failed jobs, low disk space), exchange, planning (missing plan, entries without a video, missed broadcasts), registration, tools and system health
   - Filters by module, event type, date range and age, with bulk actions on the selection or on everything matching the filter
   - Three ways to close an entry: personally handled, postponed until tomorrow's summary, or never report this object again
   - Adoption report (page and management command) showing whether the page is read and the items are closed, per event type and per staff member

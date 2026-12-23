@@ -33,27 +33,14 @@ from media_files.rendering.ffmpeg import (
 )
 from media_files.codec_support import undecodable_codec
 from media_files.codec_support import undecodable_message
+from media_files import broadcast_check
+from media_files.convert import queue_plain_encode
+from media_files.convert import render_running
 from tools.rendering.presets import load_encode_preset, load_style_preset, resolve_preset_asset_path
 from media_files.rendering.templates import build_template_context
 
 
 logger = logging.getLogger('django')
-
-
-def render_running(source, **flags) -> bool:
-    """True while a render of the same kind for this source is in progress.
-
-    Operations older than 12 hours are ignored: a worker that died leaves
-    its operation "in progress" for good and must not block a new render.
-    """
-    query = FileOperation.objects.filter(
-        operation_type='RENDER', status='IN_PROGRESS',
-        performed_at__gte=timezone.now() - timedelta(hours=12),
-        details__source_video_id=source.id,
-    )
-    for key, value in flags.items():
-        query = query.filter(**{f'details__{key}': value})
-    return query.exists()
 
 
 def _is_archive_protected() -> bool:
@@ -1094,6 +1081,24 @@ class FPSFilter(admin.SimpleListFilter):
         return queryset
 
 
+class BroadcastFilter(admin.SimpleListFilter):
+    """Files that are not fit for broadcast, see media_files.broadcast_check."""
+
+    title = _('Broadcast format')
+    parameter_name = 'broadcast'
+
+    def lookups(self, request, model_admin):
+        return (
+            (broadcast_check.BAD, _('Not fit for broadcast')),
+            (broadcast_check.NOTE, _('Only a note (SD)')),
+        )
+
+    def queryset(self, request, queryset):
+        if self.value() in (broadcast_check.BAD, broadcast_check.NOTE):
+            return broadcast_check.matching(queryset, self.value())
+        return queryset
+
+
 @admin.register(VideoFile)
 class VideoFileAdmin(ModelAdmin):
     """Admin interface for video files."""
@@ -1104,14 +1109,15 @@ class VideoFileAdmin(ModelAdmin):
     
     list_display = [
         'duplicates_indicator', 'filename', 'storage_location', 'number', 'resolution_display',
-        'duration_display', 'fps_display', 'file_size_display', 'format',
+        'duration_display', 'fps_display', 'broadcast_display', 'file_size_display', 'format',
         'is_available', 'player_link'
     ]
     list_filter = [
         'storage_location', 'format', 'is_available', 'is_preview',
         date_range_filter('created_at', DateRangeFilter),
         'has_video', 'has_audio',
-        ArchiveCleanupFilter, HasDuplicatesFilter, IsPrimaryVersionFilter, FPSFilter
+        ArchiveCleanupFilter, HasDuplicatesFilter, IsPrimaryVersionFilter, FPSFilter,
+        BroadcastFilter
     ]
     
     def get_rangefilter_created_at_title(self, request, field_path):
@@ -1128,7 +1134,7 @@ class VideoFileAdmin(ModelAdmin):
                 'last_scanned', 'last_modified', 'checksum',
                 'video_codec', 'video_codec_long', 'video_profile',
                 'video_bitrate', 'video_bitrate_display', 'video_bitrate_mode', 'fps',
-                'width', 'height', 'resolution_display', 'aspect_ratio',
+                'width', 'height', 'resolution_display', 'aspect_ratio', 'broadcast_display',
                 'pixel_format', 'color_space', 'color_range', 'chroma_subsampling',
                 'audio_codec', 'audio_codec_long', 'audio_bitrate', 'audio_bitrate_display',
                 'audio_sample_rate', 'audio_channels', 'audio_channel_layout',
@@ -1145,7 +1151,7 @@ class VideoFileAdmin(ModelAdmin):
                 (_('Basic Information'), {
                     'fields': (
                         'number', 'filename', 'storage_location', 'file_path',
-                        'license_link', 'is_available', 'is_preview'
+                        'license_link', 'broadcast_display', 'is_available', 'is_preview'
                     )
                 }),
                 (_('Video Player'), {
@@ -1308,84 +1314,11 @@ class VideoFileAdmin(ModelAdmin):
                 encode.name,
             )
 
-            storage_root = Path(source.storage_location.path)
-            source_rel_path = Path(source.file_path)
-            rel_dir = source_rel_path.parent
-            src_stem = Path(source.filename).stem
-
-            base_stem = src_stem
-            base_suffix = ".mp4"
-
-            def is_path_taken(candidate_rel: Path) -> bool:
-                cand_str = str(candidate_rel).replace("\\", "/")
-                if VideoFile.objects.filter(
-                    storage_location=source.storage_location,
-                    file_path=cand_str
-                ).exists():
-                    return True
-                abs_candidate = storage_root / candidate_rel
-                if abs_candidate.exists():
-                    return True
-                return False
-
-            version = 1
-            while version < 1000:
-                candidate_name = f"{base_stem}_v{version}{base_suffix}"
-                rel_out = rel_dir / candidate_name
-                if not is_path_taken(rel_out):
-                    break
-                version += 1
-            else:
-                logger.error("Could not find a free output filename for %s (too many versions exist)", source.full_path)
-                failed += 1
-                continue
-
-            abs_out = storage_root / rel_out
-            abs_out.parent.mkdir(parents=True, exist_ok=True)
-
-            new_video = VideoFile.objects.create(
-                number=source.number,
-                filename=abs_out.name,
-                file_path=str(rel_out).replace("\\", "/"),
-                storage_location=source.storage_location,
-                is_available=False,
-            )
-
-            operation = FileOperation.objects.create(
-                video_file=new_video,
-                operation_type="RENDER",
-                source_location=source.storage_location,
-                destination_location=source.storage_location,
-                performed_by=request.user,
-                status="IN_PROGRESS",
-                details={
-                    "source_video_id": source.id,
-                    "encode": encode.name,
-                    "use_intro_outro": False,
-                    "preview": False,
-                    "plain_encode": True,
-                    "elements": {},
-                    "styles": {},
-                    "overlay_texts": {},
-                },
-            )
-
             try:
-                from media_files.tasks import render_video_task
-                render_video_task.delay(operation.id)
-                logger.info(
-                    "Queued plain encode for %s (operation_id=%s)",
-                    source.full_path,
-                    operation.id,
-                )
+                queue_plain_encode(source, request.user, encode.name)
                 rendered += 1
             except Exception as e:
                 failed += 1
-                new_video.is_available = False
-                new_video.save(update_fields=["is_available"])
-                operation.status = "FAILED"
-                operation.error_message = str(e)
-                operation.save(update_fields=["status", "error_message"])
                 logger.error("Failed to queue plain encode for %s: %s", source.full_path, str(e))
 
         if rendered:
@@ -1948,6 +1881,11 @@ class VideoFileAdmin(ModelAdmin):
         return "-"
     duration_display.short_description = _('Duration')
     
+    def broadcast_display(self, obj):
+        """Mark a file that is not fit for broadcast and offer to convert it."""
+        return broadcast_check.mark(obj) or '–'
+    broadcast_display.short_description = _('Broadcast format')
+
     def fps_display(self, obj):
         """Display FPS with warning if not 25."""
         if obj.fps is None:
@@ -3828,6 +3766,7 @@ class VideoFileAdmin(ModelAdmin):
         css = {
             'all': ('css/admin/custom_admin.css',)
         }
+        js = ('ok_tools/js/broadcast_check.js',)
 
 
 @admin.register(FileOperation)
