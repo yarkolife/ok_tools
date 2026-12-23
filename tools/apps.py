@@ -10,3 +10,7 @@ class ToolsConfig(AppConfig):
     default_auto_field = 'django.db.models.BigAutoField'
     name = 'tools'
     verbose_name = _('Tools')
+
+    def ready(self):
+        """Connect the signals that remove unused slideshow files."""
+        from . import signals  # noqa: F401

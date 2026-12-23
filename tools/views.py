@@ -1,8 +1,6 @@
 """Views for Tools module."""
 
 from .models import AudioNormalizeJob
-from .models import SlideshowAudio
-from .models import SlideshowMedia
 from .models import SlideshowProject
 from .models import ToolsConfig
 from .services.audio_normalizer import PresetError
@@ -254,7 +252,7 @@ class ToolsIndexView(UserPassesTestMixin, LoginRequiredMixin, TemplateView):
 
 
 class SlideshowListView(UserPassesTestMixin, LoginRequiredMixin, ListView):
-    """List all slideshow projects for current user."""
+    """List the slideshows of all staff members."""
     
     model = SlideshowProject
     template_name = 'tools/slideshow_list.html'
@@ -271,11 +269,10 @@ class SlideshowListView(UserPassesTestMixin, LoginRequiredMixin, ListView):
         return super().dispatch(request, *args, **kwargs)
     
     def get_queryset(self):
-        """Get projects for current user (or all for superusers)."""
-        qs = SlideshowProject.objects.all()
+        """Get all projects, or only the user's own ones if asked for."""
+        qs = SlideshowProject.objects.select_related('created_by__profile')
         
-        # Regular staff see only their projects, superusers see all
-        if not self.request.user.is_superuser:
+        if self.request.GET.get('owner') == 'mine':
             qs = qs.filter(created_by=self.request.user)
         
         # Filter by status if provided
@@ -289,7 +286,10 @@ class SlideshowListView(UserPassesTestMixin, LoginRequiredMixin, ListView):
         """Add context data."""
         context = super().get_context_data(**kwargs)
         context['current_status'] = self.request.GET.get('status', '')
+        context['only_mine'] = self.request.GET.get('owner') == 'mine'
         context['cleanup_days'] = slideshow_cleanup_days()
+        for project in context['projects']:
+            project.deletable = project.can_be_deleted_by(self.request.user)
         context['tools_enabled'] = True
         return context
 
@@ -317,26 +317,8 @@ class SlideshowDetailView(UserPassesTestMixin, LoginRequiredMixin, DetailView):
         return project
     
     def test_func(self):
-        """Check if user is staff member and owns the project."""
-        if not self.request.user.is_authenticated or not self.request.user.is_staff:
-            return False
-        
-        # Get project for permission check
-        project_id = self.kwargs.get('project_id')
-        if not project_id:
-            return False
-        
-        try:
-            project = SlideshowProject.objects.get(id=project_id)
-        except SlideshowProject.DoesNotExist:
-            return False
-        
-        # Superusers can view any project
-        if self.request.user.is_superuser:
-            return True
-        
-        # Regular users can only view their own projects
-        return project.created_by == self.request.user
+        """All staff members see all slideshows."""
+        return self.request.user.is_authenticated and self.request.user.is_staff
     
     def dispatch(self, request, *args, **kwargs):
         """Check if module is enabled."""
@@ -353,6 +335,7 @@ class SlideshowDetailView(UserPassesTestMixin, LoginRequiredMixin, DetailView):
         
         # Get audio files
         context['audio_files'] = project.audio_files.all()
+        context['deletable'] = project.can_be_deleted_by(self.request.user)
         
         context['tools_enabled'] = True
         return context
@@ -364,24 +347,8 @@ class SlideshowCreatorView(UserPassesTestMixin, LoginRequiredMixin, TemplateView
     template_name = 'tools/slideshow_creator.html'
     
     def test_func(self):
-        """Check if user is staff member and has access to project."""
-        if not self.request.user.is_authenticated or not self.request.user.is_staff:
-            return False
-        
-        # If editing, check project access
-        project_id = self.kwargs.get('project_id')
-        if project_id:
-            try:
-                project = SlideshowProject.objects.get(id=project_id)
-                # Superusers can edit any project, regular users only their own
-                if not self.request.user.is_superuser:
-                    return project.created_by == self.request.user
-                return True
-            except SlideshowProject.DoesNotExist:
-                return False
-        
-        # Creating new project - allowed for all staff
-        return True
+        """All staff members edit all slideshows."""
+        return self.request.user.is_authenticated and self.request.user.is_staff
     
     def dispatch(self, request, *args, **kwargs):
         """Check if module is enabled."""
@@ -395,15 +362,7 @@ class SlideshowCreatorView(UserPassesTestMixin, LoginRequiredMixin, TemplateView
         # Get project if editing
         project_id = self.kwargs.get('project_id')
         if project_id:
-            # Get project with proper access check
-            if self.request.user.is_superuser:
-                project = get_object_or_404(SlideshowProject, id=project_id)
-            else:
-                project = get_object_or_404(
-                    SlideshowProject,
-                    id=project_id,
-                    created_by=self.request.user
-                )
+            project = get_object_or_404(SlideshowProject, id=project_id)
             context['project'] = project
             context['media_files'] = project.media_files.all().order_by('order', 'uploaded_at')
             context['audio_files'] = project.audio_files.all()
@@ -411,12 +370,6 @@ class SlideshowCreatorView(UserPassesTestMixin, LoginRequiredMixin, TemplateView
             context['project'] = None
             context['media_files'] = []
             context['audio_files'] = []
-        
-        # Get library files
-        context['library_audio'] = SlideshowAudio.objects.filter(is_library=True).order_by('name')
-        context['library_media'] = SlideshowMedia.objects.filter(is_library=True).order_by('-uploaded_at')
-        context['library_media_images'] = SlideshowMedia.objects.filter(is_library=True, media_type='image').order_by('-uploaded_at')
-        context['library_media_videos'] = SlideshowMedia.objects.filter(is_library=True, media_type='video').order_by('-uploaded_at')
         
         config = ToolsConfig.get_config()
         context['media_accept'] = ','.join(f'.{ext}' for ext in allowed_media_extensions(config))

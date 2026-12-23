@@ -22,6 +22,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.throttling import UserRateThrottle
 
+from .library_api import folder_from, folder_list
 from .models import AudioNormalizeJob, SlideshowProject, SlideshowMedia, SlideshowAudio, ToolsConfig
 from .utils import resolve_tools_file_path, resolve_tools_output_path
 from .services.audio_normalizer import AudioNormalizerService, load_audio_presets
@@ -92,11 +93,9 @@ def _media_files_available() -> bool:
 
 
 def get_project_or_403(request, project_id):
-    """Get project and check permissions (owner or superuser)."""
-    project = get_object_or_404(SlideshowProject, id=project_id)
-    if not request.user.is_superuser and project.created_by != request.user:
-        raise PermissionDenied(_('You do not have permission to access this project.'))
-    return project
+    """Get a project; all staff members work on all slideshows."""
+    _require_staff(request)
+    return get_object_or_404(SlideshowProject, id=project_id)
 
 
 def check_tools_enabled():
@@ -394,7 +393,8 @@ class UpdateProjectSettingsView(APIView):
         """Update project settings."""
         project = get_project_or_403(request, project_id)
         
-        if project.is_busy:
+        # The mark "Keep" does not concern the render.
+        if project.is_busy and set(request.data) != {'keep'}:
             return Response({
                 'error': _('Cannot modify project while processing')
             }, status=status.HTTP_400_BAD_REQUEST)
@@ -404,7 +404,7 @@ class UpdateProjectSettingsView(APIView):
             'name', 'slide_duration', 'fps', 'width', 'height',
             'use_transitions', 'transition_type', 'transition_duration',
             'video_bitrate', 'audio_bitrate', 'video_codec',
-            'duration_mode', 'audio_trim_mode'
+            'duration_mode', 'audio_trim_mode', 'keep'
         ]
         
         changed = [field for field in allowed_fields if field in request.data]
@@ -567,6 +567,9 @@ class DeleteProjectView(APIView):
     def delete(self, request, project_id):
         """Delete project."""
         project = get_project_or_403(request, project_id)
+        if not project.can_be_deleted_by(request.user):
+            raise PermissionDenied(
+                _('Only the author or an administrator can delete this slideshow.'))
         
         if project.is_busy:
             return Response({
@@ -604,47 +607,7 @@ class CopySlideshowProjectView(APIView):
                 'error': _('Cannot copy project while processing')
             }, status=status.HTTP_400_BAD_REQUEST)
         
-        # Create new project with copied settings
-        new_project = SlideshowProject.objects.create(
-            name=_('Copy of {name}').format(name=original_project.name),
-            created_by=request.user,
-            slide_duration=original_project.slide_duration,
-            fps=original_project.fps,
-            width=original_project.width,
-            height=original_project.height,
-            use_transitions=original_project.use_transitions,
-            transition_type=original_project.transition_type,
-            transition_duration=original_project.transition_duration,
-            video_bitrate=original_project.video_bitrate,
-            audio_bitrate=original_project.audio_bitrate,
-            video_codec=original_project.video_codec,
-            duration_mode=getattr(original_project, 'duration_mode', 'music'),
-            audio_trim_mode=getattr(original_project, 'audio_trim_mode', 'fade'),
-        )
-        
-        # Copy media files (create new records referencing the same files)
-        media_files = original_project.media_files.all().order_by('order')
-        for media in media_files:
-            SlideshowMedia.objects.create(
-                project=new_project,
-                file=media.file,  # Reference same file
-                name=media.name,
-                media_type=media.media_type,
-                order=media.order,
-                duration_override=media.duration_override,
-                is_library=False
-            )
-        
-        # Copy audio files (reference the same files)
-        audio_files = original_project.audio_files.all()
-        for audio in audio_files:
-            SlideshowAudio.objects.create(
-                project=new_project,
-                file=audio.file,  # Reference same file
-                name=audio.name,
-                duration=audio.duration,
-                is_library=False
-            )
+        new_project = original_project.copy_for(request.user)
         
         logger.info(f"Slideshow project copied: original_id={project_id}, new_id={new_project.id}, user={request.user.email}")
         
@@ -672,9 +635,11 @@ class LibraryAudioListView(APIView):
         
         return Response({
             'count': audio_files.count(),
+            'folders': folder_list('audio'),
             'results': [
                 {
                     'id': audio.id,
+                    'folder': audio.folder_id,
                     'name': audio.name,
                     'duration': audio.duration,
                     'url': audio.get_file_url() if audio.file else None
@@ -839,9 +804,11 @@ class LibraryMediaListView(APIView):
         
         return Response({
             'count': media_files.count(),
+            'folders': folder_list('media'),
             'results': [
                 {
                     'id': media.id,
+                    'folder': media.folder_id,
                     'name': media.name or Path(media.file.name).name,
                     'media_type': media.media_type,
                     'url': media.get_file_url() if media.file else None,
@@ -876,6 +843,7 @@ class UploadLibraryMediaView(APIView):
         
         config = ToolsConfig.get_config()
         extensions = allowed_media_extensions(config)
+        folder = folder_from(request.data, 'media')
         uploaded = []
         errors = []
         
@@ -888,6 +856,7 @@ class UploadLibraryMediaView(APIView):
                     file=file,
                     name=name,
                     is_library=True,
+                    folder=folder,
                     project=None
                 )
                 uploaded.append({

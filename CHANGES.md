@@ -1,3 +1,21 @@
+2026-12-23 (Version 4.102.0)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: Migration
+
+* **tools: shared slideshow library with folders**
+  * Pictures and videos have folders of one level, music has its own. Every staff member creates, renames and (when empty) deletes them. Everything there so far is under *Ohne Ordner*.
+  * Uploads go into the open folder, now also for music. Files can be searched by name, filtered by pictures or videos, moved and deleted together.
+  * Many files are chosen at once: click, Shift for a range, or the whole folder, then *In die Diashow (N)* adds them at the end in the order shown (by name, "2" before "10"). Adding no longer reloads the page, so settings not saved yet stay.
+  * Deleting from the library does not change slideshows that use the file.
+* **tools: all staff work on all slideshows**
+  * Everybody on the staff sees, edits, renders, downloads and copies every slideshow; the list shows the author and can be limited to the own ones. Only the author and administrators delete a slideshow, with the new button *Löschen*.
+  * *Behalten* protects a slideshow from the automatic cleanup. A copy does not take the mark along.
+* Fixed: files of deleted slides, slideshows and library entries stayed on disk forever. They are deleted now once nothing else uses them, only inside the folders `tools/slideshow` and `tools/library` of the storage. Files left behind earlier are not touched.
+* Fixed: on the slideshow page the footer covered the heading of the music.
+* The manual has a new chapter *Diashow*.
+
 2026-12-23 (Version 4.101.0)
 ============================
 

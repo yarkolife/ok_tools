@@ -1,6 +1,7 @@
 """URL configuration for Tools module."""
 
 from . import api
+from . import library_api
 from . import reel_post_views
 from . import views
 from django.urls import path
@@ -60,6 +61,11 @@ urlpatterns = [
     path('api/library/media/upload/', api.UploadLibraryMediaView.as_view(), name='api_upload_library_media'),
     path('api/library/media/<int:media_id>/', api.DeleteLibraryMediaView.as_view(), name='api_delete_library_media'),
     path('api/library/audio/<int:audio_id>/', api.DeleteLibraryAudioView.as_view(), name='api_delete_library_audio'),
+    path('api/library/audio/upload/', library_api.LibraryAudioUploadView.as_view(), name='api_upload_library_audio'),
+    path('api/library/<str:kind>/folders/', library_api.LibraryFoldersView.as_view(), name='api_library_folders'),
+    path('api/library/<str:kind>/folders/<int:folder_id>/', library_api.LibraryFolderView.as_view(), name='api_library_folder'),
+    path('api/library/<str:kind>/move/', library_api.LibraryMoveView.as_view(), name='api_library_move'),
+    path('api/library/<str:kind>/bulk-delete/', library_api.LibraryBulkDeleteView.as_view(), name='api_library_bulk_delete'),
 
     # Audio normalize API
     path('api/audio-normalize/presets/', api.AudioPresetsView.as_view(), name='api_audio_presets'),

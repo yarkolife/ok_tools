@@ -5,6 +5,8 @@ from datetime import timedelta
 from django.conf import settings
 from django.core.validators import FileExtensionValidator
 from django.db import models
+from django.db import transaction
+from django.db.models.functions import Lower
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from pathlib import Path
@@ -94,6 +96,48 @@ def audio_normalize_input_upload_path(instance, filename):
 def audio_normalize_output_upload_path(instance, filename):
     """Generate upload path for audio normalize output files."""
     return f"tools/audio_normalize/{instance.id}/output/{filename}"
+
+
+def _values(instance, skip) -> dict:
+    """Field values for a copy of ``instance``, without its key and ``skip``."""
+    return {
+        field.name: getattr(instance, field.name)
+        for field in instance._meta.concrete_fields
+        if not field.primary_key and field.name not in skip}
+
+
+class LibraryFolder(models.Model):
+    """A folder of the shared slideshow library; there is one level only."""
+
+    KIND_CHOICES = [
+        ('media', _('Pictures and videos')),
+        ('audio', _('Music')),
+    ]
+
+    kind = models.CharField(
+        max_length=10,
+        choices=KIND_CHOICES,
+        verbose_name=_('Kind'),
+    )
+    name = models.CharField(
+        max_length=80,
+        verbose_name=_('Name'),
+    )
+
+    class Meta:
+        verbose_name = _('Library folder')
+        verbose_name_plural = _('Library folders')
+        ordering = [Lower('name')]
+        constraints = [
+            models.UniqueConstraint(
+                'kind', Lower('name'),
+                name='tools_libraryfolder_name',
+                violation_error_message=_('There is already a folder with this name.')),
+        ]
+
+    def __str__(self):
+        """Return string representation."""
+        return self.name
 
 
 class SlideshowProject(models.Model):
@@ -271,6 +315,12 @@ class SlideshowProject(models.Model):
         help_text=_('What to do when images are shorter than music')
     )
     
+    keep = models.BooleanField(
+        default=False,
+        verbose_name=_('Keep'),
+        help_text=_('The automatic cleanup does not delete this project')
+    )
+
     # Timestamps
     created_at = models.DateTimeField(
         auto_now_add=True,
@@ -300,6 +350,32 @@ class SlideshowProject(models.Model):
         """Return string representation."""
         return f"{self.name} ({self.get_status_display()})"
     
+    @property
+    def author_name(self) -> str:
+        """Name of the author as shown to the staff."""
+        profile = getattr(self.created_by, 'profile', None)
+        name = f'{profile.first_name or ""} {profile.last_name or ""}'.strip() if profile else ''
+        return name or str(self.created_by)
+
+    def can_be_deleted_by(self, user) -> bool:
+        """All staff work on every slideshow; only the author and admins delete it."""
+        return user.is_superuser or self.created_by_id == user.pk
+
+    def copy_for(self, user) -> 'SlideshowProject':
+        """Copy the settings, slides and music; the files themselves are shared."""
+        copy = type(self)(created_by=user, **_values(self, (
+            'created_by', 'status', 'output_file', 'error_message', 'keep',
+            'created_at', 'updated_at', 'completed_at')))
+        limit = self._meta.get_field('name').max_length
+        copy.name = _('Copy of {name}').format(name=self.name)[:limit]
+        with transaction.atomic():
+            copy.save()
+            for item in (*self.media_files.all(), *self.audio_files.all()):
+                type(item).objects.create(
+                    project=copy, is_library=False,
+                    **_values(item, ('project', 'is_library', 'folder', 'uploaded_at', 'created_at')))
+        return copy
+
     @property
     def media_count(self):
         """Return count of media files."""
@@ -380,6 +456,15 @@ class SlideshowMedia(models.Model):
         verbose_name=_('Library File'),
         help_text=_('Is this a library media file available to all projects?')
     )
+    folder = models.ForeignKey(
+        LibraryFolder,
+        on_delete=models.PROTECT,
+        related_name='media_files',
+        null=True,
+        blank=True,
+        verbose_name=_('Folder'),
+        help_text=_('Folder in the library')
+    )
     uploaded_at = models.DateTimeField(
         auto_now_add=True,
         verbose_name=_('Uploaded At')
@@ -459,6 +544,15 @@ class SlideshowAudio(models.Model):
         default=False,
         verbose_name=_('Library File'),
         help_text=_('Is this a library audio file available to all projects?')
+    )
+    folder = models.ForeignKey(
+        LibraryFolder,
+        on_delete=models.PROTECT,
+        related_name='audio_files',
+        null=True,
+        blank=True,
+        verbose_name=_('Folder'),
+        help_text=_('Folder in the library')
     )
     created_at = models.DateTimeField(
         auto_now_add=True,

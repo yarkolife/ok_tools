@@ -17,6 +17,7 @@
 
 {% block extrastyle %}
 {{ block.super }}
+<link rel="stylesheet" href="{% static 'tools/slideshow_library.css' %}">
 <style>
     .slideshow-creator-container {
         padding: 20px;
@@ -303,7 +304,17 @@
 
 {% block content %}
 <div class="slideshow-creator-container">
-    <h1>{% if project %}{% trans 'Edit Slideshow' %}: {{ project.name }}{% else %}{% trans 'Create New Slideshow' %}{% endif %}</h1>
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px;">
+        <h1 style="margin: 0;">{% if project %}{% trans 'Edit Slideshow' %}: {{ project.name }}{% else %}{% trans 'Create New Slideshow' %}{% endif %}</h1>
+        {% if project %}
+        <div style="display: flex; align-items: center; gap: 16px;">
+            <label title="{% trans 'The automatic cleanup does not delete this project' %}" style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap;">
+                <input type="checkbox" onchange="keepProject({{ project.id }}, this)" {% if project.keep %}checked{% endif %}> {% trans 'Keep' %}
+            </label>
+            <button type="button" class="button" onclick="copyWithSettings()">{% trans 'Create copy' %}</button>
+        </div>
+        {% endif %}
+    </div>
     
     <form id="slideshowForm">
         {% csrf_token %}
@@ -325,7 +336,7 @@
                     {% trans 'Upload New' %}
                 </button>
                 <button type="button" class="tab-btn" onclick="switchTab('library')" id="libraryTab" style="padding: 10px 20px; border: none; background: none; cursor: pointer; border-bottom: 3px solid transparent;">
-                    {% trans 'Media Library' %}
+                    {% trans 'Shared library' %}
                 </button>
             </div>
             
@@ -340,41 +351,7 @@
             
             <!-- Library Tab -->
             <div id="libraryTabContent" style="display: none;">
-                <div style="margin-bottom: 15px;">
-                    <label>
-                        <input type="radio" name="libraryFilter" value="all" checked onchange="filterLibrary('all')"> {% trans 'All' %}
-                    </label>
-                    <label style="margin-left: 15px;">
-                        <input type="radio" name="libraryFilter" value="image" onchange="filterLibrary('image')"> {% trans 'Images' %}
-                    </label>
-                    <label style="margin-left: 15px;">
-                        <input type="radio" name="libraryFilter" value="video" onchange="filterLibrary('video')"> {% trans 'Videos' %}
-                    </label>
-                </div>
-                <div class="media-grid" id="libraryGrid">
-                    {% for media in library_media %}
-                    <div class="media-item library-item" data-media-type="{{ media.media_type }}" data-library-id="{{ media.id }}" style="cursor: pointer;" onclick="addFromLibrary({{ media.id }})">
-                        {% if media.media_type == 'image' %}
-                        <img src="{{ media.get_file_url }}" alt="{{ media.name }}">
-                        {% else %}
-                        <div style="width: 100%; height: 150px; background: #000; display: flex; align-items: center; justify-content: center; color: white;">
-                            🎥 {% trans 'Video' %}
-                        </div>
-                        {% endif %}
-                        <div style="padding: 8px; background: var(--ok-surface-2, #f8f9fa); font-size: 12px; text-align: center;">
-                            {{ media.name|default:media.file.name|truncatechars:30 }}
-                        </div>
-                        <div style="position: absolute; top: 5px; left: 5px; background: rgba(0, 124, 186, 0.9); color: white; padding: 3px 8px; border-radius: 3px; font-size: 11px;">
-                            {% trans 'Click to add' %}
-                        </div>
-                        <button type="button" class="delete-btn" onclick="event.stopPropagation(); deleteLibraryMedia({{ media.id }})" title="{% trans 'Delete from library' %}">×</button>
-                    </div>
-                    {% empty %}
-                    <div style="grid-column: 1 / -1; text-align: center; padding: 40px; color: var(--ok-ink-3, #6c757d);">
-                        {% trans 'No media in library yet' %}
-                    </div>
-                    {% endfor %}
-                </div>
+                <div id="mediaLibrary"></div>
             </div>
             
             <!-- Project Media -->
@@ -409,7 +386,7 @@
                         </div>
                         {% endif %}
                         <button type="button" class="delete-btn" onclick="event.stopPropagation(); deleteMedia({{ media.id }})">{% trans 'Delete' %}</button>
-                        <button type="button" class="library-btn" onclick="event.stopPropagation(); makeMediaLibrary({{ media.id }})">{% trans 'Make library' %}</button>
+                        <button type="button" class="library-btn" onclick="event.stopPropagation(); makeMediaLibrary({{ media.id }})">{% trans 'Add to Library' %}</button>
                     </div>
                     {% empty %}
                     <div style="grid-column: 1 / -1; text-align: center; padding: 20px; color: var(--ok-ink-3, #6c757d);">
@@ -441,23 +418,7 @@
             
             <!-- Library Tab -->
             <div id="audioLibraryTabContent" style="display: none;">
-                <div style="margin-bottom: 15px;">
-                    {% for audio in library_audio %}
-                    <div class="audio-item" style="cursor: pointer; position: relative;" onclick="addAudioFromLibrary({{ audio.id }})">
-                        <span>🎵 {{ audio.name }} {% if audio.duration %}({{ audio.duration|floatformat:0 }}s){% endif %}</span>
-                        <div style="position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: inline-flex; align-items: center; gap: 8px;">
-                            <div style="background: rgba(0, 124, 186, 0.9); color: white; padding: 3px 10px; border-radius: 3px; font-size: 12px;">
-                                {% trans 'Click to add' %}
-                            </div>
-                            <button type="button" class="delete-btn" onclick="event.stopPropagation(); deleteLibraryAudio({{ audio.id }})" title="{% trans 'Delete from library' %}" style="position: static; transform: none; margin: 0;">×</button>
-                        </div>
-                    </div>
-                    {% empty %}
-                    <div style="text-align: center; padding: 20px; color: var(--ok-ink-3, #6c757d);">
-                        {% trans 'No audio in library yet' %}
-                    </div>
-                    {% endfor %}
-                </div>
+                <div id="audioLibrary"></div>
             </div>
             
             <!-- Project Audio -->
@@ -468,7 +429,7 @@
                     <div class="audio-item" data-audio-id="{{ audio.id }}">
                         <span>🎵 {{ audio.name|default:audio.file.name }} {% if audio.duration %}({{ audio.duration|floatformat:0 }}s){% endif %}</span>
                         <div>
-                            <button type="button" class="library-btn" onclick="makeAudioLibrary({{ audio.id }})">{% trans 'Make library' %}</button>
+                            <button type="button" class="library-btn" onclick="makeAudioLibrary({{ audio.id }})">{% trans 'Add to Library' %}</button>
                             <button type="button" class="delete-btn" onclick="deleteAudio({{ audio.id }})">{% trans 'Delete' %}</button>
                         </div>
                     </div>
@@ -554,7 +515,6 @@
                     </div>
                 </div>
             </div>
-            </div>
         </div>
         
         <!-- Actions -->
@@ -566,6 +526,8 @@
     </form>
 </div>
 
+{% include 'tools/_slideshow_actions.html' %}
+<script src="{% static 'tools/slideshow_library.js' %}"></script>
 <script>
 const projectId = document.getElementById('projectId').value;
 const csrfToken = document.querySelector('[name=csrfmiddlewaretoken]').value;
@@ -630,6 +592,7 @@ document.addEventListener('DOMContentLoaded', function() {
         audioInput.addEventListener('change', function(e) {
             if (e.target.files.length > 0) {
                 uploadAudio(e.target.files[0]);
+                e.target.value = '';
             }
         });
     }
@@ -637,6 +600,23 @@ document.addEventListener('DOMContentLoaded', function() {
     // Initialize drag & drop for media reordering
     initMediaDragDrop();
 });
+
+// Show the slides and the music as they are now. The page is not reloaded, so
+// settings that are not saved yet and the open library folder stay.
+async function refreshProject() {
+    const response = await fetch(window.location.href);
+    if (!response.ok) {
+        location.reload();
+        return;
+    }
+    const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+    for (const id of ['mediaGrid', 'audioPreview']) {
+        document.getElementById(id).replaceChildren(...page.getElementById(id).childNodes);
+    }
+    document.getElementById('selectAllMedia').checked = false;
+    updateSelectionCount();
+    initMediaDragDrop();
+}
 
 // Drag & drop for media reordering
 function initMediaDragDrop() {
@@ -829,7 +809,7 @@ async function uploadFiles(fileList) {
         alert('{% trans "Upload failed" %}:\n' + errors.join('\n'));
     }
     if (uploaded) {
-        location.reload();
+        refreshProject();
     }
 }
 
@@ -843,7 +823,7 @@ function deleteMedia(mediaId) {
     .then(response => response.json())
     .then(data => {
         if (data.status === 'success') {
-            location.reload();
+            refreshProject();
         }
     });
 }
@@ -871,7 +851,7 @@ function makeMediaLibrary(mediaId) {
     .then(data => {
         if (data.status === 'success') {
             alert('{% trans "Media added to library" %}');
-            location.reload();
+            mediaLibrary.load();
         } else {
             alert('{% trans "Failed to add media to library" %}: ' + (data.error || '{% trans "Unknown error" %}'));
         }
@@ -879,46 +859,6 @@ function makeMediaLibrary(mediaId) {
     .catch(error => {
         console.error('Make library media error:', error);
         alert('{% trans "Failed to add media to library" %}: ' + error.message);
-    });
-}
-
-function deleteLibraryMedia(mediaId) {
-    if (!confirm('{% trans "Delete this media from library? This cannot be undone." %}')) return;
-    
-    fetch('/tools/api/library/media/' + mediaId + '/', {
-        method: 'DELETE',
-        headers: { 'X-CSRFToken': csrfToken }
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.status === 'success') {
-            location.reload();
-        } else {
-            alert('{% trans "Failed to delete media:" %} ' + (data.error || data.message));
-        }
-    })
-    .catch(error => {
-        alert('{% trans "Error deleting media:" %} ' + error);
-    });
-}
-
-function deleteLibraryAudio(audioId) {
-    if (!confirm('{% trans "Delete this audio from library? This cannot be undone." %}')) return;
-    
-    fetch('/tools/api/library/audio/' + audioId + '/', {
-        method: 'DELETE',
-        headers: { 'X-CSRFToken': csrfToken }
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.status === 'success') {
-            location.reload();
-        } else {
-            alert('{% trans "Failed to delete audio:" %} ' + (data.error || data.message));
-        }
-    })
-    .catch(error => {
-        alert('{% trans "Error deleting audio:" %} ' + error);
     });
 }
 
@@ -949,7 +889,7 @@ function uploadAudio(file) {
     })
     .then(data => {
         if (data.status === 'success') {
-            location.reload();
+            refreshProject();
         } else {
             alert('{% trans "Upload failed" %}: ' + (data.error || '{% trans "Unknown error" %}'));
         }
@@ -982,7 +922,7 @@ function deleteAudio(audioId) {
     })
     .then(data => {
         if (data.status === 'success') {
-            location.reload();
+            refreshProject();
         } else {
             alert('{% trans "Delete failed" %}: ' + (data.error || '{% trans "Unknown error" %}'));
         }
@@ -1016,7 +956,7 @@ function makeAudioLibrary(audioId) {
     .then(data => {
         if (data.status === 'success') {
             alert('{% trans "Audio added to library" %}');
-            location.reload();
+            audioLibrary.load();
         } else {
             alert('{% trans "Failed to add audio to library" %}: ' + (data.error || '{% trans "Unknown error" %}'));
         }
@@ -1091,7 +1031,7 @@ function bulkDeleteMedia() {
     .then(response => response.json())
     .then(data => {
         if (data.status === 'success') {
-            location.reload();
+            refreshProject();
         } else {
             alert('{% trans "Delete failed" %}: ' + (data.error || '{% trans "Unknown error" %}'));
         }
@@ -1131,7 +1071,7 @@ function bulkMakeLibrary() {
     .then(data => {
         if (data.status === 'success') {
             alert(data.message);
-            location.reload();
+            mediaLibrary.load();
         } else {
             alert('{% trans "Failed to add to library" %}: ' + (data.error || '{% trans "Unknown error" %}'));
         }
@@ -1253,55 +1193,6 @@ function switchTab(tab) {
     }
 }
 
-// Filter library media
-function filterLibrary(type) {
-    const items = document.querySelectorAll('.library-item');
-    items.forEach(item => {
-        if (type === 'all' || item.dataset.mediaType === type) {
-            item.style.display = 'block';
-        } else {
-            item.style.display = 'none';
-        }
-    });
-}
-
-// Add media from library to project
-function addFromLibrary(libraryMediaId) {
-    if (!projectId || projectId === '') {
-        alert('{% trans "Please save project first" %}');
-        return;
-    }
-    
-    fetch(`/tools/api/slideshow/${projectId}/add-library-media/`, {
-        method: 'POST',
-        headers: {
-            'X-CSRFToken': csrfToken,
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ media_ids: [libraryMediaId] })
-    })
-    .then(response => {
-        if (!response.ok) {
-            return response.json().catch(() => {
-                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-            });
-        }
-        return response.json();
-    })
-    .then(data => {
-        if (data.status === 'success') {
-            alert('{% trans "Media added to project" %}');
-            location.reload();
-        } else {
-            alert('{% trans "Failed to add media" %}: ' + (data.error || '{% trans "Unknown error" %}'));
-        }
-    })
-    .catch(error => {
-        console.error('Add library media error:', error);
-        alert('{% trans "Failed to add media" %}: ' + error.message);
-    });
-}
-
 // Audio tab switching
 function switchAudioTab(tab) {
     const uploadTab = document.getElementById('audioUploadTab');
@@ -1326,41 +1217,77 @@ function switchAudioTab(tab) {
     }
 }
 
-// Add audio from library to project
-function addAudioFromLibrary(libraryAudioId) {
-    if (!projectId || projectId === '') {
-        alert('{% trans "Please save project first" %}');
+// Shared library
+const libraryText = {
+    all: '{% trans "All files" as text %}{{ text|escapejs }}',
+    none: '{% trans "Without folder" as text %}{{ text|escapejs }}',
+    newFolder: '{% trans "+ New folder" as text %}{{ text|escapejs }}',
+    folderName: '{% trans "Name of the folder" as text %}{{ text|escapejs }}',
+    rename: '{% trans "Rename" as text %}{{ text|escapejs }}',
+    deleteFolder: '{% trans "Delete folder" as text %}{{ text|escapejs }}',
+    confirmFolder: '{% trans "Delete the folder “{folder}”?" as text %}{{ text|escapejs }}',
+    folderNotEmpty: '{% trans "Only an empty folder can be deleted." as text %}{{ text|escapejs }}',
+    search: '{% trans "Search by name" as text %}{{ text|escapejs }}',
+    type: '{% trans "Kind of file" as text %}{{ text|escapejs }}',
+    allTypes: '{% trans "Images and videos" as text %}{{ text|escapejs }}',
+    images: '{% trans "Images" as text %}{{ text|escapejs }}',
+    videos: '{% trans "Videos" as text %}{{ text|escapejs }}',
+    video: '{% trans "Video" as text %}{{ text|escapejs }}',
+    upload: '{% trans "Upload" as text %}{{ text|escapejs }}',
+    uploading: '{% trans "Uploading {n} of {total} …" as text %}{{ text|escapejs }}',
+    uploaded: '{% trans "Uploaded: {n}" as text %}{{ text|escapejs }}',
+    tooLarge: '{% trans "The file is too large for the server." as text %}{{ text|escapejs }}',
+    chooseAll: '{% trans "Select all ({total})" as text %}{{ text|escapejs }}',
+    chosen: '{% trans "{n} of {total} selected" as text %}{{ text|escapejs }}',
+    add: '{% trans "Add to slideshow ({n})" as text %}{{ text|escapejs }}',
+    use: '{% trans "Use as music" as text %}{{ text|escapejs }}',
+    move: '{% trans "Move to …" as text %}{{ text|escapejs }}',
+    moved: '{% trans "Moved to “{folder}”: {n}" as text %}{{ text|escapejs }}',
+    delete: '{% trans "Delete from library" as text %}{{ text|escapejs }}',
+    confirmDelete: '{% trans "Delete {n} file(s) from the library for everyone? Slideshows that already use them keep them." as text %}{{ text|escapejs }}',
+    deleted: '{% trans "Deleted from the library: {n}" as text %}{{ text|escapejs }}',
+    empty: '{% trans "Nothing here yet. Upload files or drop them here." as text %}{{ text|escapejs }}',
+    nothingFound: '{% trans "Nothing found." as text %}{{ text|escapejs }}'
+};
+
+function openLibrary(elementId, kind, accept, onAdd) {
+    return new SlideshowLibrary(document.getElementById(elementId), {
+        kind, accept, onAdd, csrf: csrfToken, text: libraryText, api: '{% url "tools:index" %}api/library/'
+    });
+}
+
+function needProject() {
+    if (!projectId) {
+        throw new Error('{% trans "Please save project first" as text %}{{ text|escapejs }}');
+    }
+}
+
+const mediaLibrary = openLibrary('mediaLibrary', 'media', '{{ media_accept }}', async ids => {
+    needProject();
+    const data = await slideshowRequest(projectId, 'add-library-media/', 'POST', { media_ids: ids });
+    await refreshProject();
+    if (data.errors) {
+        throw new Error(data.errors.join('\n'));
+    }
+    return '{% trans "Added to the slideshow: {n}" as text %}{{ text|escapejs }}'.replace('{n}', data.added.length);
+});
+
+const audioLibrary = openLibrary('audioLibrary', 'audio', '{{ audio_accept }}', async ids => {
+    needProject();
+    await slideshowRequest(projectId, 'add-library-audio/', 'POST', { audio_id: ids[0] });
+    await refreshProject();
+    return '{% trans "Audio added to project" as text %}{{ text|escapejs }}';
+});
+
+// The copy gets what is on the screen, not only what was saved.
+async function copyWithSettings() {
+    try {
+        await updateSettings();
+    } catch (error) {
+        alert('{% trans "Settings could not be saved" as text %}{{ text|escapejs }}: ' + error.message);
         return;
     }
-    
-    fetch(`/tools/api/slideshow/${projectId}/add-library-audio/`, {
-        method: 'POST',
-        headers: {
-            'X-CSRFToken': csrfToken,
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify({ audio_id: libraryAudioId })
-    })
-    .then(response => {
-        if (!response.ok) {
-            return response.json().catch(() => {
-                throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-            });
-        }
-        return response.json();
-    })
-    .then(data => {
-        if (data.status === 'success') {
-            alert('{% trans "Audio added to project" %}');
-            location.reload();
-        } else {
-            alert('{% trans "Failed to add audio" %}: ' + (data.error || '{% trans "Unknown error" %}'));
-        }
-    })
-    .catch(error => {
-        console.error('Add library audio error:', error);
-        alert('{% trans "Failed to add audio" %}: ' + error.message);
-    });
+    copyProject(projectId);
 }
 </script>
 {% endblock %}

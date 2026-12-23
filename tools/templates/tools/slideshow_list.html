@@ -62,11 +62,16 @@
     </div>
     <p class="help">{% trans 'Create video slideshows from images and videos with background music' %}</p>
     {% if cleanup_days %}
-    <p class="help">{% blocktrans trimmed with days=cleanup_days %}Projects not changed for {{ days }} days are deleted automatically, together with the generated video. Download videos you want to keep.{% endblocktrans %}</p>
+    <p class="help">{% blocktrans trimmed with days=cleanup_days %}Projects not changed for {{ days }} days are deleted automatically, together with the generated video, unless they are marked “Keep”.{% endblocktrans %}</p>
     {% endif %}
     
     <div class="filter-section">
         <form method="get" action="{% url 'tools:slideshow_list' %}">
+            <label for="owner">{% trans 'Show' %}:</label>
+            <select name="owner" id="owner" onchange="this.form.submit()" style="margin-right: 20px;">
+                <option value="">{% trans 'All slideshows' %}</option>
+                <option value="mine" {% if only_mine %}selected{% endif %}>{% trans 'Only mine' %}</option>
+            </select>
             <label for="status">{% trans 'Status' %}:</label>
             <select name="status" id="status" onchange="this.form.submit()">
                 <option value="">{% trans 'All' %}</option>
@@ -82,9 +87,11 @@
         <thead>
             <tr>
                 <th>{% trans 'Name' %}</th>
+                <th>{% trans 'Author' %}</th>
                 <th>{% trans 'Status' %}</th>
                 <th>{% trans 'Created' %}</th>
                 <th>{% trans 'Media Files' %}</th>
+                <th>{% trans 'Keep' %}</th>
                 <th>{% trans 'Actions' %}</th>
             </tr>
         </thead>
@@ -96,6 +103,7 @@
                         <strong>{{ project.name }}</strong>
                     </a>
                 </td>
+                <td>{{ project.author_name }}</td>
                 <td>
                     <span class="status-badge status-{{ project.status }}">
                         {{ project.get_status_display }}
@@ -104,17 +112,23 @@
                 <td>{{ project.created_at|date:"Y-m-d H:i" }}</td>
                 <td>{{ project.media_count }}</td>
                 <td>
+                    <input type="checkbox" onchange="keepProject({{ project.id }}, this)" {% if project.keep %}checked{% endif %} title="{% trans 'The automatic cleanup does not delete this project' %}" aria-label="{% trans 'Keep' %}: {{ project.name }}">
+                </td>
+                <td>
                     <a href="{% url 'tools:slideshow_detail' project.id %}" class="button">{% trans 'View' %}</a>
                     <a href="{% url 'tools:slideshow_edit' project.id %}" class="button">{% trans 'Edit' %}</a>
-                    <button onclick="copyProject({{ project.id }}, '{{ project.name|escapejs }}')" class="button">{% trans 'Copy' %}</button>
+                    <button type="button" onclick="copyProject({{ project.id }})" class="button">{% trans 'Create copy' %}</button>
                     {% if project.status == 'completed' and project.output_file %}
                     <a href="{% url 'tools:api_download' project.id %}" class="button default">{% trans 'Download' %}</a>
+                    {% endif %}
+                    {% if project.deletable %}
+                    <button type="button" onclick="deleteProject({{ project.id }}, '{{ project.name|escapejs }}')" class="button">{% trans 'Delete' %}</button>
                     {% endif %}
                 </td>
             </tr>
             {% empty %}
             <tr>
-                <td colspan="5" style="text-align: center; padding: 40px; color: var(--ok-ink-4, #999);">
+                <td colspan="7" style="text-align: center; padding: 40px; color: var(--ok-ink-4, #999);">
                     {% trans 'No projects found' %}
                 </td>
             </tr>
@@ -125,41 +139,15 @@
     {% if is_paginated %}
     <div class="paginator" style="margin-top: 20px;">
         {% if page_obj.has_previous %}
-        <a href="{% url 'tools:slideshow_list' %}?page={{ page_obj.previous_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}" class="button">{% trans 'Previous' %}</a>
+        <a href="{% querystring page=page_obj.previous_page_number %}" class="button">{% trans 'Previous' %}</a>
         {% endif %}
         <span class="this-page">{% trans 'Page' %} {{ page_obj.number }} {% trans 'of' %} {{ page_obj.paginator.num_pages }}</span>
         {% if page_obj.has_next %}
-        <a href="{% url 'tools:slideshow_list' %}?page={{ page_obj.next_page_number }}{% if current_status %}&status={{ current_status }}{% endif %}" class="button">{% trans 'Next' %}</a>
+        <a href="{% querystring page=page_obj.next_page_number %}" class="button">{% trans 'Next' %}</a>
         {% endif %}
     </div>
     {% endif %}
 </div>
 
-<script>
-function copyProject(projectId, projectName) {
-    if (!confirm('{% trans "Create a copy of this project?" %}')) {
-        return;
-    }
-    
-    fetch('/tools/api/slideshow/' + projectId + '/copy/', {
-        method: 'POST',
-        headers: {
-            'X-CSRFToken': '{{ csrf_token }}',
-            'Content-Type': 'application/json'
-        }
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.status === 'success') {
-            alert('{% trans "Project copied successfully!" %}');
-            window.location.href = '/tools/slideshow/' + data.project_id + '/edit/';
-        } else {
-            alert('{% trans "Error copying project:" %} ' + (data.error || data.message));
-        }
-    })
-    .catch(error => {
-        alert('{% trans "Error copying project:" %} ' + error);
-    });
-}
-</script>
+{% include 'tools/_slideshow_actions.html' %}
 {% endblock %}

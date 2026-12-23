@@ -80,7 +80,10 @@
         <h1>{{ project.name }}</h1>
         <div>
             <a href="{% url 'tools:slideshow_edit' project.id %}" class="button">{% trans 'Edit' %}</a>
-            <button onclick="copyProject({{ project.id }}, '{{ project.name|escapejs }}')" class="button">{% trans 'Copy' %}</button>
+            <button type="button" onclick="copyProject({{ project.id }})" class="button">{% trans 'Create copy' %}</button>
+            {% if deletable %}
+            <button type="button" onclick="deleteProject({{ project.id }}, '{{ project.name|escapejs }}')" class="button">{% trans 'Delete' %}</button>
+            {% endif %}
             {% if project.status == 'completed' and project.output_file %}
             <a href="{% url 'tools:api_download' project.id %}" class="button default">{% trans 'Download Video' %}</a>
             {% endif %}
@@ -104,6 +107,18 @@
     <div class="section">
         <div class="section-title">{% trans 'Project Information' %}</div>
         <div class="info-grid">
+            <div class="info-item">
+                <div class="info-label">{% trans 'Author' %}</div>
+                <div>{{ project.author_name }}</div>
+            </div>
+            <div class="info-item">
+                <div class="info-label">{% trans 'Cleanup' %}</div>
+                <div>
+                    <label title="{% trans 'The automatic cleanup does not delete this project' %}" style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap;">
+                        <input type="checkbox" onchange="keepProject({{ project.id }}, this)" {% if project.keep %}checked{% endif %}> {% trans 'Keep' %}
+                    </label>
+                </div>
+            </div>
             <div class="info-item">
                 <div class="info-label">{% trans 'Created' %}</div>
                 <div>{{ project.created_at|date:"Y-m-d H:i" }}</div>
@@ -200,31 +215,5 @@
     {% endif %}
 </div>
 
-<script>
-function copyProject(projectId, projectName) {
-    if (!confirm('{% trans "Create a copy of this project?" %}')) {
-        return;
-    }
-    
-    fetch('/tools/api/slideshow/' + projectId + '/copy/', {
-        method: 'POST',
-        headers: {
-            'X-CSRFToken': '{{ csrf_token }}',
-            'Content-Type': 'application/json'
-        }
-    })
-    .then(response => response.json())
-    .then(data => {
-        if (data.status === 'success') {
-            alert('{% trans "Project copied successfully!" %}');
-            window.location.href = '/tools/slideshow/' + data.project_id + '/edit/';
-        } else {
-            alert('{% trans "Error copying project:" %} ' + (data.error || data.message));
-        }
-    })
-    .catch(error => {
-        alert('{% trans "Error copying project:" %} ' + error);
-    });
-}
-</script>
+{% include 'tools/_slideshow_actions.html' %}
 {% endblock %}

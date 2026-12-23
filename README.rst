@@ -4,7 +4,7 @@ ok_tools
 
 A universal set of tools to support administrative tasks for community media organizations. Originally developed for the Offener Kanal system of Medienanstalt Sachsen-Anhalt, now configurable for any organization.
 
-**Current Version**: 4.101.0
+**Current Version**: 4.102.0
 **Last Updated**: 23 December 2026
 
 Features
@@ -133,10 +133,13 @@ Features
     - Adjustable duration and quality settings
     - Preview and download capabilities
     - Async generation via Celery
+    - Shared by all staff: everybody sees, edits, renders and copies every slideshow, only the author and administrators delete it
+    - Mark "Keep" protects a slideshow from the automatic cleanup
   - **Media Library**: Reusable media files across projects
-    - Upload images and videos to shared library
-    - Browse library by media type
-    - Add library media to any project without re-uploading
+    - One shared library for all staff, with folders for pictures and videos and for music
+    - Upload into the open folder, search by name, filter by media type
+    - Select many files at once (Shift, whole folder) to add them to a slideshow, move or delete them
+    - Files are removed from disk once no library entry and no project uses them
     - Staff-only library management
   - **Instagram posting**: every rendered reel becomes a post draft (caption template, broadcast time, collab accounts of
     matching partners); approved posts are published through the Instagram Graph API at their time; reels rendered

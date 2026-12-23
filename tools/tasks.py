@@ -1,16 +1,12 @@
 """Celery tasks for Tools module."""
 
 from .models import AudioNormalizeJob
-from .models import SlideshowAudio
-from .models import SlideshowMedia
 from .models import SlideshowProject
 from .models import ToolsConfig
 from .services.audio_normalizer import AudioNormalizerError
 from .services.audio_normalizer import AudioNormalizerService
 from .services.video_generator import VideoGenerator
 from .services.video_generator import VideoGeneratorError
-from .utils import resolve_tools_file_path
-from .utils import resolve_tools_output_path
 from celery import shared_task
 from datetime import date
 from datetime import datetime
@@ -550,7 +546,7 @@ def cleanup_old_projects_task(older_than_days=30, keep_failed=False):
     
     Args:
         older_than_days: Delete projects not changed or rendered for this many
-            days (default: 30)
+            days (default: 30); projects marked "Keep" stay
         keep_failed: If True, keep failed projects (default: False)
         
     Returns:
@@ -563,100 +559,29 @@ def cleanup_old_projects_task(older_than_days=30, keep_failed=False):
     cutoff_date = timezone.now() - timedelta(days=older_than_days)
     
     # Find old projects
-    queryset = SlideshowProject.objects.filter(updated_at__lt=cutoff_date)
+    queryset = SlideshowProject.objects.filter(updated_at__lt=cutoff_date, keep=False)
     
     if keep_failed:
         queryset = queryset.exclude(status='failed')
     
-    old_projects = list(queryset)
     deleted_count = 0
-    files_deleted = 0
-    
-    for project in old_projects:
+    for project in queryset:
+        project_id = project.id
         try:
-            # Delete media files (only if not used by library or other projects)
-            for media in project.media_files.all():
-                if media.file:
-                    try:
-                        media_path = resolve_tools_file_path(media.file)
-                    except Exception:
-                        media_path = None
-                else:
-                    media_path = None
-
-                if media_path and media_path.exists():
-                    # Check if file is used by library or other projects
-                    other_uses = SlideshowMedia.objects.filter(
-                        file=media.file
-                    ).exclude(id=media.id).exists()
-                    
-                    if not other_uses:
-                        try:
-                            media_path.unlink()
-                            files_deleted += 1
-                        except Exception as e:
-                            logger.warning(f"Failed to delete media file {media_path}: {e}")
-                    else:
-                        logger.debug(f"Skipping media file {media_path} - used by library or other projects")
-            
-            # Delete audio files (only if not used by library or other projects)
-            for audio in project.audio_files.all():
-                if audio.file:
-                    try:
-                        audio_path = resolve_tools_file_path(audio.file)
-                    except Exception:
-                        audio_path = None
-                else:
-                    audio_path = None
-
-                if audio_path and audio_path.exists():
-                    # Check if file is used by library or other projects
-                    other_uses = SlideshowAudio.objects.filter(
-                        file=audio.file
-                    ).exclude(id=audio.id).exists()
-                    
-                    if not other_uses:
-                        try:
-                            audio_path.unlink()
-                            files_deleted += 1
-                        except Exception as e:
-                            logger.warning(f"Failed to delete audio file {audio_path}: {e}")
-                    else:
-                        logger.debug(f"Skipping audio file {audio_path} - used by library or other projects")
-            
-            # Delete output file
-            if project.output_file:
-                try:
-                    output_path = resolve_tools_output_path(project.output_file)
-                except Exception:
-                    output_path = None
-                if output_path and output_path.exists():
-                    try:
-                        output_path.unlink()
-                        files_deleted += 1
-                    except Exception as e:
-                        logger.warning(f"Failed to delete output file {output_path}: {e}")
-            
-            # Delete project (cascades to related objects)
-            project_id = project.id
+            # tools.signals removes the files that nothing else uses.
             project.delete()
             deleted_count += 1
-            
             logger.debug(f"Deleted old project {project_id}")
-            
         except Exception as e:
-            logger.error(f"Error deleting project {project.id}: {e}", exc_info=True)
+            logger.error(f"Error deleting project {project_id}: {e}", exc_info=True)
     
     result = {
         'status': 'completed',
         'projects_deleted': deleted_count,
-        'files_deleted': files_deleted,
         'cutoff_date': cutoff_date.isoformat()
     }
     
-    logger.info(
-        f"Cleanup completed: {deleted_count} projects deleted, {files_deleted} files removed"
-    )
+    logger.info(f"Cleanup completed: {deleted_count} projects deleted")
     
     return result
 

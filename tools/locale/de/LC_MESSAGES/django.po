@@ -470,16 +470,12 @@ msgid "Media deleted"
 msgstr "Medien gelöscht"
 
 #: api.py:750
-#, fuzzy
-#| msgid "Media {media_id} not found in library"
 msgid "Media already in library"
-msgstr "Medium {media_id} in der Bibliothek nicht gefunden"
+msgstr "Datei ist schon in der Bibliothek"
 
 #: api.py:765 templates/tools/slideshow_creator.html:859
-#, fuzzy
-#| msgid "Media added to project"
 msgid "Media added to library"
-msgstr "Medium zum Projekt hinzugefügt"
+msgstr "Datei in die Bibliothek aufgenommen"
 
 #: api.py:819
 msgid "Only staff members can upload to library."
@@ -492,7 +488,7 @@ msgstr "Keine Medien-IDs bereitgestellt"
 #: api.py:914
 #, python-brace-format
 msgid "Media {media_id} not found in library"
-msgstr "Medium {media_id} in der Bibliothek nicht gefunden"
+msgstr "Datei {media_id} ist nicht mehr in der Bibliothek"
 
 #: api.py:917
 #, python-brace-format
@@ -533,16 +529,12 @@ msgid "Audio {audio_id} not found in library"
 msgstr "Audio {audio_id} in der Bibliothek nicht gefunden"
 
 #: api.py:1179
-#, fuzzy
-#| msgid "Audio Library"
 msgid "Audio already in library"
-msgstr "Audio-Bibliothek"
+msgstr "Musik ist schon in der Bibliothek"
 
 #: api.py:1193 templates/tools/slideshow_creator.html:1001
-#, fuzzy
-#| msgid "Audio added to project"
 msgid "Audio added to library"
-msgstr "Audio zum Projekt hinzugefügt"
+msgstr "Musik in die Bibliothek aufgenommen"
 
 #: api.py:1239 api.py:1249 api.py:1319 api.py:1329 api.py:1368 api.py:1374
 #: api.py:1620 api.py:1626 views.py:471 views.py:603 views.py:833
@@ -3684,7 +3676,7 @@ msgstr "Hintergrundmusik"
 
 #: templates/tools/slideshow_creator.html:432
 msgid "Audio Library"
-msgstr "Audio-Bibliothek"
+msgstr "Musikbibliothek"
 
 #: templates/tools/slideshow_creator.html:456
 msgid "No audio in library yet"
@@ -3733,7 +3725,7 @@ msgstr ""
 
 #: templates/tools/slideshow_creator.html:547
 msgid "When images shorter than music"
-msgstr "Wenn Bilder kürzer als Musik sind"
+msgstr "Wenn die Bilder kürzer sind als die Musik"
 
 #: templates/tools/slideshow_creator.html:549
 msgid "Fade Out Audio"
@@ -3785,14 +3777,12 @@ msgstr "Diese Mediendatei löschen?"
 
 #: templates/tools/slideshow_creator.html:838
 msgid "Add this media file to the library?"
-msgstr ""
+msgstr "Diese Datei in die Bibliothek aufnehmen?"
 
 #: templates/tools/slideshow_creator.html:862
 #: templates/tools/slideshow_creator.html:867
-#, fuzzy
-#| msgid "Failed to add media"
 msgid "Failed to add media to library"
-msgstr "Medium konnte nicht hinzugefügt werden"
+msgstr "Datei konnte nicht in die Bibliothek aufgenommen werden"
 
 #: templates/tools/slideshow_creator.html:872
 msgid "Delete this media from library? This cannot be undone."
@@ -3834,17 +3824,13 @@ msgid "Delete failed"
 msgstr "Löschen fehlgeschlagen"
 
 #: templates/tools/slideshow_creator.html:980
-#, fuzzy
-#| msgid "Audio {audio_id} not found in library"
 msgid "Add this audio file to the library?"
-msgstr "Audio {audio_id} in der Bibliothek nicht gefunden"
+msgstr "Diese Audiodatei in die Bibliothek aufnehmen?"
 
 #: templates/tools/slideshow_creator.html:1004
 #: templates/tools/slideshow_creator.html:1009
-#, fuzzy
-#| msgid "Failed to add audio"
 msgid "Failed to add audio to library"
-msgstr "Audio konnte nicht hinzugefügt werden"
+msgstr "Musik konnte nicht in die Bibliothek aufgenommen werden"
 
 #: templates/tools/slideshow_creator.html:1053
 #: templates/tools/slideshow_creator.html:1092
@@ -3896,7 +3882,7 @@ msgstr "Medium konnte nicht hinzugefügt werden"
 
 #: templates/tools/slideshow_creator.html:1333
 msgid "Audio added to project"
-msgstr "Audio zum Projekt hinzugefügt"
+msgstr "Musik übernommen"
 
 #: templates/tools/slideshow_creator.html:1336
 #: templates/tools/slideshow_creator.html:1341
@@ -3935,7 +3921,7 @@ msgstr "Deaktiviert"
 
 #: templates/tools/slideshow_detail.html:169
 msgid "No media files"
-msgstr "Keine Mediendateien"
+msgstr "Keine Dateien"
 
 #: templates/tools/slideshow_detail.html:183
 msgid "Duration"
@@ -4283,6 +4269,193 @@ msgstr "Die Einstellungen konnten nicht gespeichert werden"
 #, python-format
 msgid "Projects not changed for %(days)s days are deleted automatically, together with the generated video. Download videos you want to keep."
 msgstr "Projekte, die %(days)s Tage lang nicht geändert wurden, werden automatisch gelöscht, zusammen mit dem erzeugten Video. Videos, die bleiben sollen, bitte herunterladen."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "+ New folder"
+msgstr "+ Neuer Ordner"
+
+#: tools/templates/tools/slideshow_creator.html
+#, python-brace-format
+msgid "Add to slideshow ({n})"
+msgstr "In die Diashow ({n})"
+
+#: tools/templates/tools/slideshow_creator.html
+#, python-brace-format
+msgid "Added to the slideshow: {n}"
+msgstr "Zur Diashow hinzugefügt: {n}"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "All files"
+msgstr "Alle Dateien"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "All slideshows"
+msgstr "Alle Diashows"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Cleanup"
+msgstr "Aufräumen"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Create copy"
+msgstr "Kopie erstellen"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Delete folder"
+msgstr "Ordner löschen"
+
+#: tools/templates/tools/slideshow_creator.html
+#, python-brace-format
+msgid "Delete the folder “{folder}”?"
+msgstr "Ordner „{folder}“ löschen?"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Delete this slideshow and its video? This cannot be undone."
+msgstr "Diese Diashow und ihr Video löschen? Das lässt sich nicht rückgängig machen."
+
+#: tools/templates/tools/slideshow_creator.html
+#, python-brace-format
+msgid "Delete {n} file(s) from the library for everyone? Slideshows that already use them keep them."
+msgstr "{n} Datei(en) für alle aus der Bibliothek löschen? Diashows, die sie schon verwenden, behalten sie."
+
+#: tools/templates/tools/slideshow_creator.html
+#, python-brace-format
+msgid "Deleted from the library: {n}"
+msgstr "Aus der Bibliothek gelöscht: {n}"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Folder"
+msgstr "Ordner"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Folder in the library"
+msgstr "Ordner in der Bibliothek"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Images and videos"
+msgstr "Bilder und Videos"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Kind"
+msgstr "Art"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Kind of file"
+msgstr "Art der Datei"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Library folder"
+msgstr "Bibliotheksordner"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Library folders"
+msgstr "Bibliotheksordner"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Move to …"
+msgstr "Verschieben nach …"
+
+#: tools/templates/tools/slideshow_creator.html
+#, python-brace-format
+msgid "Moved to “{folder}”: {n}"
+msgstr "Nach „{folder}“ verschoben: {n}"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Music"
+msgstr "Musik"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Name of the folder"
+msgstr "Name des Ordners"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "No files selected"
+msgstr "Keine Dateien ausgewählt"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Nothing found."
+msgstr "Nichts gefunden."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Nothing here yet. Upload files or drop them here."
+msgstr "Noch nichts da. Dateien hochladen oder hierher ziehen."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Only an empty folder can be deleted."
+msgstr "Nur ein leerer Ordner kann gelöscht werden."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Only mine"
+msgstr "Nur meine"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Only the author or an administrator can delete this slideshow."
+msgstr "Nur der Autor oder ein Administrator kann diese Diashow löschen."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Pictures and videos"
+msgstr "Bilder und Videos"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Shared library"
+msgstr "Gemeinsame Bibliothek"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Rename"
+msgstr "Umbenennen"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Search by name"
+msgstr "Nach Name suchen"
+
+#: tools/templates/tools/slideshow_creator.html
+#, python-format
+msgid "Projects not changed for %(days)s days are deleted automatically, together with the generated video, unless they are marked “Keep”."
+msgstr "Projekte, die %(days)s Tage nicht geändert wurden, werden samt Video automatisch gelöscht, außer sie sind mit „Behalten“ markiert."
+
+#: tools/templates/tools/slideshow_creator.html
+#, python-brace-format
+msgid "Select all ({total})"
+msgstr "Alle auswählen ({total})"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "The automatic cleanup does not delete this project"
+msgstr "Das automatische Aufräumen löscht dieses Projekt nicht"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "There is already a folder with this name."
+msgstr "Einen Ordner mit diesem Namen gibt es schon."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "This folder does not exist any more. Please reload the page."
+msgstr "Diesen Ordner gibt es nicht mehr. Bitte die Seite neu laden."
+
+#: tools/templates/tools/slideshow_creator.html
+#, python-brace-format
+msgid "Uploaded: {n}"
+msgstr "Hochgeladen: {n}"
+
+#: tools/templates/tools/slideshow_creator.html
+#, python-brace-format
+msgid "Uploading {n} of {total} …"
+msgstr "{n} von {total} wird hochgeladen …"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Use as music"
+msgstr "Als Musik verwenden"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Without folder"
+msgstr "Ohne Ordner"
+
+#: tools/templates/tools/slideshow_creator.html
+#, python-brace-format
+msgid "{n} of {total} selected"
+msgstr "{n} von {total} ausgewählt"
+
+#: tools/models.py
+msgid "Keep"
+msgstr "Behalten"
 
 #~ msgid "Instagram posts"
 #~ msgstr "Instagram-Posts"

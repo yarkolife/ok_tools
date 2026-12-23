@@ -1,0 +1,46 @@
+{% load i18n %}{# Copying, keeping and deleting a slideshow; used by the list, the detail page and the editor. #}
+<script>
+async function slideshowRequest(projectId, path, method, body) {
+    const response = await fetch(`{% url 'tools:index' %}api/slideshow/${projectId}/${path}`, {
+        method,
+        headers: { 'X-CSRFToken': '{{ csrf_token }}', 'Content-Type': 'application/json' },
+        body: body ? JSON.stringify(body) : undefined
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) {
+        throw new Error(data.error || data.detail || `HTTP ${response.status}`);
+    }
+    return data;
+}
+
+async function copyProject(projectId) {
+    if (!confirm('{% trans "Create a copy of this project?" as text %}{{ text|escapejs }}')) return;
+    try {
+        const data = await slideshowRequest(projectId, 'copy/', 'POST');
+        window.location.href = `{% url 'tools:slideshow_list' %}${data.project_id}/edit/`;
+    } catch (error) {
+        alert('{% trans "Error copying project:" as text %}{{ text|escapejs }} ' + error.message);
+    }
+}
+
+async function deleteProject(projectId, name) {
+    if (!confirm('{% trans "Delete this slideshow and its video? This cannot be undone." as text %}{{ text|escapejs }}\n\n' + name)) return;
+    try {
+        await slideshowRequest(projectId, '', 'DELETE');
+        window.location.href = '{% url "tools:slideshow_list" %}';
+    } catch (error) {
+        alert('{% trans "Delete failed" as text %}{{ text|escapejs }}: ' + error.message);
+    }
+}
+
+async function keepProject(projectId, box) {
+    box.disabled = true;
+    try {
+        await slideshowRequest(projectId, 'settings/', 'PUT', { keep: box.checked });
+    } catch (error) {
+        box.checked = !box.checked;
+        alert('{% trans "Settings could not be saved" as text %}{{ text|escapejs }}: ' + error.message);
+    }
+    box.disabled = false;
+}
+</script>
