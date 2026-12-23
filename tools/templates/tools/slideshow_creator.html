@@ -306,6 +306,7 @@ const editorText = {
     tooLarge: '{% trans "The file is too large for the server." as text %}{{ text|escapejs }}',
     addedToLibrary: '{% trans "Added to the library: {n}" as text %}{{ text|escapejs }}',
     inLibrary: '{% trans "Already in the library." as text %}{{ text|escapejs }}',
+    addAnyway: '{% trans "Use it anyway?" as text %}{{ text|escapejs }}',
     slide: '{% trans "Slide {n}" as text %}{{ text|escapejs }}',
     noPictures: '{% trans "There are no pictures in the library." as text %}{{ text|escapejs }}',
     added: '{% trans "Added to the slideshow: {n}" as text %}{{ text|escapejs }}',
@@ -344,6 +345,9 @@ const libraryText = {
     confirmDelete: '{% trans "Delete {n} file(s) from the library for everyone? Slideshows that already use them keep them." as text %}{{ text|escapejs }}',
     deleted: '{% trans "Deleted from the library: {n}" as text %}{{ text|escapejs }}',
     empty: '{% trans "Nothing here yet. Upload files or drop them here." as text %}{{ text|escapejs }}',
+    unconfirmed: '{% trans "Not confirmed" as text %}{{ text|escapejs }}',
+    licenseDeleted: '{% trans "License deleted" as text %}{{ text|escapejs }}',
+    emptyUsers: '{% trans "Pictures users upload for their screen boards in the portal appear here by themselves." as text %}{{ text|escapejs }}',
     nothingFound: '{% trans "Nothing found." as text %}{{ text|escapejs }}'
 };
 

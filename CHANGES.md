@@ -1,3 +1,18 @@
+2026-12-23 (Version 4.105.0)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: Migration
+
+* **tools: pictures of users in the slideshow library**
+  * New folder *Von Nutzern* above the others. A picture a user uploads in the portal for a *Bildschirmtafel* is copied into it as soon as it was downloaded from Nextcloud, by itself or with the button. WebP becomes JPG. Downloading again adds no second copy.
+  * Every picture shows number, title and author of its license. *Nicht bestätigt* disappears once the license is confirmed; *Lizenz gelöscht* appears when it was deleted. Such pictures can be used after a question.
+  * The copy stays when the file is deleted in Nextcloud or on the server. A copy the staff delete from the library comes back only when the file is downloaded again by hand.
+  * The folder cannot be renamed or deleted, and nothing else can be put into it. A folder that already has this name is used for it. Without Nextcloud it is not shown.
+  * Pictures downloaded before are added once with `python manage.py import_user_pictures`; it can be repeated.
+* Fixed: a new photo with the name of an older one still on the server was appended to it by the download, so the old picture stayed. Photos are now downloaded completely.
+* The manual chapter *Diashow* describes the folder.
+
 2026-12-23 (Version 4.104.0)
 ============================
 

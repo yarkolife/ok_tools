@@ -4,7 +4,7 @@ ok_tools
 
 A universal set of tools to support administrative tasks for community media organizations. Originally developed for the Offener Kanal system of Medienanstalt Sachsen-Anhalt, now configurable for any organization.
 
-**Current Version**: 4.104.0
+**Current Version**: 4.105.0
 **Last Updated**: 23 December 2026
 
 Features
@@ -137,6 +137,7 @@ Features
     - Saves by itself; removed slides can be brought back; one person edits at a time, others look on or take over
     - Own duration per slide, slideshows without music, player in the browser, 15-second excerpt rendered in low quality
     - Design: blurred, black, coloured or cropped background, slow zoom, captions in three styles, title and closing slides, logo of the organization
+    - Folder "Von Nutzern": pictures users upload for screen boards in the portal arrive by themselves after the download from Nextcloud, with number, title, author and state of the license
     - Mark "Keep" protects a slideshow from the automatic cleanup
   - **Media Library**: Reusable media files across projects
     - One shared library for all staff, with folders for pictures and videos and for music

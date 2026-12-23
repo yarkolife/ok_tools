@@ -5,6 +5,7 @@ from datetime import timedelta
 from django.conf import settings
 from django.core.validators import FileExtensionValidator
 from django.core.validators import RegexValidator
+from django.db import IntegrityError
 from django.db import models
 from django.db import transaction
 from django.db.models.functions import Lower
@@ -147,6 +148,10 @@ class LibraryFolder(models.Model):
         max_length=80,
         verbose_name=_('Name'),
     )
+    # Filled by tools.services.user_pictures; nobody renames or deletes it.
+    is_for_users = models.BooleanField(default=False, editable=False)
+
+    USERS_NAME = 'Von Nutzern'
 
     class Meta:
         verbose_name = _('Library folder')
@@ -157,11 +162,31 @@ class LibraryFolder(models.Model):
                 'kind', Lower('name'),
                 name='tools_libraryfolder_name',
                 violation_error_message=_('There is already a folder with this name.')),
+            models.UniqueConstraint(
+                'is_for_users', condition=models.Q(is_for_users=True),
+                name='tools_libraryfolder_one_for_users'),
         ]
 
     def __str__(self):
         """Return string representation."""
-        return self.name
+        return str(_('From users')) if self.is_for_users else self.name
+
+    @classmethod
+    def for_users(cls) -> 'LibraryFolder':
+        """The folder with the pictures of users; made when it is needed first.
+
+        A folder the staff already gave this name is used for it.
+        """
+        folder = cls.objects.filter(is_for_users=True).first()
+        if folder is None:
+            try:
+                with transaction.atomic():
+                    if not cls.objects.filter(kind='media', name__iexact=cls.USERS_NAME).update(is_for_users=True):
+                        cls.objects.create(kind='media', name=cls.USERS_NAME, is_for_users=True)
+            except IntegrityError:
+                pass  # another process was faster
+            folder = cls.objects.get(is_for_users=True)
+        return folder
 
 
 class SlideshowProject(models.Model):
@@ -706,6 +731,26 @@ class SlideshowMedia(models.Model):
             self.name = Path(self.file.name).stem
         
         super().save(*args, **kwargs)
+
+
+class UserPicture(models.Model):
+    """Where a picture in the folder "From users" comes from.
+
+    It stays when the staff delete the copy, so that the copy does not return
+    by itself. The licenses app is optional: keys instead of relations.
+    """
+
+    media = models.OneToOneField(
+        SlideshowMedia, on_delete=models.SET_NULL, null=True, related_name='user_picture')
+    nextcloud_file = models.PositiveBigIntegerField(unique=True)
+    license = models.PositiveBigIntegerField()
+    # Shown once the license is deleted.
+    number = models.PositiveBigIntegerField()
+    title = models.CharField(max_length=255)
+
+    def __str__(self):
+        """Return string representation."""
+        return f'{self.number} {self.title}'
 
 
 class SlideshowAudio(models.Model):

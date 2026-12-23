@@ -4915,5 +4915,34 @@ msgstr "Bild hochladen"
 msgid "Zoom"
 msgstr "Zoom"
 
+#: tools/templates/tools/slideshow_creator.html
+msgid "From users"
+msgstr "Von Nutzern"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "License deleted"
+msgstr "Lizenz gelöscht"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Not confirmed"
+msgstr "Nicht bestätigt"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Pictures users upload for their screen boards in the portal appear here by themselves."
+msgstr "Bilder, die Nutzer im Portal für ihre Bildschirmtafeln hochladen, erscheinen hier von selbst."
+
+#: tools/templates/tools/slideshow_creator.html
+#, python-format
+msgid "The license is not confirmed or was deleted: %(names)s"
+msgstr "Die Lizenz ist nicht bestätigt oder wurde gelöscht: %(names)s"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "This folder is filled with pictures of users and cannot be changed."
+msgstr "Dieser Ordner wird mit Bildern von Nutzern gefüllt und lässt sich nicht ändern."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Use it anyway?"
+msgstr "Trotzdem verwenden?"
+
 #~ msgid "Instagram posts"
 #~ msgstr "Instagram-Posts"

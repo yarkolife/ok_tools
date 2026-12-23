@@ -322,6 +322,7 @@
                 const error = new Error(response.status === 413
                     ? this.text.tooLarge : data.error || data.detail || 'HTTP ' + response.status);
                 error.refused = response.status < 500;
+                error.code = data.code;
                 if (data.code === 'locked') this.lost(String(data.editor || ''), error.message);
                 throw error;
             }
@@ -378,6 +379,16 @@
                 this.say(error.message, true);
                 await this.reload();
                 return null;
+            }
+        }
+
+        /* Send again if the user agrees to pictures without a confirmed license; null if not. */
+        async askLicense(send) {
+            try {
+                return await send({});
+            } catch (error) {
+                if (error.code !== 'license') throw error;
+                return confirm(error.message + '\n\n' + this.text.addAnyway) ? send({ accept: true }) : null;
             }
         }
 
@@ -773,9 +784,16 @@
         }
 
         async titlePicture(method, body) {
-            if (await this.attempt('slide/' + this.edited + '/picture/', method, body)) {
+            const path = 'slide/' + this.edited + '/picture/';
+            try {
+                const state = body instanceof FormData || !body ? await this.change(path, method, body)
+                    : await this.askLicense(accept => this.change(path, method, { ...body, ...accept }));
+                if (!state) return;
                 this.say('');
                 byId('titlePictures').hidden = true;
+            } catch (error) {
+                this.say(error.message, true);
+                await this.reload();
             }
         }
 
@@ -1093,7 +1111,9 @@
             const open = (id, kind, accept, onAdd) => new SlideshowLibrary(byId(id), {
                 kind, accept, onAdd, csrf: this.csrf, text: options.text, api: options.api });
             this.mediaLibrary = open('mediaLibrary', 'media', options.media, async ids => {
-                const state = await this.change('add-library-media/', 'POST', { media_ids: ids });
+                const state = await this.askLicense(accept =>
+                    this.change('add-library-media/', 'POST', { media_ids: ids, ...accept }));
+                if (!state) return null;
                 if (state.errors) throw new Error(state.errors.join('\n'));
                 return fill(this.text.added, { n: state.added.length });
             });

@@ -150,6 +150,27 @@ haben eigene Ordner, die Musik ebenfalls.
 | Ordner löschen | Nur wenn er leer ist |
 | Dateien löschen | Auswählen, **Aus Bibliothek löschen** |
 
+### Bilder von Nutzern {#nutzer}
+
+![Ordner „Von Nutzern“ mit Lizenznummer, Titel, Name und dem Hinweis „Nicht bestätigt“](bilder/f06-diashow-von-nutzern.jpg "Bilder aus dem Portal, mit Lizenz und Stand.")
+
+Laden Nutzer im Portal ein Bild für ihre **Bildschirmtafel** hoch, erscheint es
+nach dem Herunterladen aus Nextcloud von selbst im Ordner **Von Nutzern**. Der
+Ordner ist nur da, wenn Nextcloud eingerichtet ist. Umbenennen, löschen oder
+mit eigenen Dateien füllen lässt er sich nicht.
+
+- Unter dem Bild stehen Lizenznummer, Titel und Name. Die Suche findet alle drei.
+- **Nicht bestätigt**: Die Lizenz ist noch nicht genehmigt. Der Hinweis
+  verschwindet von selbst, sobald sie es ist.
+- **Lizenz gelöscht**: Es gibt keine Lizenz mehr. Vor dem Verwenden klären, ob
+  das Bild noch gezeigt werden darf.
+- In beiden Fällen fragt OK-Tools vor dem Hinzufügen nach.
+- Wird die Datei in Nextcloud gelöscht, bleibt das Bild in der Bibliothek. Wer
+  es hier löscht, bekommt es nur zurück, wenn die Datei unter *Nextcloud-Videodateien*
+  noch einmal heruntergeladen wird.
+
+### Gut zu wissen
+
 Eine Datei liegt immer in genau einem Ordner. **Aus Bibliothek löschen** gilt
 für alle Mitarbeitenden. Diashows, die die Datei schon verwenden, behalten sie
 und lassen sich weiter erstellen.

@@ -9,6 +9,7 @@ from .models import SlideshowAudio
 from .models import SlideshowMedia
 from .models import SlideshowProject
 from .models import ToolsConfig
+from .services import user_pictures
 from .services.uploads import allowed_audio_extensions
 from .services.uploads import check_upload
 from .services.video_generator import VideoGenerator
@@ -37,7 +38,10 @@ MODELS = {'media': SlideshowMedia, 'audio': SlideshowAudio}
 
 
 def folder_from(data, kind: str) -> LibraryFolder | None:
-    """The folder named in a request; None stands for "no folder"."""
+    """The folder named in a request; None stands for "no folder".
+
+    Only pictures of users come into their folder, see LibraryMoveView.
+    """
     value = data.get('folder')
     if value in (None, '', 'null'):
         return None
@@ -49,10 +53,19 @@ def folder_from(data, kind: str) -> LibraryFolder | None:
 
 
 def folder_list(kind: str) -> list[dict]:
-    """The folders of one list in the order they are shown."""
+    """The folders of one list in the order they are shown, that of the users first."""
+    folders = LibraryFolder.objects.filter(kind=kind, is_for_users=False)
+    users = [LibraryFolder.for_users()] if kind == 'media' and user_pictures.is_available() else []
     return [
-        {'id': folder.pk, 'name': folder.name}
-        for folder in LibraryFolder.objects.filter(kind=kind)]
+        {'id': folder.pk, 'name': str(folder), 'fixed': folder.is_for_users}
+        for folder in (*users, *folders)]
+
+
+def refuse_users_folder(folder: LibraryFolder | None) -> None:
+    """Keep the folder of the users as it is."""
+    if folder is not None and folder.is_for_users:
+        raise exceptions.ValidationError({'error': _(
+            'This folder is filled with pictures of users and cannot be changed.')})
 
 
 def audio_seconds(audio: SlideshowAudio) -> float | None:
@@ -117,11 +130,13 @@ class LibraryFolderView(LibraryAPIView):
     def put(self, request, kind, folder_id):
         """Rename the folder."""
         folder = get_object_or_404(LibraryFolder, pk=folder_id, kind=kind)
+        refuse_users_folder(folder)
         return _save_folder(folder, request.data.get('name'))
 
     def delete(self, request, kind, folder_id):
         """Delete the folder if it is empty."""
         folder = get_object_or_404(LibraryFolder, pk=folder_id, kind=kind)
+        refuse_users_folder(folder)
         try:
             folder.delete()
         except ProtectedError:
@@ -137,7 +152,10 @@ class LibraryMoveView(LibraryAPIView):
     def post(self, request, kind):
         """Move the chosen files."""
         folder = folder_from(request.data, kind)
-        count = self.chosen(request, kind).update(folder=folder)
+        chosen = self.chosen(request, kind)
+        if kind == 'media' and chosen.filter(user_picture=None).exists():
+            refuse_users_folder(folder)
+        count = chosen.update(folder=folder)
         return Response({'status': 'success', 'count': count})
 
 

@@ -2,7 +2,8 @@
  *
  * new SlideshowLibrary(element, {
  *     kind: 'media' | 'audio', api: '/tools/api/library/', csrf, accept, text: {...},
- *     onAdd(ids): called with the chosen ids in the order shown, may return a promise
+ *     onAdd(ids): called with the chosen ids in the order shown, may return a promise;
+ *         the result is shown, null means that nothing was added
  * })
  */
 (function () {
@@ -142,16 +143,26 @@
                 this.upload(event.dataTransfer.files);
             });
             this.root.append(this.side, main);
+            // Licenses are confirmed on other pages: look again when this one is back in view.
+            document.addEventListener('visibilitychange', () => {
+                if (!document.hidden && !this.uploadButton.disabled) this.load();
+            });
         }
 
         inView(file, view) {
             return view === 'all' || (view === 'none' ? file.folder === null : file.folder === view);
         }
 
+        /* What the search looks through: users' pictures also by license. */
+        wordsOf(file) {
+            const license = file.license;
+            return [file.name, ...(license ? [license.number, license.title, license.author] : [])].join(' ').toLowerCase();
+        }
+
         shown() {
             const words = this.search.value.trim().toLowerCase();
             return this.files.filter(file => this.inView(file, this.view)
-                && (!words || file.name.toLowerCase().includes(words))
+                && (!words || this.wordsOf(file).includes(words))
                 && (!this.type.value || file.media_type === this.type.value));
         }
 
@@ -164,7 +175,8 @@
             this.grid.replaceChildren(...(shown.length
                 ? shown.map(file => this.tile(file))
                 : [el('div', { className: 'lib-empty', textContent:
-                    this.search.value || this.type.value ? this.text.nothingFound : this.text.empty })]));
+                    this.search.value || this.type.value ? this.text.nothingFound
+                        : this.uploadButton.hidden ? this.text.emptyUsers : this.text.empty })]));
             this.renderChoice();
         }
 
@@ -189,10 +201,12 @@
                 ...this.folders.map(folder => entry(folder.id, folder.name)),
                 el('button', { type: 'button', className: 'lib-btn', textContent: this.text.newFolder,
                     onclick: () => this.createFolder() }));
-            this.rename.hidden = this.remove.hidden = typeof this.view !== 'number';
+            const fixed = this.folders.some(folder => folder.id === this.view && folder.fixed);
+            this.rename.hidden = this.remove.hidden = typeof this.view !== 'number' || fixed;
+            this.uploadButton.hidden = fixed;
             this.target.replaceChildren(
                 new Option(this.text.move, 'choose'), new Option(this.text.none, ''),
-                ...this.folders.map(folder => new Option(folder.name, folder.id)));
+                ...this.folders.filter(folder => !folder.fixed).map(folder => new Option(folder.name, folder.id)));
         }
 
         tile(file) {
@@ -205,8 +219,20 @@
                     ? el('img', { src: file.url, alt: '', loading: 'lazy', draggable: false })
                     : el('div', { className: 'lib-video', textContent: '▶ ' + this.text.video }));
             }
-            node.append(el('div', { className: 'lib-name', textContent:
-                file.name + (file.duration ? ' (' + length(file.duration) + ')' : '') }));
+            if (file.license) {
+                const { number, title, author, state } = file.license;
+                node.title = number + ' ' + title;
+                node.append(
+                    el('div', { className: 'lib-name', textContent: number + ' ' + title }),
+                    el('div', { className: 'lib-author', textContent: author }));
+                if (state !== 'confirmed') {
+                    node.append(el('div', { className: 'lib-badge', textContent:
+                        state === 'deleted' ? this.text.licenseDeleted : this.text.unconfirmed }));
+                }
+            } else {
+                node.append(el('div', { className: 'lib-name', textContent:
+                    file.name + (file.duration ? ' (' + length(file.duration) + ')' : '') }));
+            }
             if (this.kind === 'audio') {
                 node.append(el('button', { type: 'button', className: 'lib-btn', textContent: this.text.use,
                     onclick: event => { event.stopPropagation(); this.addIds([file.id]); } }));
@@ -256,6 +282,7 @@
         async addIds(ids) {
             try {
                 const message = await this.onAdd(ids);
+                if (message === null) return;   // changed their mind: keep the selection
                 this.chosen.clear();
                 this.renderChoice();
                 this.say(message || '');
@@ -320,7 +347,7 @@
         async upload(fileList) {
             const files = Array.from(fileList);
             this.input.value = '';
-            if (!files.length || this.uploadButton.disabled) return;
+            if (!files.length || this.uploadButton.disabled || this.uploadButton.hidden) return;
             const folder = typeof this.view === 'number' ? this.view : '';
             this.uploadButton.disabled = true;
             const errors = [];

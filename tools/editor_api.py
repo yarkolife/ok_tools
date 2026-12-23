@@ -17,6 +17,7 @@ from .models import SlideshowProject
 from .models import ToolsConfig
 from .models import clean_text
 from .services import slideshow_design as design
+from .services import user_pictures
 from .services.slideshow_timeline import timeline_of
 from .services.uploads import IMAGE_EXTENSIONS
 from .services.uploads import allowed_audio_extensions
@@ -371,6 +372,18 @@ class LibraryMusicView(EditorAPIView):
         return self.answer(project, request)
 
 
+def check_licenses(request, ids) -> None:
+    """Ask before a picture of a user without a confirmed license is used."""
+    if request.data.get('accept') is True:
+        return
+    names = [
+        f"{info['number']} {info['title']}" for info in user_pictures.license_info(ids).values()
+        if info['state'] != user_pictures.CONFIRMED]
+    if names:
+        shown = ', '.join(names[:5]) + (' …' if len(names) > 5 else '')
+        raise Refused(_('The license is not confirmed or was deleted: %(names)s') % {'names': shown}, 'license')
+
+
 class LibraryMediaView(EditorAPIView):
     """Take pictures and videos from the library."""
 
@@ -380,6 +393,7 @@ class LibraryMediaView(EditorAPIView):
         if not isinstance(ids, list) or not ids or not all(type(pk) is int for pk in ids):
             raise bad_request(_('No media IDs provided'))
         with editing(request, project_id) as project:
+            check_licenses(request, ids)
             library = SlideshowMedia.objects.filter(is_library=True).in_bulk(ids)
             order = project.last_order()
             added = [
@@ -503,6 +517,7 @@ class TitlePictureView(EditorAPIView):
             if type(request.data.get('media_id')) is int else None
         if chosen is None:
             raise bad_request(_('Please choose a picture.'))
+        check_licenses(request, [chosen.pk])
         return self._change(request, project_id, slide_id, lambda project: chosen.file.name)
 
     def delete(self, request, project_id, slide_id):

@@ -18,9 +18,10 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.throttling import UserRateThrottle
 
-from .library_api import folder_from, folder_list
+from .library_api import folder_from, folder_list, refuse_users_folder
 from .models import AudioNormalizeJob, SlideshowProject, SlideshowMedia, SlideshowAudio, ToolsConfig
 from .utils import resolve_tools_output_path
+from .services import user_pictures
 from .services.audio_normalizer import AudioNormalizerService, load_audio_presets
 from .services.uploads import allowed_media_extensions
 from .services.uploads import check_upload, check_upload_size
@@ -265,6 +266,7 @@ class LibraryMediaListView(APIView):
             queryset = queryset.filter(media_type=media_type)
         
         media_files = queryset.order_by('-uploaded_at')
+        licenses = user_pictures.license_info()
         
         return Response({
             'count': media_files.count(),
@@ -276,7 +278,8 @@ class LibraryMediaListView(APIView):
                     'name': media.name or Path(media.file.name).name,
                     'media_type': media.media_type,
                     'url': media.get_file_url() if media.file else None,
-                    'uploaded_at': media.uploaded_at
+                    'uploaded_at': media.uploaded_at,
+                    'license': licenses.get(media.pk),
                 }
                 for media in media_files
             ]
@@ -308,6 +311,7 @@ class UploadLibraryMediaView(APIView):
         config = ToolsConfig.get_config()
         extensions = allowed_media_extensions(config)
         folder = folder_from(request.data, 'media')
+        refuse_users_folder(folder)
         uploaded = []
         errors = []
         

@@ -18,6 +18,7 @@ from celery import shared_task
 from datetime import date
 from datetime import datetime
 from datetime import timedelta
+from django.apps import apps
 from django.conf import settings
 from django.db import transaction
 from django.db.models import Q
@@ -86,7 +87,11 @@ def download_nextcloud_video_file_to_storage(
     local_path = download_path / safe_filename
 
     try:
-        ok = service.download_file(video.nextcloud_file_id, str(local_path), resume=True)
+        # A new photo can have the name of an older one that is still here;
+        # resuming would mix both files. Photos are small enough to start again.
+        is_photo = is_image_filename(video.filename)
+        ok = service.download_file(
+            video.nextcloud_file_id, str(local_path), resume=not is_photo or bool(video.downloaded_at))
         if not ok:
             raise RuntimeError("Download failed")
         logger.info(f"Downloaded Nextcloud video #{video.pk} to {local_path}")
@@ -95,6 +100,9 @@ def download_nextcloud_video_file_to_storage(
             downloaded_at=timezone.now(),
             local_path=str(local_path),
         )
+
+        if is_photo and apps.is_installed('tools'):
+            _add_to_slideshow_library(video, local_path, again=force)
 
         # Optionally create VideoFile in media_files so it shows as Player immediately.
         # Screen board photos are no videos, so they are only stored on disk.
@@ -120,6 +128,16 @@ def download_nextcloud_video_file_to_storage(
         return str(local_path)
     except Exception as exc:
         raise self.retry(exc=exc, countdown=30)
+
+
+def _add_to_slideshow_library(video: NextcloudVideoFile, path: Path, again: bool) -> None:
+    """Copy a photo into the slideshow library; the download counts without it, too."""
+    from tools.services import user_pictures
+
+    try:
+        user_pictures.add(video, path, again=again)
+    except Exception:
+        logger.warning('Could not add %s to the slideshow library', path, exc_info=True)
 
 
 def _existing_local_copy(video: NextcloudVideoFile) -> str | None:

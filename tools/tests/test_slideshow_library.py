@@ -96,7 +96,7 @@ def test_files_are_listed_with_their_folder_and_moved(api, project):
     response = _send(api, 'post', 'api_library_move', 'media', ids=[first.pk, slide.pk], folder=folder.pk)
     assert response.json()['count'] == 1  # slides of a project are not library files
     data = api.get(url).json()
-    assert data['folders'] == [{'id': folder.pk, 'name': 'Stadtfest'}]
+    assert data['folders'] == [{'id': folder.pk, 'name': 'Stadtfest', 'fixed': False}]
     assert {item['id']: item['folder'] for item in data['results']} == {first.pk: folder.pk, second.pk: None}
 
     for wrong in (music.pk, 0, 'x'):
