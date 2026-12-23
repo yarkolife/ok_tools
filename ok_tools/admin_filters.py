@@ -25,6 +25,9 @@ class DateTimeRangeListFilter(admin.FieldListFilter):
         self.field_path = field_path
         self.parameter_name = field_path
         super().__init__(field, request, params, model, model_admin, field_path)
+        # Unfold puts all filters into one form with one button. A form of our
+        # own inside it would end that form early and leave the button dead.
+        self.in_form = getattr(model_admin, 'list_filter_submit', False)
         # Django 5+ passes every query value as a list.
         self.values = {}
         for suffix in self._SUFFIXES:
@@ -32,6 +35,10 @@ class DateTimeRangeListFilter(admin.FieldListFilter):
             if isinstance(value, (list, tuple)):
                 value = value[-1] if value else None
             self.values[suffix] = (value or '').strip()
+        for suffix in ('gte_0', 'lte_0'):
+            # Typing "26" as the year gives 0026 in a date input.
+            if self.values[suffix].startswith('00'):
+                self.values[suffix] = f'20{self.values[suffix][2:]}'
         if not self.with_time:
             self.values['gte_1'] = self.values['lte_1'] = ''
         # Other query parameters (filters, search, ordering), kept by the

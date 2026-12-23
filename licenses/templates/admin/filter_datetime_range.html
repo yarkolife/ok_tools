@@ -2,8 +2,8 @@
 {% comment %}Date/time range filter (ok_tools.admin_filters.DateTimeRangeListFilter). Colours from ok_theme.css.{% endcomment %}
 <div class="date-range-filter-container">
     <h4 class="dtr-title">{% trans "Custom date range" %}</h4>
-    <form method="get" class="dtr-form">
-        {% for k, v in spec.other_params %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+    {% if spec.in_form %}<div class="dtr-form">{% else %}<form method="get" class="dtr-form">
+        {% for k, v in spec.other_params %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}{% endif %}
 
         <div class="dtr-group">
             <div class="dtr-field">
@@ -30,6 +30,7 @@
             {% endif %}
         </div>
 
+        {% if not spec.in_form %}
         <div class="dtr-actions">
             <button type="submit" class="ok-btn date-filter-btn date-filter-submit">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
@@ -42,7 +43,8 @@
             </a>
             {% endfor %}
         </div>
-    </form>
+        {% endif %}
+    {% if spec.in_form %}</div>{% else %}</form>{% endif %}
 
     {% if spec.is_active %}
         <div class="dtr-active">

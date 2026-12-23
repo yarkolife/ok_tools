@@ -7524,3 +7524,56 @@ msgstr "Mediathek-Statistik sammeln"
 
 msgid "Developed by"
 msgstr "Entwickelt von"
+
+#: contributions/msa_report_views.py
+msgid "Report to the MSA"
+msgstr "Meldung an die MSA"
+
+#: contributions/msa_report_views.py
+msgid "First broadcasts of a month in the form of the media authority"
+msgstr "Erstsendungen eines Monats im Formular der Medienanstalt"
+
+#: contributions/msa_report_views.py
+msgid "Append subtitles to the title"
+msgstr "Untertitel an den Titel anhängen"
+
+#: contributions/msa_report_views.py
+msgid "Month"
+msgstr "Monat"
+
+#: contributions/msa_report_views.py
+msgid "Year"
+msgstr "Jahr"
+
+#: contributions/msa_report_views.py
+msgid "Show"
+msgstr "Anzeigen"
+
+#: contributions/msa_report_views.py
+msgid "Users in total"
+msgstr "Nutzer gesamt"
+
+#: contributions/msa_report_views.py
+msgid "New users in this month"
+msgstr "Neue Nutzer in diesem Monat"
+
+#: contributions/msa_report_views.py
+msgid "Export XLSX"
+msgstr "XLSX exportieren"
+
+#: contributions/msa_report_views.py
+msgid "No first broadcasts in this month."
+msgstr "Keine Erstsendungen in diesem Monat."
+
+#: contributions/templates/admin/contributions/msa_report.html
+#, python-format
+msgid "%(counter)s first broadcast"
+msgid_plural "%(counter)s first broadcasts"
+msgstr[0] "%(counter)s Erstsendung"
+msgstr[1] "%(counter)s Erstsendungen"
+
+#: contributions/templates/admin/contributions/msa_report.html
+#, python-format
+msgid "Untick what is not to be reported. In the file, the people involved, staff, event or edited production, text boards and remarks are still to be entered for %(manual)s of them; programme previews are complete. Broadcasts of global producers are not ticked."
+msgstr "Häkchen entfernen, was nicht gemeldet werden soll. In der Datei fehlen dann noch bei %(manual)s davon Mitwirkende, Mitarbeitende, Veranstaltung oder redaktionell bearbeitet, Texttafeln und Anmerkungen; Programmvorschauen sind vollständig. Sendungen globaler Produzenten sind nicht angehakt."
+

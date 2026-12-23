@@ -4,8 +4,8 @@ ok_tools
 
 A universal set of tools to support administrative tasks for community media organizations. Originally developed for the Offener Kanal system of Medienanstalt Sachsen-Anhalt, now configurable for any organization.
 
-**Current Version**: 4.100.1
-**Last Updated**: 22 December 2026
+**Current Version**: 4.101.0
+**Last Updated**: 23 December 2026
 
 Features
 ========
@@ -96,6 +96,7 @@ Features
   - Grouped contribution display by license
   - Date extraction from DISA export files (AJAX)
   - Export functionality for contributions
+  - Monthly report to the media authority ("Meldung an die MSA"): first broadcasts of a month in the form of the MSA (XLSX), with the number of users and of new users
   - Custom date/time range filtering in admin
   - **Program Schedule API** - Token-based API for retrieving program schedules
     - Single date and date range queries (YYYY-MM-DD format)

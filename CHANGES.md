@@ -1,3 +1,17 @@
+2026-12-23 (Version 4.101.0)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: keine Änderung
+
+* **contributions: monthly report to the media authority (MSA) as a file**
+  * *Beiträge → Meldung an die MSA* lists the first broadcasts of a month of the own channel (preset to the previous month) and exports the ticked ones as `MSA-Abfrage_YYYY-MM.xlsx`, in the form of the MSA with the legend and the sheet on user development.
+  * Filled in: number, date and time, duration, title, responsible person, short description and totals. Programme previews are complete; for the other broadcasts the people involved, staff, event or edited production, text boards and remarks are still entered in the file.
+  * Broadcasts of profiles marked *Global Producer* are listed but not ticked. Subtitles can be appended to the titles. The numbers of users (all profiles of the channel at the end of the month, and those created in it) can be corrected before the export.
+* Fixed: in the new admin theme, *Apply Filters* in the contributions list did nothing, and choosing the first broadcasts, the year or the week dropped a channel, profile or license chosen just before. All filters are applied together with the one button now, and the export uses them.
+* Fixed: a year typed with two digits in the date filter ("26") was taken as the year 26, so the list went back to the very first broadcast. It means 2026 now.
+* Fixed: the filter for first broadcasts took more than ten seconds without a short period. The database does the work now.
+
 2026-12-22 (Version 4.100.1)
 ============================
 

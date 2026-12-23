@@ -1,13 +1,15 @@
 from .disa_import import disa_import
 from .models import Contribution
-from .models import ContributionManager
 from .models import DisaImport
+from .msa_report import first_broadcasts
 from datetime import datetime as dt
 from django import forms
 from django import http
 from django.contrib import admin
 from django.contrib import messages
 from django.contrib.admin.decorators import display
+from django.urls import path
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext as _p
@@ -15,6 +17,7 @@ from import_export import resources
 from import_export.admin import ExportMixin
 from import_export.fields import Field
 from ok_tools.admin_base import ExportForm
+from ok_tools.admin_base import ChoiceListFilter
 from ok_tools.admin_filters import DateTimeRangeListFilter
 from ok_tools.admin_base import ModelAdmin
 from ok_tools.admin_base import autocomplete_filter
@@ -608,7 +611,7 @@ class MediathekResource(resources.ModelResource):
         )
 
 
-class WeekFilter(admin.SimpleListFilter):
+class WeekFilter(ChoiceListFilter):
     """Filter the contributions for the next 3 weeks."""
 
     title = _('Broadcast week')
@@ -628,7 +631,7 @@ class WeekFilter(admin.SimpleListFilter):
         year = datetime.datetime.now().year
 
         match self.value():
-            case None:
+            case None | '':
                 return
             case 'this_week':
                 return queryset.filter(broadcast_date__week=week,
@@ -651,7 +654,7 @@ class WeekFilter(admin.SimpleListFilter):
                 raise ValueError(msg)
 
 
-class PrimaryFilter(admin.SimpleListFilter):
+class PrimaryFilter(ChoiceListFilter):
     """Filter after primary contributions."""
 
     title = _('Primary Contribution')
@@ -667,22 +670,20 @@ class PrimaryFilter(admin.SimpleListFilter):
     def queryset(self, request, queryset):
         """Filter after primary contributions."""
         match self.value():
-            case None:
+            case None | '':
                 return
             case 'y':
-                ids = ContributionManager().primary_contributions(queryset)
-                return queryset.filter(id__in=ids)
+                return first_broadcasts(queryset)
             case 'n':
-                ids = ContributionManager().repetitions(queryset)
-                return queryset.filter(id__in=ids)
-
+                return queryset.exclude(
+                    pk__in=first_broadcasts(Contribution.objects.all()).values('pk'))
             case _:
                 msg = f'Invalid value {self.value()}.'
                 logger.error(msg)
                 raise ValueError(msg)
 
 
-class YearFilter(admin.SimpleListFilter):
+class YearFilter(ChoiceListFilter):
     """Filter after this or last years broadcast_date."""
 
     title = _('Broadcast year')
@@ -698,7 +699,7 @@ class YearFilter(admin.SimpleListFilter):
     def queryset(self, request, queryset):
         """Filter after broadcast date for this or last year."""
         match self.value():
-            case None:
+            case None | '':
                 return
             case 'this_year':
                 return queryset.filter(
@@ -725,7 +726,23 @@ class ContributionAdmin(ExportMixin, ModelAdmin):
         extra_context = extra_context or {}
         extra_context['show_api_docs'] = True
         extra_context['program_mail_url'] = self._program_mail_url(request)
+        extra_context['msa_report_url'] = reverse('admin:contributions_msa_report')
         return super().changelist_view(request, extra_context=extra_context)
+
+    def get_urls(self):
+        """Add the monthly report to the media authority."""
+        return [
+            path(
+                'msa-report/',
+                self.admin_site.admin_view(self.msa_report_view),
+                name='contributions_msa_report',
+            ),
+        ] + super().get_urls()
+
+    def msa_report_view(self, request):
+        """Show and export the monthly report to the media authority."""
+        from .msa_report_views import msa_report_view
+        return msa_report_view(request, self.admin_site)
     
     @staticmethod
     def _program_mail_url(request):

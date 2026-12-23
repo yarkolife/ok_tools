@@ -436,6 +436,9 @@ function showContributionsNotification(message) {
     <a href="{{ program_mail_url }}" class="button" title="{% trans 'Programme mail from the premieres in the filtered period' %}">{% trans "Programme mail" %}</a>
 </li>
 {% endif %}
+<li>
+    <a href="{{ msa_report_url }}" class="button" title="{% trans 'First broadcasts of a month in the form of the media authority' %}">{% trans "Report to the MSA" %}</a>
+</li>
 {% if show_api_docs %}
 <li>
     <a href="#" onclick="showContributionsApiModal(); return false;" class="button" style="background: var(--ok-brand, #007bff); color: white;">

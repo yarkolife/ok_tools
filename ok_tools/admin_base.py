@@ -63,6 +63,8 @@ if UNFOLD:
     from unfold.widgets import INPUT_CLASSES
     from django.db.models import DateTimeField
 
+    from unfold.contrib.filters.admin import RadioFilter as ChoiceListFilter  # noqa: F401
+
     # CSS classes for inputs of our own filter forms.
     FILTER_INPUT_CLASS = " ".join(INPUT_CLASSES)
     # Template for our own from/to number filters (fields <name>_from/_to).
@@ -112,6 +114,7 @@ if UNFOLD:
 
 else:
     from django.contrib.admin import ModelAdmin  # noqa: F401
+    from django.contrib.admin import SimpleListFilter as ChoiceListFilter  # noqa: F401
     from django.contrib.admin import StackedInline  # noqa: F401
     from django.contrib.admin import TabularInline  # noqa: F401
     from django.contrib.auth.forms import AdminPasswordChangeForm  # noqa: F401

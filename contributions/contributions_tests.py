@@ -432,11 +432,11 @@ def test__contributions__admin__YearFilter__1(
     browser.login_admin()
     browser.open(A_CON_URL)
 
-    browser.follow('This year')
+    browser.open(f'{A_CON_URL}?broadcast_year=this_year')
     assert str(contr1) in browser.contents
     assert str(contr2) not in browser.contents
 
-    browser.follow('Last year')
+    browser.open(f'{A_CON_URL}?broadcast_year=last_year')
     assert str(contr1) not in browser.contents
     assert str(contr2) in browser.contents
 
@@ -602,19 +602,19 @@ def test__contributions__admin__WeekFilter__1(
     browser.login_admin()
     browser.open(A_CON_URL)
 
-    browser.follow('In this week')
+    browser.open(f'{A_CON_URL}?broadcast_week=this_week')
     assert contr1.license.title in browser.contents
     assert contr2.license.title not in browser.contents
     assert contr3.license.title not in browser.contents
     assert contr4.license.title not in browser.contents
 
-    browser.follow('Until next week')
+    browser.open(f'{A_CON_URL}?broadcast_week=next_week')
     assert contr1.license.title in browser.contents
     assert contr2.license.title in browser.contents
     assert contr3.license.title not in browser.contents
     assert contr4.license.title not in browser.contents
 
-    browser.follow('Until week after next')
+    browser.open(f'{A_CON_URL}?broadcast_week=after_next_week')
     assert contr1.license.title in browser.contents
     assert contr2.license.title in browser.contents
     assert contr3.license.title in browser.contents

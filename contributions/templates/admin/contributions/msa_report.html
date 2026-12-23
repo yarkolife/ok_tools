@@ -1,0 +1,98 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block title %}{{ title }} | {{ site_title|default:_("Django site admin") }}{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">{% trans "Home" %}</a>
+  &rsaquo; <a href="{% url 'admin:contributions_contribution_changelist' %}">{% trans "Contributions" %}</a>
+  &rsaquo; {{ title }}
+</div>
+{% endblock %}
+
+{% block content %}
+<style>
+  .msa { display: grid; gap: 16px; }
+  .msa-card { background: var(--ok-surface, #fff); color: var(--ok-ink, #222); border: 1px solid var(--ok-line, #ddd);
+              border-radius: var(--ok-radius-lg, 8px); padding: 16px 18px; }
+  .msa-fields { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-end; }
+  .msa-field { display: flex; flex-direction: column; gap: 4px; }
+  .msa-field > span { font-size: 12px; font-weight: 600; color: var(--ok-ink-3, #666); }
+  .msa-check { display: flex; align-items: center; gap: 6px; min-height: 34px; }
+  .msa input[type=number], .msa select { min-height: 34px; padding: 0 8px; box-sizing: border-box;
+              border: 1px solid var(--ok-line-2, #ccc); border-radius: var(--ok-radius, 6px);
+              background: var(--ok-surface, #fff); color: var(--ok-ink, #222); }
+  .msa select { padding-right: 28px; }
+  .msa input[type=number] { width: 110px; }
+  .msa button { background: var(--ok-brand, #417690); color: var(--ok-on-brand, #fff); border: 0; cursor: pointer;
+              border-radius: var(--ok-radius, 6px); min-height: 34px; padding: 0 16px; font-weight: 600; }
+  .msa-muted { color: var(--ok-ink-3, #666); font-size: 13px; margin: 0 0 12px; }
+  .msa-error { color: var(--ok-danger-ink, #6a1a21); font-size: 13px; }
+  .msa-scroll { overflow-x: auto; margin-bottom: 14px; }
+  .msa table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .msa th, .msa td { text-align: left; vertical-align: top; padding: 6px 8px; border-bottom: 1px solid var(--ok-line, #ddd); }
+  .msa th { font-size: 12px; color: var(--ok-ink-3, #666); }
+  .msa td.msa-num { white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .msa tr:has(input[name=sendung]:not(:checked)) td { opacity: .5; }
+</style>
+
+<div class="msa">
+  <form method="get" class="msa-card">
+    <div class="msa-fields">
+      <label class="msa-field"><span>{{ form.monat.label }}</span>{{ form.monat }}</label>
+      <label class="msa-field"><span>{{ form.jahr.label }}</span>{{ form.jahr }}</label>
+      <label class="msa-field"><span>{{ form.ok.label }}</span>{{ form.ok }}</label>
+      <label class="msa-check">{{ form.untertitel }} {{ form.untertitel.label }}</label>
+      <button type="submit">{% trans "Show" %}</button>
+    </div>
+    {% for field in form %}{% for error in field.errors %}<p class="msa-error">{{ field.label }}: {{ error }}</p>{% endfor %}{% endfor %}
+  </form>
+
+  {% if rows is not None %}
+  <form method="post" class="msa-card" data-allow-resubmit>
+    {% csrf_token %}
+    <input type="hidden" name="monat" value="{{ form.cleaned_data.monat }}">
+    <input type="hidden" name="jahr" value="{{ form.cleaned_data.jahr|stringformat:'d' }}">
+    <input type="hidden" name="ok" value="{{ form.cleaned_data.ok.pk|stringformat:'d' }}">
+    {% if form.cleaned_data.untertitel %}<input type="hidden" name="untertitel" value="on">{% endif %}
+
+    <p class="msa-muted">
+      {% blocktrans count counter=chosen %}{{ counter }} first broadcast{% plural %}{{ counter }} first broadcasts{% endblocktrans %}, {{ duration }}.
+      {% blocktrans %}Untick what is not to be reported. In the file, the people involved, staff, event or edited production, text boards and remarks are still to be entered for {{ manual }} of them; programme previews are complete. Broadcasts of global producers are not ticked.{% endblocktrans %}
+    </p>
+    <div class="msa-scroll">
+      <table>
+        <thead><tr>
+          <th></th><th>{% trans "Broadcast Date" %}</th><th>{% trans "Duration" %}</th><th>{% trans "Number" %}</th>
+          <th>{% trans "Title" %}</th><th>{% trans "Profile" %}</th><th>{% trans "Category" %}</th><th>{% trans "Further involved persons" %}</th>
+        </tr></thead>
+        <tbody>
+          {% for row in rows %}
+          <tr>
+            <td><input type="checkbox" name="sendung" value="{{ row.contribution_id|stringformat:'d' }}"{% if not row.global_producer %} checked{% endif %} aria-label="{{ row.title }}"></td>
+            <td class="msa-num">{{ row.start|date:"d.m.Y H:i:s" }}</td>
+            <td class="msa-num">{{ row.duration }}</td>
+            <td class="msa-num">{{ row.number|stringformat:'d' }}</td>
+            <td>{{ row.title }}</td>
+            <td>{{ row.responsible }}{% if row.global_producer %} ({% trans "Global Producer" %}){% endif %}</td>
+            <td>{{ row.category }}</td>
+            <td>{{ row.persons }}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="8">{% trans "No first broadcasts in this month." %}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <div class="msa-fields">
+      <label class="msa-field"><span>{% trans "Users in total" %}</span>
+        <input type="number" name="nutzer_gesamt" min="0" value="{{ users_total|stringformat:'d' }}"></label>
+      <label class="msa-field"><span>{% trans "New users in this month" %}</span>
+        <input type="number" name="nutzer_neu" min="0" value="{{ users_new|stringformat:'d' }}"></label>
+      <button type="submit">{% trans "Export XLSX" %}</button>
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}
