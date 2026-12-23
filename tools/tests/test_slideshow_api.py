@@ -26,7 +26,7 @@ def _generator(count=20, slide=5.0, trans=1.0, transitions=True, **values):
     generator = VideoGenerator.__new__(VideoGenerator)
     media = [SimpleNamespace(duration_override=None) for _ in range(count)]
     generator.project = SimpleNamespace(
-        media_files=SimpleNamespace(all=lambda: SimpleNamespace(order_by=lambda *a: media)),
+        slides=lambda: media,
         audio_trim_mode=values.pop('audio_trim_mode', 'fade'))
     generator.config = SimpleNamespace(get_effective_output_path=lambda: '')
     defaults = dict(
@@ -42,16 +42,17 @@ def _generator(count=20, slide=5.0, trans=1.0, transitions=True, **values):
     (20, 5.0, 1.0), (10, 20.0, 2.0), (7, 5.5, 1.1), (33, 3.5, 0.7), (4, 2.0, 5.0), (1, 5.0, 1.0)])
 def test_length_by_images_shows_every_image_once(count, slide, trans):
     generator = _generator(count, slide, trans)
-    media = [Path(f'/m/{n}.jpg') for n in range(count)]
 
-    total = generator.calculate_total_duration(999, 'images')
-    slides, _trans = generator.plan_xfade_slides(media, total)
+    timeline = generator.timeline(generator.slides(), 999, 'images')
 
-    assert [item for item, _shown in slides] == media
+    overlap = min(trans, slide / 2)
+    assert [item.index for item in timeline.items] == list(range(count))
+    assert timeline.seconds == pytest.approx(count * slide - (count - 1) * overlap)
 
 
 def test_length_by_images_without_transitions():
-    assert _generator(4, 5.0, 1.0, transitions=False).calculate_total_duration(9, 'images') == 20
+    generator = _generator(4, 5.0, 1.0, transitions=False)
+    assert generator.timeline(generator.slides(), 9, 'images').seconds == 20
 
 
 @pytest.mark.parametrize('width,height,fps,level,kbit', [
@@ -89,13 +90,13 @@ def test_music_is_made_as_long_as_the_images(tmp_path, music, mode):
     audio = tmp_path / 'music.m4a'
     subprocess.run(['ffmpeg', '-v', 'error', '-f', 'lavfi', '-i', f'sine=d={music}',
                     '-c:a', 'aac', str(audio)], check=True)
-    total = generator.calculate_total_duration(music, 'images')
+    timeline = generator.timeline(generator.slides(), music, 'images')
     out = tmp_path / 'show.mp4'
 
-    prepared = generator.prepare_audio_for_images_mode(audio, total, music, tmp_path)
-    generator._render(images, prepared, out, total, None)
+    prepared = generator.prepare_audio(audio, timeline.seconds, music, tmp_path)
+    generator._render(images, prepared, out, timeline, None)
 
-    assert total == 5.0
+    assert timeline.seconds == 5.0
     assert _seconds(out) == pytest.approx(5.0, abs=0.15)
 
 
@@ -131,7 +132,7 @@ def test_render_is_claimed_before_it_is_queued(api, project):
         assert api.post(url).status_code == 200
         project.refresh_from_db()
         assert project.status == 'processing'
-        assert api.post(url).status_code == 400
+        assert api.post(url).status_code == 409
         assert delay.call_count == 1
 
         # The render got lost: the project is not locked forever.
@@ -190,7 +191,7 @@ def test_cleanup_goes_by_the_last_change(api, project):
     SlideshowProject.objects.update(created_at=old, updated_at=old)
     media = project.media_files.get()
     api.post(reverse('tools:api_update_order', args=[project.pk]),
-             json.dumps({'order': {str(media.pk): 2}}), content_type='application/json')
+             json.dumps({'order': [media.pk]}), content_type='application/json')
 
     tasks.cleanup_old_projects_task(older_than_days=30)
 

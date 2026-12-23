@@ -195,7 +195,7 @@ def test_a_kept_slideshow_survives_the_cleanup(api, project):
     SlideshowProject.objects.update(status='processing')
     # Possible while the video is made; nothing else is.
     assert _send(api, 'put', 'api_update_settings', project.pk, keep=True).status_code == 200
-    assert _send(api, 'put', 'api_update_settings', project.pk, keep=False, name='x').status_code == 400
+    assert _send(api, 'put', 'api_update_settings', project.pk, keep=False, name='x').status_code == 409
     SlideshowProject.objects.update(updated_at=timezone.now() - timedelta(days=40))
 
     result = tasks.cleanup_old_projects_task(older_than_days=30)
@@ -236,7 +236,7 @@ def test_a_file_goes_with_its_last_use(
         assert _send(api, 'post', 'api_library_bulk_delete', 'media', ids=[entry.pk]).status_code == 200
     assert path.exists() and project.media_files.count() == 1
     with django_capture_on_commit_callbacks(execute=True):
-        _send(api, 'delete', 'api_delete_media', project.pk, project.media_files.get().pk)
+        project.media_files.get().delete()
     assert path.exists()
     with django_capture_on_commit_callbacks(execute=True):
         copy.delete()

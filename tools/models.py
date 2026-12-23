@@ -106,6 +106,13 @@ def _values(instance, skip) -> dict:
         if not field.primary_key and field.name not in skip}
 
 
+def staff_name(user) -> str:
+    """Name of a staff member as shown to colleagues."""
+    profile = getattr(user, 'profile', None)
+    name = f'{profile.first_name or ""} {profile.last_name or ""}'.strip() if profile else ''
+    return name or str(user)
+
+
 class LibraryFolder(models.Model):
     """A folder of the shared slideshow library; there is one level only."""
 
@@ -144,6 +151,8 @@ class SlideshowProject(models.Model):
     """Model representing a slideshow project."""
 
     BUSY_HOURS = 12
+    # An editor whose page is closed or offline gives the slideshow free.
+    EDITOR_SECONDS = 120
 
     STATUS_CHOICES = [
         ('draft', _('Draft')),
@@ -315,6 +324,27 @@ class SlideshowProject(models.Model):
         help_text=_('What to do when images are shorter than music')
     )
     
+    # Last change of what the video shows; the name and "Keep" do not count.
+    edited_at = models.DateTimeField(null=True, blank=True, editable=False)
+
+    # The open page that edits the slideshow, see tools.editor_api.
+    editor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        related_name='+',
+        null=True,
+        blank=True,
+        editable=False,
+    )
+    editor_token = models.CharField(max_length=36, blank=True, editable=False)
+    editor_seen_at = models.DateTimeField(null=True, blank=True, editable=False)
+
+    # Short sample in low quality, removed after a day.
+    preview_file = models.FileField(max_length=200, blank=True, editable=False)
+    preview_status = models.CharField(max_length=10, blank=True, editable=False)
+    preview_error = models.TextField(blank=True, editable=False)
+    preview_at = models.DateTimeField(null=True, blank=True, editable=False)
+
     keep = models.BooleanField(
         default=False,
         verbose_name=_('Keep'),
@@ -353,9 +383,56 @@ class SlideshowProject(models.Model):
     @property
     def author_name(self) -> str:
         """Name of the author as shown to the staff."""
-        profile = getattr(self.created_by, 'profile', None)
-        name = f'{profile.first_name or ""} {profile.last_name or ""}'.strip() if profile else ''
-        return name or str(self.created_by)
+        return staff_name(self.created_by)
+
+    def slides(self):
+        """The slides as they are shown; removed ones can still be brought back."""
+        return self.media_files.filter(removed_at=None).order_by('order', 'pk')
+
+    def last_order(self) -> int:
+        """Order number after which new slides are added."""
+        return self.media_files.aggregate(last=models.Max('order'))['last'] or 0
+
+    @property
+    def editor_name(self) -> str:
+        """Who edits the slideshow on an open page now; empty if nobody does."""
+        if not self.editor_id or not self.editor_token or not self.editor_seen_at:
+            return ''
+        limit = timezone.now() - timedelta(seconds=self.EDITOR_SECONDS)
+        return staff_name(self.editor) if self.editor_seen_at > limit else ''
+
+    def claim(self, user, token: str, take: bool = False) -> bool:
+        """Let a page edit the slideshow unless another one does."""
+        now = timezone.now()
+        free = models.Q(editor_token__in=('', token)) | models.Q(editor_seen_at=None) | models.Q(
+            editor_seen_at__lte=now - timedelta(seconds=self.EDITOR_SECONDS))
+        return bool(token) and bool(
+            type(self).objects.filter(pk=self.pk).filter(models.Q() if take else free).update(
+                editor=user, editor_token=token, editor_seen_at=now))
+
+    def renew(self, token: str) -> bool:
+        """Note that the page is still open; False if it is not the editor."""
+        return bool(type(self).objects.filter(pk=self.pk, editor_token=token).update(
+            editor_seen_at=timezone.now()))
+
+    def release(self, token: str) -> None:
+        """The page was closed."""
+        type(self).objects.filter(pk=self.pk, editor_token=token).update(
+            editor=None, editor_token='', editor_seen_at=None)
+
+    @property
+    def changed_after_render(self) -> bool:
+        """Whether the finished video no longer shows the current state."""
+        return bool(
+            self.output_file and self.completed_at
+            and self.edited_at and self.edited_at > self.completed_at)
+
+    @property
+    def is_preview_busy(self) -> bool:
+        """Whether a sample is being made; a lost one blocks for an hour."""
+        return bool(
+            self.preview_status == 'processing' and self.preview_at
+            and self.preview_at > timezone.now() - timedelta(hours=1))
 
     def can_be_deleted_by(self, user) -> bool:
         """All staff work on every slideshow; only the author and admins delete it."""
@@ -365,12 +442,14 @@ class SlideshowProject(models.Model):
         """Copy the settings, slides and music; the files themselves are shared."""
         copy = type(self)(created_by=user, **_values(self, (
             'created_by', 'status', 'output_file', 'error_message', 'keep',
-            'created_at', 'updated_at', 'completed_at')))
+            'created_at', 'updated_at', 'completed_at', 'edited_at',
+            'editor', 'editor_token', 'editor_seen_at',
+            'preview_file', 'preview_status', 'preview_error', 'preview_at')))
         limit = self._meta.get_field('name').max_length
         copy.name = _('Copy of {name}').format(name=self.name)[:limit]
         with transaction.atomic():
             copy.save()
-            for item in (*self.media_files.all(), *self.audio_files.all()):
+            for item in (*self.slides(), *self.audio_files.all()):
                 type(item).objects.create(
                     project=copy, is_library=False,
                     **_values(item, ('project', 'is_library', 'folder', 'uploaded_at', 'created_at')))
@@ -379,7 +458,7 @@ class SlideshowProject(models.Model):
     @property
     def media_count(self):
         """Return count of media files."""
-        return self.media_files.count()
+        return self.slides().count()
     
     @property
     def is_busy(self) -> bool:
@@ -393,9 +472,10 @@ class SlideshowProject(models.Model):
             and self.updated_at > timezone.now() - timedelta(hours=self.BUSY_HOURS))
 
     def touch(self) -> None:
-        """Note a change of the files; the cleanup goes by the last change."""
-        self.updated_at = timezone.now()
-        type(self).objects.filter(pk=self.pk).update(updated_at=self.updated_at)
+        """Note a change of what the video shows; the cleanup goes by it, too."""
+        self.updated_at = self.edited_at = timezone.now()
+        type(self).objects.filter(pk=self.pk).update(
+            updated_at=self.updated_at, edited_at=self.edited_at)
 
     @property
     def has_audio(self):
@@ -451,6 +531,8 @@ class SlideshowMedia(models.Model):
         verbose_name=_('Duration Override (seconds)'),
         help_text=_('Override default slide duration for this file')
     )
+    # Removed in the editor; deleted for good a day later.
+    removed_at = models.DateTimeField(null=True, blank=True, editable=False)
     is_library = models.BooleanField(
         default=False,
         verbose_name=_('Library File'),

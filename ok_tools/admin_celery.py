@@ -69,6 +69,8 @@ TASK_DISPLAY_NAMES = {
     'tools.tasks.cleanup_old_projects_task': _('Clean up old slideshow projects'),
     'tools.tasks.cleanup_old_video_render_operations_task': _('Clean up old video render operations'),
     'tools.tasks.send_daily_reel_reminder': _('Send daily reel reminder'),
+    'tools.tasks.cleanup_slideshow_leftovers': _('Delete slideshow samples and removed slides'),
+    'tools.tasks.preview_slideshow': _('Make slideshow sample'),
     'tools.tasks.generate_slideshow': _('Generate slideshow video'),
     'tools.tasks.normalize_audio': _('Normalize audio'),
 }
@@ -83,6 +85,7 @@ PERIODIC_TASK_NAMES = {
     'cleanup_old_file_operations': 'media_files.tasks.run_cleanup_old_file_operations',
     'cleanup_old_tool_projects': 'tools.tasks.cleanup_old_projects_task',
     'cleanup_old_video_render_operations': 'tools.tasks.cleanup_old_video_render_operations_task',
+    'cleanup_slideshow_leftovers': 'tools.tasks.cleanup_slideshow_leftovers',
     'cleanup_signing_sessions': 'ok_tools.tasks.run_cleanup_signing_sessions_task',
     'expire_rentals': 'ok_tools.tasks.run_expire_room_rentals_task',
     'link_orphan_licenses': 'media_files.tasks.run_link_orphan_licenses',

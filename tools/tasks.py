@@ -1,12 +1,15 @@
 """Celery tasks for Tools module."""
 
 from .models import AudioNormalizeJob
+from .models import SlideshowMedia
 from .models import SlideshowProject
 from .models import ToolsConfig
 from .services.audio_normalizer import AudioNormalizerError
 from .services.audio_normalizer import AudioNormalizerService
 from .services.video_generator import VideoGenerator
 from .services.video_generator import VideoGeneratorError
+from .signals import discard
+from .utils import resolve_tools_output_path
 from celery import shared_task
 from datetime import date
 from datetime import datetime
@@ -434,64 +437,28 @@ def generate_slideshow_task(self, project_id):
         logger.error(f"SlideshowProject {project_id} not found")
         raise
     
-    # Update status to processing
-    project.status = 'processing'
-    project.error_message = ''
-    project.save(update_fields=['status', 'error_message', 'updated_at'])
+    # Only single fields are written: the project can be marked or watched
+    # meanwhile, and those changes must stay.
+    SlideshowProject.objects.filter(pk=project_id).update(
+        status='processing', error_message='', updated_at=timezone.now())
     
     try:
-        # Initialize generator
         generator = VideoGenerator(project)
-        
-        # Validate inputs
-        generator.validate_media()
-        
-        # Generate video
+
         def progress_callback(message):
             """Log progress updates."""
             logger.debug(f"Project {project_id}: {message}")
-        
+
         output_path = generator.generate(progress_callback=progress_callback)
         
-        # Save output file to project
-        # Check if output is in mounted path
-        config = ToolsConfig.get_config()
-        output_path_config = config.get_effective_output_path()
-        
-        # If file is in mounted path, just set the path directly without saving through Django storage
-        if output_path_config:
-            output_base = Path(output_path_config).resolve()
-            try:
-                # Check if output_path is under output_base
-                rel_path = output_path.relative_to(output_base)
-                # File is in mounted path, set path directly
-                rel_path_str = str(rel_path).replace("\\", "/")
-                project.output_file.name = rel_path_str
-                project.save(update_fields=['output_file'])
-            except ValueError:
-                # File is not under output_base, use default behavior
-                from django.core.files import File
-                with open(output_path, 'rb') as f:
-                    project.output_file.save(
-                        output_path.name,
-                        File(f),
-                        save=True
-                    )
-        else:
-            # No mounted path configured, use default behavior
-            from django.core.files import File
-            with open(output_path, 'rb') as f:
-                project.output_file.save(
-                    output_path.name,
-                    File(f),
-                    save=True
-                )
-        
-        # Update status to completed
+        previous = SlideshowProject.objects.get(pk=project_id).output_file
+        project.output_file.name = output_path.relative_to(generator.output_base()).as_posix()
         project.status = 'completed'
         project.completed_at = timezone.now()
         project.error_message = ''
         project.save(update_fields=['status', 'completed_at', 'error_message', 'output_file', 'updated_at'])
+        # A renamed slideshow has its video under a new name.
+        discard(previous, resolve_tools_output_path)
         
         logger.info(
             f"Slideshow generation completed successfully for project {project_id}, "
@@ -537,6 +504,43 @@ def generate_slideshow_task(self, project_id):
         
         # Retry on unexpected errors
         raise self.retry(exc=e, countdown=60 * (2 ** self.request.retries))
+
+
+@shared_task(name='tools.tasks.preview_slideshow', queue='render')
+def preview_slideshow_task(project_id, slide_id):
+    """Make a short sample of a slideshow from one slide on."""
+    check_tools_enabled()
+    project = SlideshowProject.objects.get(pk=project_id)
+    previous = project.preview_file
+    try:
+        generator = VideoGenerator(project)
+        path = generator.generate_preview(slide_id)
+    except Exception as error:
+        logger.error('Sample of slideshow %s failed: %s', project_id, error, exc_info=True)
+        SlideshowProject.objects.filter(pk=project_id).update(
+            preview_status='failed', preview_error=str(error)[:500])
+        return {'status': 'failed', 'project_id': project_id}
+    SlideshowProject.objects.filter(pk=project_id).update(
+        preview_status='ready', preview_error='', preview_at=timezone.now(),
+        preview_file=path.relative_to(generator.output_base()).as_posix())
+    discard(previous, resolve_tools_output_path)
+    return {'status': 'success', 'project_id': project_id}
+
+
+@shared_task(name='tools.tasks.cleanup_slideshow_leftovers', queue='render')
+def cleanup_slideshow_leftovers_task(older_than_hours=24):
+    """Delete samples and removed slides that are older than a day."""
+    check_tools_enabled()
+    limit = timezone.now() - timedelta(hours=older_than_hours)
+    # tools.signals deletes the files of the slides if nothing else uses them.
+    slides = SlideshowMedia.objects.filter(removed_at__lt=limit).delete()[0]
+    samples = 0
+    for project in SlideshowProject.objects.filter(preview_at__lt=limit).exclude(preview_file=''):
+        # The time is checked again: a new sample may have been made just now.
+        samples += SlideshowProject.objects.filter(
+            pk=project.pk, preview_at=project.preview_at).update(preview_file='', preview_status='')
+        discard(project.preview_file, resolve_tools_output_path)
+    return {'status': 'completed', 'slides': slides, 'samples': samples}
 
 
 @shared_task(name='tools.tasks.cleanup_old_projects_task', queue='render')

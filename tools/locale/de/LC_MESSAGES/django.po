@@ -4457,5 +4457,290 @@ msgstr "{n} von {total} ausgewählt"
 msgid "Keep"
 msgstr "Behalten"
 
+#: tools/templates/tools/slideshow_creator.html
+#, python-format
+msgid "%(count)s file(s) are no longer in the library."
+msgstr "%(count)s Datei(en) sind nicht mehr in der Bibliothek."
+
+#: tools/templates/tools/slideshow_creator.html
+#, python-format
+msgid "%(name)s is editing this slideshow now."
+msgstr "%(name)s bearbeitet diese Diashow gerade."
+
+#: tools/templates/tools/slideshow_creator.html
+#, python-format
+msgid "%(name)s is editing"
+msgstr "%(name)s bearbeitet gerade"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "The server cannot be reached."
+msgstr "Der Server ist nicht erreichbar."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "1 slide"
+msgstr "1 Folie"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "A sample is already being made."
+msgstr "Ein Ausschnitt wird bereits erstellt."
+
+#: tools/templates/tools/slideshow_creator.html
+#, python-format
+msgid "A slide is shown for %(least)s to %(most)s seconds."
+msgstr "Eine Folie wird %(least)s bis %(most)s Sekunden gezeigt."
+
+#: tools/templates/tools/slideshow_creator.html
+#, python-brace-format
+msgid "Added to the library: {n}"
+msgstr "In die Bibliothek aufgenommen: {n}"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Already in the library."
+msgstr "Schon in der Bibliothek."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Apply to selected"
+msgstr "Auf Auswahl anwenden"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Check excerpt"
+msgstr "Ausschnitt prüfen"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Drag to reorder. Without own seconds a slide is shown for the common duration."
+msgstr "Reihenfolge durch Ziehen ändern. Ohne eigene Sekunden gilt die gemeinsame Foliendauer."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Excerpt"
+msgstr "Ausschnitt"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Finished video"
+msgstr "Fertiges Video"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Invalid value."
+msgstr "Ungültiger Wert."
+
+#: tools/templates/tools/slideshow_creator.html
+#, python-brace-format
+msgid "Made on {time}"
+msgstr "Erstellt am {time}"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Make the video again? The finished one is replaced as soon as the new one is ready."
+msgstr "Video neu erstellen? Das fertige Video wird ersetzt, sobald das neue bereit ist."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "No music: the video gets a silent sound track."
+msgstr "Keine Musik: Das Video bekommt eine stumme Tonspur."
+
+#: tools/templates/tools/slideshow_creator.html
+#, python-brace-format
+msgid "Not saved: {error}"
+msgstr "Nicht gespeichert: {error}"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Own duration in seconds"
+msgstr "Eigene Dauer in Sekunden"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Play from here"
+msgstr "Ab hier abspielen"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Play or pause"
+msgstr "Abspielen oder anhalten"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Please reload the page."
+msgstr "Bitte die Seite neu laden."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Remove"
+msgstr "Entfernen"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Remove the music from the slideshow?"
+msgstr "Musik aus der Diashow entfernen?"
+
+#: tools/templates/tools/slideshow_creator.html
+#, python-brace-format
+msgid "Saved at {time}"
+msgstr "Gespeichert um {time}"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Saving …"
+msgstr "Wird gespeichert …"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Seconds"
+msgstr "Sekunden"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Seconds, at most half of a slide"
+msgstr "Sekunden, höchstens die halbe Folie"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Seconds, for slides without own seconds"
+msgstr "Sekunden, für Folien ohne eigene Dauer"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Shown from"
+msgstr "Zu sehen ab"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Slide removed"
+msgstr "Folie entfernt"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Slides"
+msgstr "Folien"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Slides in the slideshow"
+msgstr "Folien der Diashow"
+
+#: tools/templates/tools/slideshow_creator.html
+#, python-format
+msgid "Slideshow %(date)s"
+msgstr "Diashow %(date)s"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Take over editing"
+msgstr "Bearbeitung übernehmen"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "The excerpt is deleted after a day and does not replace the finished video."
+msgstr "Der Ausschnitt wird nach einem Tag gelöscht und ersetzt das fertige Video nicht."
+
+#: tools/templates/tools/slideshow_creator.html
+#, python-brace-format
+msgid "The music ends before {n} slide(s) are shown."
+msgstr "Die Musik endet, bevor {n} Folie(n) gezeigt werden."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "The player shows every transition as a simple fade. To see the real picture, check an excerpt: 15 seconds in low quality from the selected slide, or from the slide in the player."
+msgstr "Hier ist jeder Übergang eine einfache Überblendung. Wie es wirklich aussieht, zeigt „Ausschnitt prüfen“: 15 Sekunden in niedriger Qualität ab der ausgewählten Folie, sonst ab der Folie im Player."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "The slides have changed meanwhile. Please reload the page."
+msgstr "Die Folien haben sich inzwischen geändert. Bitte die Seite neu laden."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "The slides repeat until the music ends."
+msgstr "Die Folien wiederholen sich, bis die Musik endet."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "The slideshow was changed after this video was made."
+msgstr "Die Diashow wurde nach dem Erstellen dieses Videos geändert."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "The video could not be made:"
+msgstr "Das Video konnte nicht erstellt werden:"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "The video ends before this slide is shown."
+msgstr "Das Video endet, bevor diese Folie gezeigt wird."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "The video is being made. You can close this page; until it is ready the slideshow cannot be changed."
+msgstr "Das Video wird erstellt. Sie können die Seite schließen; bis es fertig ist, lässt sich die Diashow nicht ändern."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "These slides cannot be brought back any more."
+msgstr "Diese Folien lassen sich nicht mehr zurückholen."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "This file is no longer in the library."
+msgstr "Diese Datei ist nicht mehr in der Bibliothek."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "This slideshow was opened elsewhere in the meantime."
+msgstr "Diese Diashow wurde inzwischen an anderer Stelle geöffnet."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Undo"
+msgstr "Rückgängig"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Without a name the slideshow is named after today"
+msgstr "Ohne Namen heißt die Diashow nach dem heutigen Datum"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Without music the slides always decide."
+msgstr "Ohne Musik entscheiden immer die Folien."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "You can only look at the moment."
+msgstr "Sie können gerade nur ansehen."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "Your last change was not saved."
+msgstr "Ihre letzte Änderung wurde nicht gespeichert."
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "changed after the video was made"
+msgstr "nach dem Erstellen geändert"
+
+#: tools/templates/tools/slideshow_creator.html
+#, python-brace-format
+msgid "could not be made: {error}"
+msgstr "konnte nicht erstellt werden: {error}"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "is being made …"
+msgstr "wird erstellt …"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "is cut off"
+msgstr "wird abgeschnitten"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "is faded out"
+msgstr "wird ausgeblendet"
+
+#: tools/templates/tools/slideshow_creator.html
+#, python-brace-format
+msgid "music {time}"
+msgstr "Musik {time}"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "not shown"
+msgstr "nicht zu sehen"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "starts again"
+msgstr "beginnt von vorn"
+
+#: tools/templates/tools/slideshow_creator.html
+msgid "without music"
+msgstr "ohne Musik"
+
+#: tools/templates/tools/slideshow_creator.html
+#, python-brace-format
+msgid "{name} has taken over editing."
+msgstr "{name} hat die Bearbeitung übernommen."
+
+#: tools/templates/tools/slideshow_creator.html
+#, python-brace-format
+msgid "{name} is editing now and can then only look. Take over?"
+msgstr "{name} bearbeitet gerade und kann danach nur noch ansehen. Übernehmen?"
+
+#: tools/templates/tools/slideshow_creator.html
+#, python-brace-format
+msgid "{name} is editing now. You can only look."
+msgstr "{name} bearbeitet gerade. Sie können nur ansehen."
+
+#: tools/templates/tools/slideshow_creator.html
+#, python-brace-format
+msgid "{n} slides"
+msgstr "{n} Folien"
+
+#: tools/templates/tools/slideshow_creator.html
+#, python-brace-format
+msgid "{n} slides removed"
+msgstr "{n} Folien entfernt"
+
 #~ msgid "Instagram posts"
 #~ msgstr "Instagram-Posts"

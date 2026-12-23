@@ -11,6 +11,7 @@ from .models import SlideshowProject
 from .utils import resolve_tools_file_path
 from .utils import resolve_tools_output_path
 from django.db import transaction
+from django.db.models import Q
 from django.db.models.signals import post_delete
 from django.dispatch import receiver
 import logging
@@ -26,10 +27,10 @@ def _is_used(name: str) -> bool:
     return (
         SlideshowMedia.objects.filter(file=name).exists()
         or SlideshowAudio.objects.filter(file=name).exists()
-        or SlideshowProject.objects.filter(output_file=name).exists())
+        or SlideshowProject.objects.filter(Q(output_file=name) | Q(preview_file=name)).exists())
 
 
-def _discard(file, resolve) -> None:
+def discard(file, resolve) -> None:
     """Delete the file after the commit, unless a record still names it."""
     name = getattr(file, 'name', '') or ''
     if not name.startswith(OWN_FOLDERS) or '..' in name.split('/'):
@@ -50,10 +51,11 @@ def _discard(file, resolve) -> None:
 @receiver(post_delete, sender=SlideshowAudio, dispatch_uid='tools.discard_slideshow_audio')
 def discard_source_file(sender, instance, **kwargs):
     """Delete the picture, video or music of a deleted record."""
-    _discard(instance.file, resolve_tools_file_path)
+    discard(instance.file, resolve_tools_file_path)
 
 
 @receiver(post_delete, sender=SlideshowProject, dispatch_uid='tools.discard_slideshow_output')
 def discard_output_file(sender, instance, **kwargs):
-    """Delete the generated video of a deleted project."""
-    _discard(instance.output_file, resolve_tools_output_path)
+    """Delete the generated videos of a deleted project."""
+    discard(instance.output_file, resolve_tools_output_path)
+    discard(instance.preview_file, resolve_tools_output_path)

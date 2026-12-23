@@ -976,7 +976,9 @@ CELERY_TASK_ROUTES = {
     'tools.tasks.cleanup_old_audio_normalize_jobs_task': {'queue': 'render'},
     'tools.tasks.cleanup_old_projects_task': {'queue': 'render'},
     'tools.tasks.cleanup_old_video_render_operations_task': {'queue': 'render'},
+    'tools.tasks.cleanup_slideshow_leftovers': {'queue': 'render'},
     'tools.tasks.generate_slideshow': {'queue': 'render'},
+    'tools.tasks.preview_slideshow': {'queue': 'render'},
     'tools.tasks.normalize_audio': {'queue': 'render'},
     # Copying planned videos is storage-heavy but should not block downloads,
     # renders, or scans. Keep it on its own serial worker.
@@ -1109,6 +1111,10 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'tools.tasks.cleanup_old_projects_task',
         'schedule': parse_crontab_env('CELERY_BEAT_CLEANUP_TOOL_PROJECTS', '0 4 * * 0'),
         'kwargs': {'older_than_days': 30},
+    },
+    'cleanup_slideshow_leftovers': {
+        'task': 'tools.tasks.cleanup_slideshow_leftovers',
+        'schedule': parse_crontab_env('CELERY_BEAT_CLEANUP_SLIDESHOW_LEFTOVERS', '40 * * * *'),
     },
     'cleanup_old_audio_normalize_jobs': {
         'task': 'tools.tasks.cleanup_old_audio_normalize_jobs_task',

@@ -1943,6 +1943,14 @@ msgstr "Alte Audio-Normalisierungsaufträge bereinigen"
 msgid "Clean up old slideshow projects"
 msgstr "Alte Slideshow-Projekte bereinigen"
 
+#: ok_tools/admin_celery.py
+msgid "Delete slideshow samples and removed slides"
+msgstr "Diashow-Ausschnitte und entfernte Folien löschen"
+
+#: ok_tools/admin_celery.py
+msgid "Make slideshow sample"
+msgstr "Diashow-Ausschnitt erstellen"
+
 #: ok_tools/admin_celery.py:66
 msgid "Clean up old video render operations"
 msgstr "Alte Video-Render-Vorgänge bereinigen"

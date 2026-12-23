@@ -1,6 +1,7 @@
 """URL configuration for Tools module."""
 
 from . import api
+from . import editor_api
 from . import library_api
 from . import reel_post_views
 from . import views
@@ -14,6 +15,7 @@ urlpatterns = [
     path('', views.ToolsIndexView.as_view(), name='index'),
     path('media/<path:relpath>/', views.tools_media_stream, name='media_stream'),
     path('slideshow/<int:project_id>/output/stream/', views.slideshow_output_stream, name='slideshow_output_stream'),
+    path('slideshow/<int:project_id>/preview/stream/', views.slideshow_preview_stream, name='slideshow_preview_stream'),
     path('slideshow/', views.SlideshowListView.as_view(), name='slideshow_list'),
     path('slideshow/create/', views.SlideshowCreatorView.as_view(), name='slideshow_create'),
     path('slideshow/<int:project_id>/', views.SlideshowDetailView.as_view(), name='slideshow_detail'),
@@ -36,25 +38,25 @@ urlpatterns = [
     path('video-render/jobs/', views.VideoRenderJobsView.as_view(), name='video_render_jobs'),
     
     # API endpoints
-    path('api/slideshow/create/', api.CreateSlideshowProjectView.as_view(), name='api_create'),
-    path('api/slideshow/<int:project_id>/upload-media/', api.UploadMediaView.as_view(), name='api_upload_media'),
-    path('api/slideshow/<int:project_id>/upload-audio/', api.UploadAudioView.as_view(), name='api_upload_audio'),
-    path('api/slideshow/<int:project_id>/delete-audio/', api.DeleteAudioView.as_view(), name='api_delete_audio'),
-    path('api/slideshow/<int:project_id>/settings/', api.UpdateProjectSettingsView.as_view(), name='api_update_settings'),
-    path('api/slideshow/<int:project_id>/generate/', api.GenerateSlideshowView.as_view(), name='api_generate'),
-    path('api/slideshow/<int:project_id>/status/', api.ProjectStatusView.as_view(), name='api_status'),
+    path('api/slideshow/create/', editor_api.CreateView.as_view(), name='api_create'),
+    path('api/slideshow/<int:project_id>/upload-media/', editor_api.UploadMediaView.as_view(), name='api_upload_media'),
+    path('api/slideshow/<int:project_id>/music/', editor_api.MusicView.as_view(), name='api_upload_audio'),
+    path('api/slideshow/<int:project_id>/settings/', editor_api.SettingsView.as_view(), name='api_update_settings'),
+    path('api/slideshow/<int:project_id>/generate/', editor_api.GenerateView.as_view(), name='api_generate'),
     path('api/slideshow/<int:project_id>/download/', api.DownloadSlideshowView.as_view(), name='api_download'),
     path('api/slideshow/<int:project_id>/', api.DeleteProjectView.as_view(), name='api_delete'),
     path('api/slideshow/<int:project_id>/copy/', api.CopySlideshowProjectView.as_view(), name='api_copy'),
-    path('api/slideshow/<int:project_id>/media/<int:media_id>/', api.DeleteMediaView.as_view(), name='api_delete_media'),
-    path('api/slideshow/<int:project_id>/media/<int:media_id>/make-library/', api.MakeProjectMediaLibraryView.as_view(), name='api_make_library_media'),
-    path('api/slideshow/<int:project_id>/order/', api.UpdateMediaOrderView.as_view(), name='api_update_order'),
-    path('api/slideshow/<int:project_id>/add-library-media/', api.AddLibraryMediaToProjectView.as_view(), name='api_add_library_media'),
-    path('api/slideshow/<int:project_id>/add-library-audio/', api.AddLibraryAudioToProjectView.as_view(), name='api_add_library_audio'),
-    path('api/slideshow/<int:project_id>/audio/<int:audio_id>/make-library/', api.MakeProjectAudioLibraryView.as_view(), name='api_make_library_audio'),
-    path('api/slideshow/<int:project_id>/media/bulk-delete/', api.BulkDeleteMediaView.as_view(), name='api_bulk_delete_media'),
-    path('api/slideshow/<int:project_id>/media/bulk-make-library/', api.BulkMakeLibraryView.as_view(), name='api_bulk_make_library'),
-    
+    path('api/slideshow/<int:project_id>/order/', editor_api.OrderView.as_view(), name='api_update_order'),
+    path('api/slideshow/<int:project_id>/add-library-media/', editor_api.LibraryMediaView.as_view(), name='api_add_library_media'),
+    path('api/slideshow/<int:project_id>/add-library-audio/', editor_api.LibraryMusicView.as_view(), name='api_add_library_audio'),
+    path('api/slideshow/<int:project_id>/state/', editor_api.StateView.as_view(), name='api_state'),
+    path('api/slideshow/<int:project_id>/lock/', editor_api.LockView.as_view(), name='api_lock'),
+    path('api/slideshow/<int:project_id>/duration/', editor_api.DurationView.as_view(), name='api_duration'),
+    path('api/slideshow/<int:project_id>/remove/', editor_api.RemoveView.as_view(), name='api_remove'),
+    path('api/slideshow/<int:project_id>/restore/', editor_api.RestoreView.as_view(), name='api_restore'),
+    path('api/slideshow/<int:project_id>/make-library/', editor_api.MakeLibraryView.as_view(), name='api_make_library'),
+    path('api/slideshow/<int:project_id>/preview/', editor_api.PreviewView.as_view(), name='api_preview'),
+
     # Library endpoints
     path('api/library/audio/', api.LibraryAudioListView.as_view(), name='api_library_audio'),
     path('api/library/media/', api.LibraryMediaListView.as_view(), name='api_library_media'),

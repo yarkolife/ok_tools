@@ -1,3 +1,21 @@
+2026-12-23 (Version 4.103.0)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: Migration
+
+* **tools: new slideshow editor**
+  * A slideshow is created with the first action, named after the day (*Diashow 23.12.2026*) unless a name is typed. Every change is saved after about a second; the page shows *Gespeichert um HH:MM* or what went wrong, and asks before it is left with something unsaved. The button *Als Entwurf speichern* is gone.
+  * Removed slides come back with *Rückgängig*. They are deleted for good after a day.
+  * One person edits at a time. Others see who it is, can only look, and can take over with *Bearbeitung übernehmen*; whoever lost the slideshow cannot overwrite it any more. A closed page gives it free at once, a lost connection after two minutes.
+  * Every slide can have its own duration, also for several selected slides at once. It applies by music and by images. Durations typed in the admin before never had an effect and are reset by the migration.
+  * The number of slides, the length of the video and what happens to the music are always visible, and are calculated the same way as the video.
+  * *Vorschau* plays slides and music in the browser, from any slide. *Ausschnitt prüfen* renders 15 seconds from a slide in low quality; the excerpt does not touch the finished video and is deleted after a day.
+  * Slideshows without music are possible; the video has a silent sound track.
+  * The finished video stays available while the slideshow is changed, with a note that it is older. It is replaced only when the new one is complete, so a failed render no longer damages it.
+  * New periodic task `cleanup_slideshow_leftovers`, hourly (`CELERY_BEAT_CLEANUP_SLIDESHOW_LEFTOVERS`).
+* The manual chapter *Diashow* describes the new editor.
+
 2026-12-23 (Version 4.102.0)
 ============================
 

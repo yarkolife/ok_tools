@@ -270,7 +270,7 @@ class SlideshowListView(UserPassesTestMixin, LoginRequiredMixin, ListView):
     
     def get_queryset(self):
         """Get all projects, or only the user's own ones if asked for."""
-        qs = SlideshowProject.objects.select_related('created_by__profile')
+        qs = SlideshowProject.objects.select_related('created_by__profile', 'editor__profile')
         
         if self.request.GET.get('owner') == 'mine':
             qs = qs.filter(created_by=self.request.user)
@@ -331,7 +331,7 @@ class SlideshowDetailView(UserPassesTestMixin, LoginRequiredMixin, DetailView):
         project = self.object
         
         # Get media files ordered by order field
-        context['media_files'] = project.media_files.all().order_by('order', 'uploaded_at')
+        context['media_files'] = project.slides()
         
         # Get audio files
         context['audio_files'] = project.audio_files.all()
@@ -359,17 +359,11 @@ class SlideshowCreatorView(UserPassesTestMixin, LoginRequiredMixin, TemplateView
         """Add context data."""
         context = super().get_context_data(**kwargs)
         
-        # Get project if editing
+        from .editor_api import state  # it needs check_tools_enabled of this module
+
         project_id = self.kwargs.get('project_id')
-        if project_id:
-            project = get_object_or_404(SlideshowProject, id=project_id)
-            context['project'] = project
-            context['media_files'] = project.media_files.all().order_by('order', 'uploaded_at')
-            context['audio_files'] = project.audio_files.all()
-        else:
-            context['project'] = None
-            context['media_files'] = []
-            context['audio_files'] = []
+        context['project'] = get_object_or_404(SlideshowProject, id=project_id) if project_id else None
+        context['state'] = state(context['project'] or SlideshowProject(), self.request)
         
         config = ToolsConfig.get_config()
         context['media_accept'] = ','.join(f'.{ext}' for ext in allowed_media_extensions(config))
@@ -1121,18 +1115,28 @@ def tools_media_stream(request, relpath: str):
 
 
 def slideshow_output_stream(request, project_id: int):
-    """Stream slideshow output video with Range support."""
+    """Stream the finished video of a slideshow."""
+    return _stream_slideshow(request, project_id, 'output_file')
+
+
+def slideshow_preview_stream(request, project_id: int):
+    """Stream the short sample of a slideshow."""
+    return _stream_slideshow(request, project_id, 'preview_file')
+
+
+def _stream_slideshow(request, project_id: int, field: str):
+    """Stream a video of a slideshow with Range support."""
     check_tools_enabled()
 
     if not request.user.is_authenticated or not request.user.is_staff:
         raise Http404("Not found")
 
-    project = get_object_or_404(SlideshowProject, id=project_id)
-    if not project.output_file:
+    file = getattr(get_object_or_404(SlideshowProject, id=project_id), field)
+    if not file:
         raise Http404("Not found")
 
     try:
-        abs_path = resolve_tools_output_path(project.output_file)
+        abs_path = resolve_tools_output_path(file)
     except Exception:
         raise Http404("Not found")
 

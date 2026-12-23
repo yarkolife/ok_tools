@@ -65,6 +65,7 @@ class Command(BaseCommand):
             'download_pending_nextcloud_videos': ('CELERY_BEAT_DOWNLOAD_PENDING_NEXTCLOUD_VIDEOS', '*/20 * * * *'),
             'sync_exchange_folders': ('CELERY_BEAT_SYNC_EXCHANGE', '0 2 * * *'),
             'cleanup_old_tool_projects': ('CELERY_BEAT_CLEANUP_TOOL_PROJECTS', '0 4 * * 0'),
+            'cleanup_slideshow_leftovers': ('CELERY_BEAT_CLEANUP_SLIDESHOW_LEFTOVERS', '40 * * * *'),
             'cleanup_old_audio_normalize_jobs': ('CELERY_BEAT_CLEANUP_AUDIO_NORMALIZE_JOBS', '0 4 * * 0'),
             'cleanup_old_video_render_operations': ('CELERY_BEAT_CLEANUP_VIDEO_RENDER_OPERATIONS', '0 4 * * 0'),
         }

@@ -84,7 +84,7 @@
             {% if deletable %}
             <button type="button" onclick="deleteProject({{ project.id }}, '{{ project.name|escapejs }}')" class="button">{% trans 'Delete' %}</button>
             {% endif %}
-            {% if project.status == 'completed' and project.output_file %}
+            {% if project.output_file %}
             <a href="{% url 'tools:api_download' project.id %}" class="button default">{% trans 'Download Video' %}</a>
             {% endif %}
         </div>
@@ -204,11 +204,14 @@
     {% endif %}
     
     <!-- Output Video -->
-    {% if project.status == 'completed' and project.output_file %}
+    {% if project.output_file %}
     <div class="section">
         <div class="section-title">{% trans 'Generated Video' %}</div>
+        {% if project.changed_after_render %}
+        <p style="margin-bottom: 10px;">{% trans 'The slideshow was changed after this video was made.' %}</p>
+        {% endif %}
         <video controls style="width: 100%; max-height: 500px;">
-            <source src="{% url 'tools:slideshow_output_stream' project.id %}" type="video/mp4">
+            <source src="{% url 'tools:slideshow_output_stream' project.id %}?v={{ project.completed_at|date:'U' }}" type="video/mp4">
             {% trans 'Your browser does not support video playback.' %}
         </video>
     </div>

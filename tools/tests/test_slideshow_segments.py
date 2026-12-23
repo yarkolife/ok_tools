@@ -5,6 +5,7 @@ minutes of music (52 slides) took 7 GB and the kernel killed ffmpeg.
 """
 
 from pathlib import Path
+from tools.services.slideshow_timeline import build_timeline
 from tools.services.video_generator import VideoGenerator
 from types import SimpleNamespace
 import json
@@ -39,34 +40,26 @@ def _inputs(cmd):
 def test_long_music_needs_no_command_with_more_than_two_inputs(tmp_path):
     generator = _generator()
     media = [Path(f'/m/{n}.jpg') for n in range(8)]
+    timeline = build_timeline([20.0] * 8, 2.0, 923.3)
 
-    segments = generator.build_xfade_segments(media, 923.3, tmp_path)
+    segments = generator.build_segments(media, timeline, tmp_path)
 
     assert max(_inputs(cmd) for cmd, _out in segments) <= 2
     # 52 slides as before: 52 still parts and 51 transitions.
-    slides, _trans = generator.plan_xfade_slides(media, 923.3)
-    assert len(slides) == 52
+    assert len(timeline.items) == 52
     assert len(segments) == 52 + 51
 
 
-def test_pieces_add_up_to_the_timeline_of_one_xfade_chain(tmp_path):
-    generator = _generator()
-    media = [Path('/m/a.jpg'), Path('/m/b.jpg')]
-    slides, trans = generator.plan_xfade_slides(media, 100.0)
+@pytest.mark.parametrize('durations,trans,until', [
+    ([20.0, 20.0], 2.0, 100.0), ([3.33, 1.07, 0.5, 7.77] * 25, 0.33, None), ([0.7] * 90, 0.0, None)])
+def test_pieces_add_up_to_the_timeline(tmp_path, durations, trans, until):
+    media = [Path(f'/m/{n}.jpg') for n in range(len(durations))]
+    timeline = build_timeline(durations, trans, until)
 
-    segments = generator.build_xfade_segments(media, 100.0, tmp_path)
-    # The output length is the last -t of a command, after the inputs.
-    total = sum(float(cmd[len(cmd) - cmd[::-1].index('-t')]) for cmd, _out in segments)
+    segments = _generator().build_segments(media, timeline, tmp_path)
 
-    chain = sum(shown for _item, shown in slides) - (len(slides) - 1) * trans
-    assert total == pytest.approx(chain, abs=0.01)
-    assert total >= 100.0
-
-
-def test_transition_longer_than_half_a_slide_is_shortened():
-    generator = _generator(slide=3.0, trans=2.0)
-    _slides, trans = generator.plan_xfade_slides([Path('/m/a.jpg')], 10.0)
-    assert trans == 1.5
+    frames = sum(int(cmd[cmd.index('-frames:v') + 1]) for cmd, _out in segments)
+    assert frames == round(timeline.seconds * 25)
 
 
 @pytest.mark.skipif(not shutil.which('ffmpeg'), reason='ffmpeg not installed')
@@ -83,7 +76,7 @@ def test_slideshow_is_rendered_and_as_long_as_the_music(tmp_path):
                     '-c:a', 'aac', str(audio)], check=True)
     out = tmp_path / 'show.mp4'
 
-    generator._render(images, audio, out, 7.3, None)
+    generator._render(images, audio, out, build_timeline([2.0] * 3, 0.5, 7.3), None)
 
     probe = json.loads(subprocess.run(
         ['ffprobe', '-v', 'error', '-show_entries', 'format=duration:stream=codec_type,width,height',

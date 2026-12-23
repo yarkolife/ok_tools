@@ -108,6 +108,8 @@
                     <span class="status-badge status-{{ project.status }}">
                         {{ project.get_status_display }}
                     </span>
+                    {% if project.changed_after_render %}<div style="margin-top: 4px; font-size: 12px; color: var(--ok-ink-3, #666);">{% trans 'changed after the video was made' %}</div>{% endif %}
+                    {% if project.editor_name %}<div style="margin-top: 4px; font-size: 12px; color: var(--ok-ink-3, #666);">{% blocktrans with name=project.editor_name %}{{ name }} is editing{% endblocktrans %}</div>{% endif %}
                 </td>
                 <td>{{ project.created_at|date:"Y-m-d H:i" }}</td>
                 <td>{{ project.media_count }}</td>
@@ -118,7 +120,7 @@
                     <a href="{% url 'tools:slideshow_detail' project.id %}" class="button">{% trans 'View' %}</a>
                     <a href="{% url 'tools:slideshow_edit' project.id %}" class="button">{% trans 'Edit' %}</a>
                     <button type="button" onclick="copyProject({{ project.id }})" class="button">{% trans 'Create copy' %}</button>
-                    {% if project.status == 'completed' and project.output_file %}
+                    {% if project.output_file %}
                     <a href="{% url 'tools:api_download' project.id %}" class="button default">{% trans 'Download' %}</a>
                     {% endif %}
                     {% if project.deletable %}
