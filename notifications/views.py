@@ -69,6 +69,7 @@ PAYLOAD_LABELS = {
     'reel_available': _('Reel available'),
     'scheduled_at': _('Scheduled for'),
     'severity': _('Severity'),
+    'reasons': _('Reasons'),
     'start': _('Start'),
     'status': _('Status'),
     'storage': _('Storage'),

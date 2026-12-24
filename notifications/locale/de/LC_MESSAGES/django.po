@@ -1916,3 +1916,7 @@ msgstr "{date}, {start}: {number} {title} ({reasons})"
 #: notifications/event_types.py
 msgid "How far ahead the plan is checked for unfit files."
 msgstr "Wie viele Tage im Voraus die Dateien im Plan geprüft werden."
+
+#: notifications/views.py
+msgid "Reasons"
+msgstr "Gründe"
