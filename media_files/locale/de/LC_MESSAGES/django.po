@@ -1817,7 +1817,8 @@ msgstr ""
 #: media_files/models.py:799
 msgid ""
 "Logo (PNG mit Transparenz), das auf die Cover gezeichnet wird — hier direkt "
-"hochladen. Leer lassen, um das mitgelieferte Standardlogo zu verwenden."
+"hochladen. Leer: Logo der Organisation, sonst das Logo des Servers; ohne "
+"beides kein Logo."
 msgstr ""
 
 #: media_files/models.py:806

@@ -193,6 +193,8 @@ def apply_background_style(image: Image.Image, style: str) -> Image.Image:
 def paste_logo(image: Image.Image, logo_path: str, margin=40,
                max_width_frac=0.20) -> Image.Image:
     """Paste a logo into the top-right corner, scaled to a max width."""
+    if not logo_path:
+        return image
     try:
         logo = Image.open(logo_path).convert('RGBA')
     except Exception:
@@ -212,6 +214,8 @@ def paste_logo(image: Image.Image, logo_path: str, margin=40,
 
 def paste_logo_at(image: Image.Image, logo_path: str, x: int, y: int, width: int):
     """Paste a logo at an exact position, scaled to ``width`` (keeps aspect)."""
+    if not logo_path:
+        return image
     try:
         logo = Image.open(logo_path).convert('RGBA')
     except Exception:

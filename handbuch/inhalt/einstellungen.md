@@ -230,7 +230,7 @@ Kachel *Mediendateien-Konfiguration*.
 | Feld | Wirkung |
 |---|---|
 | Cover-Generierung aktiviert | Cover-Bilder werden aus einem Videobild, den Angaben der Freistellung und dem Logo erzeugt. |
-| Cover-Logo / Cover-Logo-Pfad | Logo als PNG mit Transparenz hochladen; der Pfad ist nur die Alternative. Leer: mitgeliefertes Logo. |
+| Cover-Logo / Cover-Logo-Pfad | Logo als PNG mit Transparenz hochladen; der Pfad ist nur die Alternative. Leer: großes Logo der Organisation, sonst das Logo des Servers; gibt es beides nicht, bleibt das Cover ohne Logo. |
 | Schriftart Titel / Fließtext | Pfad zu einer `.ttf`-Schrift; leer: Roboto. |
 | Cover-Kategoriefarben | Akzentfarbe je Kategorie, z. B. `{"Magazin": "#E6007E"}`. |
 | Cover-Vorlagenregeln | Vorlage je Kategorie: `base`, `journal` oder `trailer`, z. B. `{"Trailer": "trailer"}`. |

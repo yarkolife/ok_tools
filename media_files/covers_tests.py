@@ -5,15 +5,15 @@ template rendering) uses SimpleTestCase; resolver rules and config loading
 from the database use TestCase.
 """
 
-from django.test import SimpleTestCase, TestCase
+from django.test import SimpleTestCase, TestCase, override_settings
 from PIL import Image, ImageDraw
 
 from media_files.covers import variations
 from media_files.covers import renderer
 from media_files.covers.config import (
+    ASSETS_DIR,
     CoverConfig,
     DEFAULT_BODY_FONT,
-    DEFAULT_LOGO_PATH,
     DEFAULT_TITLE_FONT,
     get_cover_config,
 )
@@ -37,7 +37,7 @@ def _test_config(**overrides):
     """A CoverConfig pointing at the bundled assets."""
     base = dict(
         enabled=True,
-        logo_path=str(DEFAULT_LOGO_PATH),
+        logo_path=str(ASSETS_DIR / 'logo.png'),
         title_font_path=str(DEFAULT_TITLE_FONT),
         body_font_path=str(DEFAULT_BODY_FONT),
     )
@@ -624,3 +624,67 @@ class GetCoverConfigTest(TestCase):
 
         # Storage selection wins over the manual path.
         self.assertEqual(get_cover_config().output_dir, '/mnt/store/covers')
+
+
+class CoverLogoTest(TestCase):
+    """A cover carries the logo of its own installation or none at all."""
+
+    def setUp(self):
+        import tempfile
+        from pathlib import Path
+        from media_files.models import MediaFilesConfig
+        from registration.models import OrganizationConfig
+
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.tmp = Path(tmp.name)
+        overridden = override_settings(
+            MEDIA_ROOT=str(self.tmp / 'media'),
+            BRANDING_STATIC_DIR=str(self.tmp / 'branding'))
+        overridden.enable()
+        self.addCleanup(overridden.disable)
+        self.cfg = MediaFilesConfig.get_config()
+        self.org = OrganizationConfig.get_config()
+
+    def _png(self, path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        Image.new('RGBA', (300, 100), (255, 0, 0, 255)).save(path)
+        return str(path)
+
+    def _organisation_logo(self, name):
+        path = self._png(self.tmp / 'media' / 'logo_large.png')
+        if not name.endswith('.png'):
+            path = str(self.tmp / 'media' / name)
+            with open(path, 'w') as svg:
+                svg.write('<svg/>')
+        type(self.org).objects.filter(pk=self.org.pk).update(logo_large=name)
+        return path
+
+    def test_no_logo_configured_means_no_logo(self):
+        self.assertEqual(get_cover_config().logo_path, '')
+
+    def test_server_logo_is_the_last_choice(self):
+        branding = self._png(self.tmp / 'branding' / 'img' / 'logo.png')
+        self.assertEqual(get_cover_config().logo_path, branding)
+        organisation = self._organisation_logo('logo_large.png')
+        self.assertEqual(get_cover_config().logo_path, organisation)
+        manual = self._png(self.tmp / 'manual.png')
+        self.cfg.cover_logo_path = manual
+        self.cfg.save()
+        self.assertEqual(get_cover_config().logo_path, manual)
+        uploaded = self._png(self.tmp / 'media' / 'uploaded.png')
+        self.cfg.cover_logo = 'uploaded.png'
+        self.cfg.save()
+        self.assertEqual(get_cover_config().logo_path, uploaded)
+
+    def test_svg_and_missing_files_are_skipped(self):
+        branding = self._png(self.tmp / 'branding' / 'img' / 'logo.png')
+        self._organisation_logo('logo_large.svg')
+        self.cfg.cover_logo_path = '/does/not/exist.png'
+        self.cfg.save()
+        self.assertEqual(get_cover_config().logo_path, branding)
+
+    def test_drawing_without_a_logo_leaves_the_picture_alone(self):
+        image = _synthetic_bg()
+        self.assertIs(renderer.paste_logo(image, ''), image)
+        self.assertIs(renderer.paste_logo_at(image, '', 10, 10, 100), image)

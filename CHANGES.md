@@ -1,3 +1,11 @@
+2026-12-24 (Version 4.111.1)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: Migration
+
+* Fixed: without an uploaded cover logo, generated covers carried the logo of OK Merseburg-Querfurt on every server, also in the exchange with other channels. Now the large logo of the organisation is used, then the logo of the server; without either the cover has no logo.
+
 2026-12-24 (Version 4.111.0)
 ============================
 
