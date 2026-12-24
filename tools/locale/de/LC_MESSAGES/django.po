@@ -5562,9 +5562,6 @@ msgstr "Ort (hilft bei den Hooks)"
 msgid "Part of the video"
 msgstr "Ausschnitt"
 
-msgid "The browser cannot show this format. Please enter the start by hand."
-msgstr "Der Browser kann dieses Format nicht zeigen. Bitte den Start von Hand eintragen."
-
 msgid "Start the reel here"
 msgstr "Reel hier beginnen"
 
@@ -5573,15 +5570,6 @@ msgstr "Beginn des Reels"
 
 msgid "Middle of the video"
 msgstr "Mitte des Videos"
-
-msgid "At this second"
-msgstr "Ab dieser Sekunde"
-
-msgid "Beginning of the video"
-msgstr "Anfang des Videos"
-
-msgid "Start second"
-msgstr "Startsekunde"
 
 msgid "Use a file that is not in the list"
 msgstr "Eine Datei verwenden, die nicht in der Liste steht"
@@ -5660,3 +5648,63 @@ msgstr "Diesen Entwurf mit seinen Hooks löschen?"
 
 msgid "Reels"
 msgstr "Reels"
+
+msgid "The folder of the reels cannot be reached."
+msgstr "Der Reel-Ordner ist nicht erreichbar."
+
+msgid "Click on the strip or drag the marked 15 seconds. Arrow keys move them by one second."
+msgstr "Klicken Sie auf den Filmstreifen oder ziehen Sie die markierten 15 Sekunden. Die Pfeiltasten verschieben sie um eine Sekunde."
+
+msgid "Position of the upright frame"
+msgstr "Position des Hochkant-Rahmens"
+
+msgid "Play"
+msgstr "Abspielen"
+
+msgid "Pause"
+msgstr "Pause"
+
+msgid "Automatic again"
+msgstr "Wieder automatisch"
+
+msgid "OK-Tools cannot write into the folder of the reels. The reel shows the middle of the picture."
+msgstr "OK-Tools darf nicht in den Reel-Ordner schreiben. Das Reel zeigt die Bildmitte."
+
+msgid "Preview of the reel"
+msgstr "Vorschau des Reels"
+
+msgid "Approximate view"
+msgstr "Ungefähre Ansicht"
+
+msgid "Watch the whole video"
+msgstr "Ganzes Video ansehen"
+
+msgid "The browser cannot show this format. Please use the strip above."
+msgstr "Der Browser kann dieses Format nicht zeigen. Bitte den Filmstreifen oben verwenden."
+
+msgid "Minutes and seconds, for example 12:30. Empty means the middle. The reel shows the middle of the picture."
+msgstr "Minuten und Sekunden, zum Beispiel 12:30. Leer bedeutet die Mitte. Das Reel zeigt die Bildmitte."
+
+msgid "of {time}"
+msgstr "von {time}"
+
+msgid "Preparing the 15 seconds and looking for faces…"
+msgstr "Die 15 Sekunden werden vorbereitet, Gesichter werden gesucht…"
+
+msgid "The video has been replaced and is shorter now. Please choose the part again."
+msgstr "Das Video wurde ersetzt und ist jetzt kürzer. Bitte den Ausschnitt neu wählen."
+
+msgid "The length of the video has changed since this part was chosen. Please check it."
+msgstr "Die Länge des Videos hat sich geändert, seit dieser Ausschnitt gewählt wurde. Bitte prüfen."
+
+msgid "Shot {number} of {count}"
+msgstr "Einstellung {number} von {count}"
+
+msgid "frame placed by faces"
+msgstr "Rahmen nach Gesichtern gesetzt"
+
+msgid "frame moved by hand"
+msgstr "Rahmen von Hand verschoben"
+
+msgid "no face found, frame in the middle. Please check."
+msgstr "kein Gesicht gefunden, Rahmen in der Mitte. Bitte prüfen."

@@ -10,12 +10,14 @@ from PIL import ImageDraw
 from PIL import ImageFilter
 from PIL import ImageFont
 from tools.models import TitleClip
+from tools.services import kept
 from tools.services import title_frames
 from tools.services import titles
 from tools.services.slideshow_design import FONTS
 from unittest import mock
 import pytest
 import subprocess
+import tempfile
 import time
 
 
@@ -26,7 +28,7 @@ SHORT = {**TEXTS, 'title': 'Vereinsporträt'}
 @pytest.fixture(autouse=True)
 def own_folder(tmp_path, monkeypatch):
     """No frames of other tests or of the installation."""
-    monkeypatch.setattr(title_frames, '_folder', lambda: tmp_path / 'frames')
+    monkeypatch.setattr(tempfile, 'tempdir', str(tmp_path))
 
 
 def scene(shift=0, brightness=110):
@@ -199,7 +201,7 @@ def test_the_editor_gets_advice(job, titled):  # noqa: F811
         job.post('place', design=design, part='start', line='title')
         job.post('readable', design=design)
     again.assert_not_called()
-    assert len(list((job.folder / 'frames').iterdir())) == 1
+    assert len(list((job.folder / title_frames.FOLDER).iterdir())) == 1
 
 
 def test_requests_that_cannot_be_answered(job, client):  # noqa: F811
@@ -223,10 +225,10 @@ def test_old_frames_are_removed(film, tmp_path):  # noqa: F811
     from tools.rendering.presets import load_encode_preset
     import os
 
-    old = tmp_path / 'frames' / 'old'
+    old = tmp_path / title_frames.FOLDER / 'old'
     old.mkdir(parents=True)
     (old / '0001.jpg').write_bytes(b'x')
-    before = time.time() - title_frames.KEEP - 60
+    before = time.time() - kept.KEEP - 60
     os.utime(old, (before, before))
     encode = load_encode_preset('1080p25_9000k')
     frames = title_frames.frames_of(str(film), encode, 'end', ffmpeg._picture_seconds(str(film)))

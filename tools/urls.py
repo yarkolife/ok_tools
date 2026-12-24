@@ -109,6 +109,8 @@ urlpatterns = [
 
     # Reel studio API
     path('api/reel-studio/<int:number>/', reels_api.ReelStateView.as_view(), name='api_reel'),
+    path('api/reel-studio/<int:number>/strip/', reels_api.ReelStripView.as_view(), name='api_reel_strip'),
+    path('api/reel-studio/<int:number>/part/', reels_api.ReelPartView.as_view(), name='api_reel_part'),
     path('api/reel-studio/<int:number>/hooks/', reels_api.ReelActionView.as_view(action='hooks'), name='api_reel_hooks'),
     path('api/reel-studio/<int:number>/render/', reels_api.ReelActionView.as_view(action='render'), name='api_reel_render'),
     path('api/reel-studio/<int:number>/restore/', reels_api.ReelActionView.as_view(action='restore'), name='api_reel_restore'),

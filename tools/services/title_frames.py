@@ -5,6 +5,7 @@ video once and kept for some hours in the temporary folder, because every
 change in the editor asks again.
 """
 
+from .kept import folder_for
 from .titles import BLUR
 from .titles import DARK
 from .titles import DARKER
@@ -19,15 +20,10 @@ from PIL import Image
 from PIL import ImageChops
 from PIL import ImageFilter
 from pathlib import Path
-import hashlib
-import os
-import shutil
-import tempfile
-import time
 
 
 RATE = 2                 # frames per second
-KEEP = 6 * 3600          # seconds
+FOLDER = 'oktools_title_frames'
 CELLS = (96, 54)         # raster for the search
 GAP = 1.5                # percent between two texts
 CONTRAST = 3             # least contrast of large text (WCAG)
@@ -37,39 +33,14 @@ BUSY = 60                # detail (0..255) that is no calm place any more
 WITH_PLATE = ('plate', 'line', 'full')
 
 
-def _folder() -> Path:
-    return Path(tempfile.gettempdir()) / 'oktools_title_frames'
-
-
 def frames_of(path: str, encode, which: str, duration: float) -> list[tuple[float, Path]]:
     """Small frames of the first or last seconds of a file, with their second."""
     from media_files.rendering.ffmpeg import still_frames
 
     window = min(WINDOW, duration)
     begin = duration - window if which == 'end' else 0.0
-    stat = os.stat(path)
-    name = hashlib.sha256(repr(
-        (path, stat.st_size, stat.st_mtime, encode.width, encode.height, begin, window)).encode()).hexdigest()
-    root = _folder()
-    folder = root / name
-    if not folder.is_dir():
-        root.mkdir(exist_ok=True)
-        for old in root.iterdir():
-            try:
-                if time.time() - old.stat().st_mtime > KEEP:
-                    shutil.rmtree(old, ignore_errors=True)
-            except FileNotFoundError:  # another request was faster
-                continue
-        made = Path(tempfile.mkdtemp(dir=root))
-        try:
-            still_frames(path, encode, begin, window, made, RATE)
-            if any(made.iterdir()):
-                made.rename(folder)
-        except OSError:
-            if not folder.is_dir():  # else another request has made the same frames
-                raise
-        finally:
-            shutil.rmtree(made, ignore_errors=True)
+    folder = folder_for(FOLDER, path, (encode.width, encode.height, begin, window),
+                        lambda made: still_frames(path, encode, begin, window, made, RATE))
     return [(begin + number / RATE, file) for number, file in enumerate(sorted(folder.glob('*.jpg')))]
 
 

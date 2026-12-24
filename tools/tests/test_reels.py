@@ -213,7 +213,7 @@ def test_opening_the_page_saves_nothing(broadcast, video, staff, client):
 
 
 def test_draft_is_saved_and_comes_back(broadcast, video, staff, client):
-    settings = {'texts': {'title': 'Short'}, 'hook': HOOK, 'start': {'mode': 'manual', 'second': 12.5},
+    settings = {'texts': {'title': 'Short'}, 'hook': HOOK, 'start': {'mode': 'manual', 'second': 12.5, 'length': 600.0}, 'frame': None,
                 'cta': OTHER, 'badge': False, 'hook_type': 'emotion', 'video': video.pk, 'location': 'Demo'}
     saved = _post(client, 'api_reel', broadcast, settings=settings, revision=0)
     assert saved.json()['revision'] == 1
@@ -237,7 +237,7 @@ def test_the_second_person_does_not_overwrite_the_first(broadcast, staff, client
 def test_any_settings_become_usable(data):
     clean = reels.clean_settings(data)
     assert clean['texts'] == {} and clean['hook'] is None and clean['video'] is None and clean['cta'] is None
-    assert clean['start'] == {'mode': 'auto', 'second': None} and clean['hook_type'] == 'frage' and clean['badge']
+    assert clean['start'] == {'mode': 'auto', 'second': None, 'length': None} and clean['hook_type'] == 'frage' and clean['badge']
 
 
 def test_only_staff_and_only_with_a_renderer(broadcast, config, client, user, staff):

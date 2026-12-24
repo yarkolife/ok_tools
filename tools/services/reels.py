@@ -9,6 +9,7 @@ from ..models import Reel
 from ..models import ReelPost
 from ..models import ToolsConfig
 from . import okmq_reel
+from . import reel_parts
 from datetime import date
 from datetime import datetime
 from datetime import timedelta
@@ -144,6 +145,31 @@ def full_videos(license) -> list:
 # The draft
 # ---------------------------------------------------------------------------
 
+def _number(value, low: float, high: float) -> float | None:
+    try:
+        value = float(value)
+    except (TypeError, ValueError):
+        return None
+    return max(low, min(value, high)) if value == value else None
+
+
+def _frame(value) -> dict | None:
+    """Positions of the frame set by hand, for one part of one video."""
+    if not isinstance(value, dict) or not isinstance(value.get('shots'), list) or type(value.get('video')) is not int:
+        return None
+    second, shots = _number(value.get('second'), 0, 86400), []
+    for one in value['shots'][:reel_parts.MOST_SHOTS]:
+        one = one if isinstance(one, dict) else {}
+        at, x = _number(one.get('at'), 0, reel_parts.SECONDS), _number(one.get('x'), 0, 1)
+        if at is None or x is None or (at <= shots[-1]['at'] if shots else at):
+            return None
+        shots.append({'at': round(at, 2), 'x': round(x, 4),
+                      'by': one.get('by') if one.get('by') in ('face', 'hand') else 'middle'})
+    if second is None or not shots:
+        return None
+    return {'video': value['video'], 'second': round(second, 2), 'shots': shots}
+
+
 def _hook(value) -> dict | None:
     if not isinstance(value, dict):
         return None
@@ -156,10 +182,7 @@ def clean_settings(data) -> dict:
     data = data if isinstance(data, dict) else {}
     texts = data.get('texts') if isinstance(data.get('texts'), dict) else {}
     start = data.get('start') if isinstance(data.get('start'), dict) else {}
-    try:
-        second = round(max(0.0, min(float(start.get('second')), 86400.0)), 2)
-    except (TypeError, ValueError):
-        second = None
+    second, length = (_number(start.get(key), 0, 86400) for key in ('second', 'length'))
     kind = data.get('hook_type')
     video = data.get('video')
     return {
@@ -170,7 +193,11 @@ def clean_settings(data) -> dict:
         'video': video if type(video) is int else None,
         'path': str(data.get('path') or '').strip()[:1000],
         'start': {'mode': start.get('mode') if start.get('mode') in ('auto', 'manual', 'zero') else 'auto',
-                  'second': second},
+                  'second': None if second is None else round(second, 2),
+                  # Length of the video the second was chosen in.
+                  'length': None if length is None else round(length, 1)},
+        # Without it the server places the frame by itself.
+        'frame': _frame(data.get('frame')),
         'hook_type': kind if kind in okmq_reel.HOOK_TYPES else 'frage',
         'hook': _hook(data.get('hook')),
         'cta': _hook(data.get('cta')),
@@ -264,26 +291,36 @@ def make_hooks(reel_id: int, token: str) -> int:
     return len(hooks)
 
 
-def _source(reel: Reel, settings: dict) -> tuple[str, float]:
-    """Path for the renderer and length of the video."""
-    if settings['path']:
-        return settings['path'], 0.0
-    videos = full_videos(reel.license)
-    if not videos:
-        raise ReelError(_('There is no video for this broadcast yet.'))
-    video = next((one for one in videos if one.pk == settings['video']), videos[0])
-    return (okmq_reel.share_relative_path(video.file_path, video.storage_location),
-            video.duration.total_seconds() if video.duration else 0.0)
+def can_cut(config=None) -> bool:
+    """Whether OK-Tools can hand the part to the renderer itself.
+
+    It is put into the folder of the reels for a moment. Without write access
+    the renderer cuts the middle out of the picture, as it always did.
+    """
+    folder = (config or ToolsConfig.get_config()).get_reel_output_dir()
+    return bool(folder and os.access(folder, os.W_OK))
 
 
-def _payload(reel: Reel, config) -> dict:
+def seconds_of(video) -> float:
+    """Length of a video file, 0 if it is not known."""
+    return video.duration.total_seconds() if video.duration else 0.0
+
+
+def _payload(reel: Reel, config) -> tuple[dict, dict | None]:
+    """What the renderer gets, and what has to be cut out of the video before."""
     settings, texts = clean_settings(reel.settings), texts_of(reel)
     hook = settings['hook']
     if not hook:
         raise ReelError(_('Please choose a hook first.'))
     if hook not in map(_hook, reel.hooks) and not (hook['zeile1'] and hook['zeile2']):
         raise ReelError(_('Please fill in both lines of the hook.'))
-    path, length = _source(reel, settings)
+    video, path, length = None, settings['path'], 0.0
+    if not path:
+        videos = full_videos(reel.license)
+        if not videos:
+            raise ReelError(_('There is no video for this broadcast yet.'))
+        video = next((one for one in videos if one.pk == settings['video']), videos[0])
+        path, length = okmq_reel.share_relative_path(video.file_path, video.storage_location), seconds_of(video)
     seconds = length or (reel.license.duration.total_seconds() if reel.license.duration else 0.0)
     mode, second = settings['start']['mode'], settings['start']['second']
     if mode == 'manual':
@@ -292,6 +329,14 @@ def _payload(reel: Reel, config) -> dict:
         if length and second >= length:
             raise ReelError(_('The start lies behind the end of the video.'))
     start = {'zero': 0.0, 'manual': second, 'auto': okmq_reel.auto_start_seconds(seconds) if seconds else None}[mode]
+    cut = None
+    if video and start is not None and can_cut(config) and os.path.isfile(video.full_path):
+        start = round(start, 2)
+        cut = {'path': video.full_path, 'second': start, 'shots': None}
+        frame = settings['frame']
+        if frame and frame['video'] == video.pk and abs(frame['second'] - start) < .02:
+            # Set by hand for exactly this part, counted from its first frame.
+            cut.update(second=frame['second'], shots=frame['shots'])
     return {
         'video': path, 'hook': hook, 'hook_type': settings['hook_type'],
         'autor': texts['author'] or None, 'titel': texts['title'] or None, 'sendung': texts['show'] or None,
@@ -299,7 +344,7 @@ def _payload(reel: Reel, config) -> dict:
         'mediathek': ({'zeile1': config.reel_default_mediathek_zeile1, 'zeile2': config.reel_default_mediathek_zeile2}
                       if settings['badge'] else None),
         'sendetermin': ({'tag': texts['day'], 'uhrzeit': texts['time']} if texts['day'] and texts['time'] else None),
-    }
+    }, cut
 
 
 def _file_name(reel: Reel, config) -> str:
@@ -337,14 +382,14 @@ def start_render(reel: Reel, user) -> None:
 
     config = ToolsConfig.get_config()
     _refuse_while_publishing(reel)
-    payload, name = _payload(reel, config), _file_name(reel, config)
+    (payload, cut), name = _payload(reel, config), _file_name(reel, config)
     token = uuid.uuid4().hex
     folder = config.get_reel_output_dir()
     # A finished reel stays in its place until the new one is complete. The
     # name for the time being has no number: nothing takes the file for a reel.
     safe = bool(folder and config.resolve_reel_output_file(name) and os.access(folder, os.W_OK))
     payload['output_name'] = f'neu_{reel.pk}_{token[:8]}.mp4' if safe else name
-    job = {'payload': payload, 'name': name, 'settings': clean_settings(reel.settings)}
+    job = {'payload': payload, 'name': name, 'settings': clean_settings(reel.settings), 'cut': cut}
     if not Reel.objects.filter(pk=reel.pk).exclude(render_state=Reel.RENDERING).update(
             render_state=Reel.RENDERING, render_token=token, render_started_at=timezone.now(),
             render_error='', render_job=job, render_by=user):
@@ -363,19 +408,39 @@ def render(reel_id: int, token: str) -> dict:
     reel = mine.first()
     if reel is None:
         return {'status': 'gone'}
-    job = reel.render_job
+    job, part = reel.render_job, f'neu_{reel_id}_{token[:8]}_teil.mp4'
     try:
-        result = okmq_reel.render_reel_blocking(**job['payload'])
+        payload = {**job['payload'], **_cut(job['cut'], part)} if job.get('cut') else job['payload']
+        result = okmq_reel.render_reel_blocking(**payload)
         reel = _finish(reel_id, token, result)
     except Exception as error:
         mine.update(render_state=Reel.FAILED, render_error=str(error)[-1000:])
         if job['payload']['output_name'] != job['name']:
             _remove(job['payload']['output_name'])
         raise
+    finally:
+        _remove(part)
     if reel is None:
         return {'status': 'gone'}
     _tell_others(reel)
     return {'status': 'done', 'file': reel.filename}
+
+
+def _cut(cut: dict, name: str) -> dict:
+    """Cut the part out of the video, with the frame of every shot.
+
+    The renderer always shows the middle of the picture and starts a copied
+    part at the key frame before. A file that fits exactly avoids both.
+    """
+    config = ToolsConfig.get_config()
+    folder, location = config.get_reel_output_dir(), config.get_reel_output_location()
+    if not folder:
+        raise ReelError(_('The folder of the reels cannot be reached.'))
+    shots = cut['shots'] or reel_parts.part_of(cut['path'], cut['second'])[1]['shots']
+    reel_parts.cut(cut['path'], cut['second'], shots, folder / name)
+    inside = (config.reel_output_subdir or '').strip('/\\')
+    return {'video': okmq_reel.share_relative_path(f'{inside}/{name}' if inside else name, location),
+            'start_from_seconds': 0.0}
 
 
 def _remove(name: str) -> None:

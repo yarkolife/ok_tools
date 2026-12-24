@@ -27,10 +27,8 @@ Oben suchen Sie eine Sendung nach Nummer oder Titel. Darunter stehen die Gruppen
    kommen aus der Freistellung und dem Sendeplan und ändern sich mit ihnen. Was
    Sie hier ändern, gilt nur für das Reel und wird markiert. **Wieder aus der
    Freistellung** nimmt die Änderung zurück.
-2. **Ausschnitt.** Ohne Auswahl beginnt das Reel in der Mitte des Videos. Oder
-   Sie spielen das Video bis zur passenden Stelle und klicken **Reel hier
-   beginnen**. Kann der Browser das Format nicht zeigen, tragen Sie die
-   Startsekunde ein.
+2. **Ausschnitt.** Die 15 Sekunden und den Hochkant-Rahmen wählen, siehe
+   [unten](#ausschnitt). Ohne Auswahl nimmt das Reel die Mitte des Videos.
 3. **Hook.** Das sind die zwei Zeilen am Anfang. Hook-Typ wählen, **Hooks
    vorschlagen** klicken, einen Vorschlag anklicken und bei Bedarf in den Feldern
    ändern. Sie können den Hook auch ganz selbst schreiben.
@@ -48,7 +46,40 @@ Steht dort **Zu dieser Sendung gibt es noch kein Video**, fehlt das ganze Video
 der Sendung. Ein Reel wird dafür nie ersatzweise verwendet, auch nicht im
 Sendeplan.
 
-## 3. Ein fertiges Reel ändern {#aendern}
+## 3. Ausschnitt und Rahmen {#ausschnitt}
+
+![Filmstreifen, breites Bild mit gelbem Rahmen und Vorschau des Reels](bilder/k04-reel-studio-ausschnitt.jpg "Links das Video mit dem Rahmen, rechts das Reel")
+
+**Die Stelle:** Der Filmstreifen zeigt das ganze Video, gelb markiert sind die 15
+Sekunden. Klicken Sie auf eine Stelle oder ziehen Sie die Markierung. Genauer geht
+es mit den Knöpfen **−5 s** bis **+5 s**, den Pfeiltasten oder einer Zeit wie
+`12:30`. Mit **Abspielen** hören und sehen Sie den Ausschnitt. Unter **Ganzes
+Video ansehen** können Sie auch das Video abspielen und **Reel hier beginnen**
+klicken; das geht nur bei Formaten, die der Browser kennt.
+
+**Der Rahmen:** Ein Reel ist hochkant, vom breiten Bild passt nur etwa ein Drittel
+hinein. Das Reel-Studio sucht die Schnitte und setzt den Rahmen in jeder
+Einstellung nach den Gesichtern. Rechts sehen Sie, was übrig bleibt.
+
+- Die nummerierten Felder unter dem Bild sind die **Einstellungen** (von Schnitt
+  zu Schnitt). Ein Klick springt dorthin.
+- Ein **?** heißt: kein Gesicht gefunden, der Rahmen steht in der Mitte. Bitte
+  prüfen Sie diese Einstellung.
+- Den gelben Rahmen ziehen Sie mit der Maus nach links oder rechts, oder Sie
+  klicken ihn an und nehmen die Pfeiltasten. Das gilt für diese eine Einstellung.
+- **Wieder automatisch** nimmt das Verschieben zurück.
+
+!!! tip "Gruppen und Bühne"
+    Bei mehreren Personen kann der Rahmen bei der falschen stehen. Sehen Sie den
+    Ausschnitt einmal ganz an, bevor Sie das Reel erstellen.
+
+Die Gesichter werden auf dem eigenen Server gesucht. Das Programm findet nur, **wo**
+ein Gesicht ist, nicht, wem es gehört.
+
+Wurde das Video inzwischen durch ein kürzeres oder längeres ersetzt, steht dort ein
+Hinweis. Bei einer Datei, die nicht in der Liste steht, zeigt das Reel die Bildmitte.
+
+## 4. Ein fertiges Reel ändern {#aendern}
 
 ![Fertiges Reel mit Post und voriger Version](bilder/k03-reel-studio-fertig.jpg "Das alte Reel gilt, bis das neue fertig ist")
 
@@ -62,7 +93,7 @@ etwas schief, bleibt alles, wie es war.
 - **Einstellungen nicht gespeichert** steht bei Reels aus der Zeit vor Version
   4.111.0. Zum Neu-Erstellen die Seite einmal ausfüllen.
 
-## 4. Post und Morgen-Mail {#post}
+## 5. Post und Morgen-Mail {#post}
 
 Ist das Posten auf Instagram eingeschaltet, gehört zu jedem Reel ein Post:
 

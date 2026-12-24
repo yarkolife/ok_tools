@@ -1,3 +1,19 @@
+2026-12-24 (Version 4.112.0)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: Migration
+
+* **tools: choose the 15 seconds of a reel by eye, with an upright frame that follows the faces**
+  * The whole video is shown as a strip of frames with the 15 seconds marked on it: click, drag, arrow keys, steps of 1 and 5 seconds, or a time like *12:30*. Without a choice the middle of the video is taken as before, but it can now be seen beforehand.
+  * The 15 seconds can be watched with sound, also when the browser cannot play the original (MPEG-2). Beside the wide picture stands the upright picture of the reel with the hook on it, as an approximate view.
+  * The frame no longer always shows the middle of the picture. OK-Tools finds the cuts and places the frame for every shot by the faces in it. Without a face it stays in the middle and the page asks to check it. Every shot can be moved by hand (mouse or arrow keys); *Wieder automatisch* takes that back.
+  * The faces are searched on the own server, nothing is sent anywhere. OK-Tools only finds where a face is, not whose it is.
+  * The reel starts exactly where the preview does. OK-Tools cuts the part out itself, in 1080x1920, and hands it to the renderer as a file `neu_*_teil.mp4` in the folder of the reels, which is deleted afterwards. The renderer does not change. Without write access to that folder, or with a file that is not in the list, the renderer shows the middle as before.
+  * If the video was replaced by one of another length, the chosen place stays with a note.
+  * New Python package: `opencv-python-headless`; the model for the faces (0.2 MB) is part of OK-Tools.
+* Manual: chapter *Reel-Studio* extended.
+
 2026-12-24 (Version 4.111.0)
 ============================
 

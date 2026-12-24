@@ -9,6 +9,7 @@ from .models import ReelPost
 from .models import ToolsConfig
 from .reel_posts import hook_is_missing
 from .services import okmq_reel
+from .services import reel_parts
 from .services import reels
 from .views import _reel_studio_configured
 from .views import check_tools_enabled
@@ -16,7 +17,9 @@ from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.mixins import UserPassesTestMixin
 from django.core.paginator import Paginator
 from django.db import transaction
+from django.http import FileResponse
 from django.http import Http404
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
 from django.urls import NoReverseMatch
@@ -159,6 +162,7 @@ class ReelEditView(_StudioPage):
             'fields': [
                 ('title', _('Title')), ('author', _('Author')), ('show', _('Show (kicker, optional)')),
                 ('day', _('TV day')), ('time', _('TV time')), ('description', _('Description'))],
+            'strip': range(reel_parts.STRIP_FRAMES), 'steps': [('-5', '−5 s'), ('-1', '−1 s'), ('1', '+1 s'), ('5', '+5 s')],
             'hook_types': [
                 ('frage', 'Frage'), ('intrige', 'Intrige'), ('kontrast', 'Kontrast'), ('naehe', 'Lokale Nähe'),
                 ('emotion', 'Emotion'), ('sachlich', 'Sachlich (redaktionell)')],
@@ -175,7 +179,7 @@ def _videos(license) -> list[dict]:
             stream = ''
         found.append({
             'id': video.pk, 'name': video.filename, 'place': video.storage_location.name,
-            'seconds': round(video.duration.total_seconds(), 1) if video.duration else None,
+            'seconds': round(reels.seconds_of(video), 2) or None,
             'stream': stream if video.is_browser_compatible else ''})
     return found
 
@@ -203,7 +207,7 @@ def state_of(reel: Reel) -> dict:
                 **_version(reel.previous['filename'], None, user, (reel.previous.get('settings') or {}).get('hook')),
                 'at': reel.previous.get('at', ''), 'until': reel.previous_until.isoformat()}
     return {
-        'license': reels.license_texts(license), 'videos': _videos(license),
+        'license': reels.license_texts(license), 'videos': _videos(license), 'cuts': reels.can_cut(),
         'settings': settings, 'revision': reel.revision, 'saved': bool(reel.pk),
         'edited': {'at': reel.edited_at.isoformat() if reel.edited_at else '', 'by': _name(reel.edited_by)},
         'hooks': reel.hooks, 'hooksType': reel.hooks_type, 'hooksRunning': bool(reel.hooks_token), 'hooksError': reel.hooks_error,
@@ -231,7 +235,7 @@ class _ReelAPIView(LibraryAPIView):
 
     def handle_exception(self, exc):
         """Reasons the staff can act on are shown as they are."""
-        if isinstance(exc, reels.ReelError):
+        if isinstance(exc, (reels.ReelError, reel_parts.PartError)):
             return Response({'error': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
         return super().handle_exception(exc)
 
@@ -246,6 +250,56 @@ class _ReelAPIView(LibraryAPIView):
     def answer(self):
         """The new state."""
         return Response(state_of(reels.reel_of(self.license)))
+
+
+class _ReelVideoView(_ReelAPIView):
+    """Pictures of a video of the broadcast."""
+
+    def video(self, given):
+        """The video file with this number."""
+        video = next((one for one in reels.full_videos(self.license) if str(one.pk) == str(given)), None)
+        if video is None:
+            raise Http404
+        return video
+
+    def second(self, video, given) -> float:
+        """Start of a part inside the video."""
+        try:
+            second = float(given)
+        except (TypeError, ValueError):
+            raise Http404
+        if not 0 <= second < (reels.seconds_of(video) or 86400):
+            raise reels.ReelError(_('The start lies behind the end of the video.'))
+        return round(second, 2)
+
+
+class ReelStripView(_ReelVideoView):
+    """Small frames of the whole video."""
+
+    def get(self, request, number):
+        """One frame; the page asks for one after the other."""
+        video, frame = self.video(request.GET.get('video')), request.GET.get('frame', '')
+        if not frame.isdecimal() or int(frame) >= reel_parts.STRIP_FRAMES or not video.duration:
+            raise Http404
+        response = HttpResponse(
+            reel_parts.strip_frame(video.full_path, reels.seconds_of(video), int(frame)), content_type='image/jpeg')
+        response['Cache-Control'] = 'private, max-age=3600'
+        return response
+
+
+class ReelPartView(_ReelVideoView):
+    """The 15 seconds: a small copy to watch, its shots and where the frame is."""
+
+    def post(self, request, number):
+        """Prepared at once, not in the queue behind long films."""
+        video = self.video(request.data.get('video'))
+        return Response(reel_parts.part_of(video.full_path, self.second(video, request.data.get('second')))[1])
+
+    def get(self, request, number):
+        """The small copy itself."""
+        video = self.video(request.GET.get('video'))
+        file = reel_parts.part_of(video.full_path, self.second(video, request.GET.get('second')))[0]
+        return FileResponse(open(file, 'rb'), content_type='video/mp4')
 
 
 class ReelStateView(_ReelAPIView):

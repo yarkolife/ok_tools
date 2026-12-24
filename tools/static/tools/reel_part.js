@@ -1,0 +1,372 @@
+/* The 15 seconds of a reel: choosing them and placing the upright frame.
+ *
+ * The server prepares a small copy of the part and says where its shots begin
+ * and where the faces are. Only positions moved by hand are kept in the draft;
+ * without them the server places the frame the same way when it makes the reel.
+ */
+(function () {
+    'use strict';
+
+    const SECONDS = 15;
+    const FPS = 25;
+    const WAIT = 700;
+    const HOOK_SECONDS = 3.5;
+    const CENTRED = ['intrige', 'emotion'];   // hook types with the text in the middle
+
+    const byId = id => document.getElementById(id);
+    const limit = (value, low, high) => Math.max(low, Math.min(high, value));
+
+    function clock(seconds) {
+        const tenths = Math.round(seconds * 10);
+        const pad = number => String(number).padStart(2, '0');
+        const [h, m, s] = [Math.floor(tenths / 36000), Math.floor(tenths / 600) % 60, Math.floor(tenths / 10) % 60];
+        return `${h ? `${h}:${pad(m)}` : m}:${pad(s)}${tenths % 10 ? `,${tenths % 10}` : ''}`;
+    }
+
+    /* 754,5 or 12:34,5 or 1:02:03; NaN if it is no time. */
+    function seconds(text) {
+        const parts = text.trim().replace(',', '.').split(':');
+        if (parts.length > 3 || !parts.every(part => /^\d+(\.\d+)?$/.test(part))) return NaN;
+        return Math.round(parts.reduce((sum, part) => sum * 60 + Number(part), 0) * 100) / 100;
+    }
+
+    window.reelPart = function (page) {
+        const { words, fill } = page;
+        const player = byId('partVideo');
+        const canvas = byId('reelCanvas');
+        const picture = canvas.getContext('2d');
+        let video = null;         // the chosen video file
+        let part = null;          // what the server found: size, seconds, shots
+        let shots = [];           // with the positions as they are now
+        let loaded = '';          // which part is shown
+        let wanted = '';
+        let timer = null;
+        let drawing = 0;
+        let dragged = null;       // while the window is pulled along the strip
+
+        const latest = () => (video.seconds ? Math.max(0, video.seconds - SECONDS) : 86400);
+        const second = () => {
+            const start = page.settings().start;
+            if (start.mode === 'zero') return 0;
+            if (start.mode === 'manual') return start.second;
+            return video.seconds ? Math.round(Math.max(0, video.seconds / 2 - SECONDS / 2) * 100) / 100 : null;
+        };
+
+        // ----- the place in the video -------------------------------------
+
+        function choose(value, final) {
+            value = Math.round(limit(value, 0, latest()) * 100) / 100;
+            if (!final) {
+                dragged = value;
+                showPlace();
+                return;
+            }
+            dragged = null;
+            const start = page.settings().start;
+            Object.assign(start, { mode: 'manual', second: value, length: video.seconds });
+            page.changed();
+            showPlace();
+            load();
+        }
+
+        function showPlace() {
+            const at = dragged ?? second();
+            const total = video.seconds;
+            byId('startTime').value = at === null ? '' : clock(at);
+            byId('totalTime').textContent = total ? fill(words.ofTotal, { time: clock(total) }) : '';
+            byId('toMiddle').hidden = !total || page.settings().start.mode === 'auto';
+            const strip = byId('strip');
+            strip.hidden = !total;
+            if (total && at !== null) {
+                const mark = byId('stripWindow');
+                mark.style.left = `${at / total * 100}%`;
+                mark.style.width = `${Math.min(SECONDS, total) / total * 100}%`;
+                strip.setAttribute('aria-valuemax', Math.round(latest()));
+                strip.setAttribute('aria-valuenow', Math.round(at));
+                strip.setAttribute('aria-valuetext', clock(at));
+            }
+            const { mode, length } = page.settings().start;
+            const beyond = mode === 'manual' && total && at >= total;
+            const replaced = mode === 'manual' && length && total && Math.abs(length - total) > 1;
+            byId('partNote').hidden = !beyond && !replaced;
+            byId('partNote').textContent = beyond ? words.beyond : replaced ? words.replaced : '';
+        }
+
+        /* One picture after the other: the network storage is slow with several at once. */
+        async function loadStrip() {
+            const mine = video;
+            const boxes = [...document.querySelectorAll('#strip img')];
+            for (const box of boxes) box.removeAttribute('src');
+            if (!mine.seconds) return;
+            for (const [number, box] of boxes.entries()) {
+                await new Promise(done => {
+                    box.onload = box.onerror = done;
+                    box.src = `${page.urls.strip}?video=${mine.id}&frame=${number}`;
+                });
+                if (video !== mine) return;
+            }
+        }
+
+        const strip = byId('strip');
+        const under = event => {
+            const box = strip.getBoundingClientRect();
+            return (event.clientX - box.left) / box.width * video.seconds - SECONDS / 2;
+        };
+        strip.onpointerdown = event => {
+            if (event.button) return;
+            strip.setPointerCapture(event.pointerId);
+            choose(under(event), false);
+        };
+        strip.onpointermove = event => { if (dragged !== null) choose(under(event), false); };
+        strip.onpointerup = () => { if (dragged !== null) choose(dragged, true); };
+        strip.onpointercancel = () => { dragged = null; showPlace(); };
+        const steps = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -15, PageUp: 15 };
+        strip.onkeydown = event => {
+            const step = steps[event.key] ?? { Home: -1e9, End: 1e9 }[event.key];
+            if (!step) return;
+            event.preventDefault();
+            choose((second() ?? 0) + step, true);
+        };
+        for (const button of document.querySelectorAll('[data-step]')) {
+            button.onclick = () => choose((second() ?? 0) + Number(button.dataset.step), true);
+        }
+        byId('startTime').onchange = event => {
+            const value = seconds(event.target.value);
+            event.target.classList.toggle('is-wrong', Number.isNaN(value));
+            if (!Number.isNaN(value)) choose(value, true);
+        };
+        byId('startOnlyTime').onchange = event => {
+            const empty = !event.target.value.trim();
+            const value = empty ? null : seconds(event.target.value);
+            event.target.classList.toggle('is-wrong', Number.isNaN(value));
+            if (Number.isNaN(value)) return;
+            page.settings().start = { mode: empty ? 'auto' : 'manual', second: value, length: null };
+            page.changed();
+        };
+        byId('toMiddle').onclick = () => {
+            page.settings().start = { mode: 'auto', second: null, length: null };
+            page.changed();
+            showPlace();
+            load();
+        };
+        byId('useTime').onclick = () => choose(byId('player').currentTime, true);
+
+        // ----- the small copy ---------------------------------------------
+
+        function tell(text, bad) {
+            byId('partStatus').textContent = text;
+            byId('partStatus').classList.toggle('reels-error', Boolean(bad));
+        }
+
+        function load() {
+            const at = video ? second() : null;
+            const key = at !== null && !(video.seconds && at >= video.seconds) ? `${video.id}|${at}` : '';
+            if (key === wanted) return;
+            wanted = key;
+            clearTimeout(timer);
+            player.pause();
+            byId('part').hidden = !key;
+            byId('part').classList.add('is-waiting');
+            tell(key ? words.preparing : '');
+            if (key) timer = setTimeout(() => fetchPart(key, video.id, at), loaded ? WAIT : 0);
+        }
+
+        async function fetchPart(key, id, at) {
+            try {
+                const answer = await page.ask(page.urls.part, { video: id, second: at });
+                if (key !== wanted) return;
+                const response = await fetch(`${page.urls.part}?video=${id}&second=${at}`);
+                if (!response.ok) throw new Error(words.offline);
+                const file = await response.blob();
+                if (key !== wanted) return;
+                if (player.src) URL.revokeObjectURL(player.src);
+                player.src = URL.createObjectURL(file);
+                part = answer;
+                loaded = key;
+                byId('part').classList.remove('is-waiting');
+                byId('wide').style.aspectRatio = `${part.width} / ${part.height}`;
+                tell('');
+                takeShots(id, at);
+            } catch (error) {
+                if (key !== wanted) return;
+                wanted = '';      // the next change tries again
+                tell(error.message, true);
+            }
+        }
+
+        const cuts = () => page.state().cuts;
+        const end = index => (index + 1 < shots.length ? shots[index + 1].at : part.seconds);
+
+        /* Positions set by hand stay with their shot when the part is moved a little. */
+        function takeShots(id, at) {
+            const frame = page.settings().frame;
+            shots = part.shots.map(shot => ({ ...shot }));
+            if (!cuts()) for (const shot of shots) Object.assign(shot, { x: .5, by: 'middle' });
+            else if (frame && frame.video === id) {
+                const same = Math.abs(frame.second - at) < .02;
+                let kept = false;
+                shots.forEach((shot, index) => {
+                    const [from, to] = [at + shot.at, at + end(index)];
+                    frame.shots.forEach((old, number) => {
+                        if (old.by !== 'hand') return;
+                        const begin = frame.second + old.at;
+                        const stop = frame.second + (number + 1 < frame.shots.length ? frame.shots[number + 1].at : SECONDS);
+                        if (Math.min(to, stop) - Math.max(from, begin) > Math.min(to - from, stop - begin) / 2) {
+                            Object.assign(shot, { x: old.x, by: 'hand' });
+                            kept = true;
+                        }
+                    });
+                });
+                if (kept && !same) keep();
+            }
+            showShots();
+        }
+
+        // ----- the frame --------------------------------------------------
+
+        const current = () => {
+            const frame = Math.floor(player.currentTime * FPS + .1);
+            let index = 0;
+            while (index + 1 < shots.length && Math.round(shots[index + 1].at * FPS) <= frame) index += 1;
+            return index;
+        };
+        const share = () => Math.min(1, part.height * 9 / 16 / part.width);
+
+        /* The draft gets all shots as soon as one was moved, else nothing. */
+        function keep() {
+            const [id, at] = loaded.split('|').map(Number);
+            page.settings().frame = shots.some(shot => shot.by === 'hand')
+                ? { video: id, second: at, shots: shots.map(shot => ({ at: shot.at, x: shot.x, by: shot.by })) } : null;
+            page.changed();
+        }
+
+        function move(x) {
+            const half = share() / 2;
+            Object.assign(shots[current()], { x: Math.round(limit(x, half, 1 - half) * 1e4) / 1e4, by: 'hand' });
+            showFrame();
+        }
+
+        function showShots() {
+            byId('shots').replaceChildren(...shots.map((shot, index) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.style.flexGrow = end(index) - shot.at;
+                button.onclick = () => { player.currentTime = shot.at + .02; };
+                return button;
+            }));
+            showFrame();
+        }
+
+        function showFrame() {
+            if (!part || !shots.length) return;
+            const index = current();
+            const shot = shots[index];
+            const width = share();
+            const box = byId('frame');
+            box.hidden = !cuts() || width === 1;
+            box.style.width = `${width * 100}%`;
+            box.style.left = `${(limit(shot.x, width / 2, 1 - width / 2) - width / 2) * 100}%`;
+            box.setAttribute('aria-valuenow', Math.round(shot.x * 100));
+            const how = one => ({ face: words.byFace, hand: words.byHand, middle: words.byMiddle }[one.by]);
+            [...byId('shots').children].forEach((button, number) => {
+                button.setAttribute('aria-current', String(number === index));
+                button.dataset.by = cuts() ? shots[number].by : '';
+                button.textContent = `${number + 1}${button.dataset.by === 'middle' ? ' ?' : ''}`;
+                button.title = `${fill(words.shot, { number: number + 1, count: shots.length })}${cuts() ? `: ${how(shots[number])}` : ''}`;
+            });
+            byId('shotInfo').textContent = !cuts() ? '' : `${fill(words.shot, { number: index + 1, count: shots.length })}: ${how(shot)}`;
+            byId('shotAuto').hidden = !cuts() || shot.by !== 'hand';
+            byId('noCuts').hidden = cuts();
+            draw();
+        }
+
+        function draw() {
+            if (!part || player.readyState < 2) return;
+            const [w, h] = [player.videoWidth, player.videoHeight];
+            const [cutWidth, cutHeight] = [Math.min(w, h * 9 / 16), Math.min(h, w * 16 / 9)];
+            const x = limit(shots[current()].x * w - cutWidth / 2, 0, w - cutWidth);
+            picture.drawImage(player, x, (h - cutHeight) / 2, cutWidth, cutHeight, 0, 0, canvas.width, canvas.height);
+            byId('reelHook').hidden = player.currentTime >= HOOK_SECONDS;
+            byId('partProgress').style.width = `${player.currentTime / part.seconds * 100}%`;
+        }
+
+        function follow() {
+            showFrame();
+            drawing = player.paused || player.ended ? 0 : requestAnimationFrame(follow);
+        }
+
+        player.onloadeddata = player.onseeked = () => showFrame();
+        player.onplay = player.onpause = player.onended = () => {
+            byId('partPlay').textContent = player.paused || player.ended ? words.play : words.pause;
+            if (!drawing) follow();
+        };
+        byId('partPlay').onclick = () => {
+            if (player.paused || player.ended) player.play().catch(error => { if (error.name !== 'AbortError') tell(error.message, true); });
+            else player.pause();
+        };
+
+        const frame = byId('frame');
+        let grip = null;
+        frame.onpointerdown = event => {
+            if (event.button) return;
+            event.preventDefault();
+            frame.focus();
+            frame.setPointerCapture(event.pointerId);
+            player.pause();       // else the next shot would be moved
+            grip = { from: event.clientX, x: shots[current()].x, moved: false };
+        };
+        frame.onpointermove = event => {
+            if (!grip || (!grip.moved && Math.abs(event.clientX - grip.from) < 3)) return;
+            grip.moved = true;
+            move(grip.x + (event.clientX - grip.from) / byId('wide').clientWidth);
+        };
+        frame.onpointerup = frame.onpointercancel = () => {
+            if (grip && grip.moved) keep();
+            grip = null;
+        };
+        frame.onkeydown = event => {
+            const step = { ArrowLeft: -.01, ArrowRight: .01 }[event.key];
+            if (!step) return;
+            event.preventDefault();
+            player.pause();
+            move(shots[current()].x + step);
+            keep();
+        };
+        byId('shotAuto').onclick = () => {
+            const index = current();
+            Object.assign(shots[index], { x: part.shots[index].x, by: part.shots[index].by });
+            keep();
+            showFrame();
+        };
+
+        // ----- for the page -----------------------------------------------
+
+        return {
+            /* The settings or the video have changed. */
+            show(chosen) {
+                const other = !video || !chosen || video.id !== chosen.id;
+                video = chosen;
+                byId('choose').hidden = !video;
+                byId('startOnly').hidden = Boolean(video);
+                if (!video) {
+                    const { mode, second: at } = page.settings().start;
+                    byId('startOnlyTime').value = mode === 'manual' && at !== null ? clock(at) : '';
+                    load();
+                    return;
+                }
+                showPlace();
+                if (other) loadStrip();
+                const before = loaded;
+                load();
+                // The same part, but perhaps other positions, for example after discarding.
+                if (part && before && before === wanted) takeShots(video.id, second());
+            },
+            showHook() {
+                const { hook, hook_type: type } = page.settings();
+                byId('reelHook').classList.toggle('is-centred', CENTRED.includes(type));
+                byId('reelHook1').textContent = hook ? hook.zeile1 : '';
+                byId('reelHook2').textContent = hook ? hook.zeile2 : '';
+            },
+        };
+    };
+}());

@@ -1282,15 +1282,14 @@ class ToolsConfig(models.Model):
             and self.reel_render_api_key
         )
 
-    def get_reel_output_base(self) -> str:
-        """Return the base path where finished reels are written, or ''.
+    def get_reel_output_location(self):
+        """Return the StorageLocation of the finished reels, or None.
 
-        Uses ``reel_output_storage`` if set, otherwise the first Playout
-        StorageLocation. Used to preview/download rendered reels.
+        ``reel_output_storage`` if set, otherwise the first Playout one.
         """
         storage = self.reel_output_storage
         if storage and getattr(storage, 'path', None):
-            return storage.path.rstrip('/\\')
+            return storage
         try:
             from media_files.models import StorageLocation
             playout = (
@@ -1300,10 +1299,18 @@ class ToolsConfig(models.Model):
                 .first()
             )
             if playout and playout.path:
-                return playout.path.rstrip('/\\')
+                return playout
         except Exception:
             pass
-        return ''
+        return None
+
+    def get_reel_output_base(self) -> str:
+        """Return the base path where finished reels are written, or ''.
+
+        Used to preview/download rendered reels.
+        """
+        storage = self.get_reel_output_location()
+        return storage.path.rstrip('/\\') if storage else ''
 
     def get_reel_output_dir(self):
         """Return the folder with the rendered reels as an existing Path, or None."""

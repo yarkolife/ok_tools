@@ -84,18 +84,57 @@
         <p id="noVideo" class="editor-note" hidden>{% trans 'There is no video for this broadcast yet.' %}</p>
         <div id="videoBox">
             <div class="reel-field"><label for="video">{% trans 'Video' %}</label><select id="video"></select></div>
-            <video id="player" class="reel-player" controls preload="metadata" playsinline hidden></video>
-            <p id="noPlayer" class="editor-hint" hidden>{% trans 'The browser cannot show this format. Please enter the start by hand.' %}</p>
-            <button type="button" class="editor-button" id="useTime" hidden>{% trans 'Start the reel here' %}</button>
         </div>
-        <div class="editor-row reel-start">
-            <label for="startMode">{% trans 'Start of the reel' %}</label>
-            <select id="startMode">
-                <option value="auto">{% trans 'Middle of the video' %}</option>
-                <option value="manual">{% trans 'At this second' %}</option>
-                <option value="zero">{% trans 'Beginning of the video' %}</option>
-            </select>
-            <input type="number" id="startSecond" min="0" step="0.1" aria-label="{% trans 'Start second' %}">
+        <div id="choose" hidden>
+            <p class="editor-hint reel-gap">{% trans 'Click on the strip or drag the marked 15 seconds. Arrow keys move them by one second.' %}</p>
+            <div id="strip" class="reel-strip" role="slider" tabindex="0" aria-valuemin="0" aria-label="{% trans 'Start of the reel' %}">
+                {% for one in strip %}<img alt="" draggable="false">{% endfor %}
+                <span id="stripWindow"></span>
+            </div>
+            <div class="editor-row reel-gap">
+                <label for="startTime">{% trans 'Start of the reel' %}</label>
+                <input type="text" id="startTime" class="reel-time" autocomplete="off" inputmode="decimal">
+                <span class="editor-hint" id="totalTime"></span>
+                {% for step, label in steps %}<button type="button" class="editor-button" data-step="{{ step }}">{{ label }}</button>{% endfor %}
+                <button type="button" class="editor-button" id="toMiddle">{% trans 'Middle of the video' %}</button>
+            </div>
+            <p id="partNote" class="editor-note reel-gap" hidden></p>
+            <p id="partStatus" class="editor-hint reel-gap" role="status"></p>
+            <div id="part" class="reel-stage" hidden>
+                <div class="reel-wide">
+                    <div id="wide">
+                        <video id="partVideo" playsinline preload="auto"></video>
+                        <div id="frame" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-label="{% trans 'Position of the upright frame' %}"></div>
+                    </div>
+                    <div class="reel-shots"><div id="shots"></div><span id="partProgress"></span></div>
+                    <div class="editor-row reel-gap">
+                        <button type="button" class="editor-button" id="partPlay">{% trans 'Play' %}</button>
+                        <span id="shotInfo" class="editor-hint" role="status"></span>
+                        <button type="button" class="editor-button" id="shotAuto" hidden>{% trans 'Automatic again' %}</button>
+                    </div>
+                    <p id="noCuts" class="editor-hint" hidden>{% trans 'OK-Tools cannot write into the folder of the reels. The reel shows the middle of the picture.' %}</p>
+                </div>
+                <div class="reel-upright">
+                    <div class="reel-screen">
+                        <canvas id="reelCanvas" width="405" height="720" role="img" aria-label="{% trans 'Preview of the reel' %}"></canvas>
+                        <div id="reelHook"><b id="reelHook1"></b><span id="reelHook2"></span></div>
+                    </div>
+                    <p class="editor-hint">{% trans 'Approximate view' %}</p>
+                </div>
+            </div>
+            <details id="wholeBox">
+                <summary>{% trans 'Watch the whole video' %}</summary>
+                <video id="player" class="reel-player" controls preload="none" playsinline></video>
+                <p id="noPlayer" class="editor-hint" hidden>{% trans 'The browser cannot show this format. Please use the strip above.' %}</p>
+                <button type="button" class="editor-button" id="useTime">{% trans 'Start the reel here' %}</button>
+            </details>
+        </div>
+        <div id="startOnly" hidden>
+            <div class="editor-row reel-gap">
+                <label for="startOnlyTime">{% trans 'Start of the reel' %}</label>
+                <input type="text" id="startOnlyTime" class="reel-time" autocomplete="off" inputmode="decimal">
+                <span class="editor-hint">{% trans 'Minutes and seconds, for example 12:30. Empty means the middle. The reel shows the middle of the picture.' %}</span>
+            </div>
         </div>
         <details id="pathBox">
             <summary>{% trans 'Use a file that is not in the list' %}</summary>
@@ -153,6 +192,16 @@ window.reelWords = {
     working: "{% filter escapejs %}{% trans 'The reel is being made, about 2 to 3 minutes. You can close this page.' %}{% endfilter %}",
     failed: "{% filter escapejs %}{% trans 'The reel could not be made:' %}{% endfilter %}",
     kept: "{% filter escapejs %}{% trans 'The finished reel has not been changed.' %}{% endfilter %}",
+    ofTotal: "{% filter escapejs %}{% trans 'of {time}' %}{% endfilter %}",
+    preparing: "{% filter escapejs %}{% trans 'Preparing the 15 seconds and looking for faces…' %}{% endfilter %}",
+    beyond: "{% filter escapejs %}{% trans 'The video has been replaced and is shorter now. Please choose the part again.' %}{% endfilter %}",
+    replaced: "{% filter escapejs %}{% trans 'The length of the video has changed since this part was chosen. Please check it.' %}{% endfilter %}",
+    play: "{% filter escapejs %}{% trans 'Play' %}{% endfilter %}",
+    pause: "{% filter escapejs %}{% trans 'Pause' %}{% endfilter %}",
+    shot: "{% filter escapejs %}{% trans 'Shot {number} of {count}' %}{% endfilter %}",
+    byFace: "{% filter escapejs %}{% trans 'frame placed by faces' %}{% endfilter %}",
+    byHand: "{% filter escapejs %}{% trans 'frame moved by hand' %}{% endfilter %}",
+    byMiddle: "{% filter escapejs %}{% trans 'no face found, frame in the middle. Please check.' %}{% endfilter %}",
     hooksWorking: "{% filter escapejs %}{% trans 'Looking for hooks, about a minute. You can close this page.' %}{% endfilter %}",
     hooksFor: "{% filter escapejs %}{% trans 'Suggestions for: {type}' %}{% endfilter %}",
     sureRestore: "{% filter escapejs %}{% trans 'Bring back the previous version? The current one is kept in its place.' %}{% endfilter %}",
@@ -161,6 +210,8 @@ window.reelWords = {
 };
 window.reelUrls = {
     state: "{% url 'tools:api_reel' license.number %}",
+    strip: "{% url 'tools:api_reel_strip' license.number %}",
+    part: "{% url 'tools:api_reel_part' license.number %}",
     hooks: "{% url 'tools:api_reel_hooks' license.number %}",
     render: "{% url 'tools:api_reel_render' license.number %}",
     restore: "{% url 'tools:api_reel_restore' license.number %}",
@@ -169,5 +220,6 @@ window.reelUrls = {
     list: "{% url 'tools:reel_studio' %}",
 };
 </script>
+<script src="{% static_v 'tools/reel_part.js' %}"></script>
 <script src="{% static_v 'tools/reel_studio.js' %}"></script>
 {% endblock %}

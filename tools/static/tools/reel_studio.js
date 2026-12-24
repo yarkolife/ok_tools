@@ -28,6 +28,7 @@
     let stopped = false;      // somebody else changed the reel: nothing is sent any more
     let busy = false;
     let ctas = [];
+    let part = null;
 
     async function ask(url, data, extra) {
         let response;
@@ -270,6 +271,7 @@
                 hook && one.zeile1 === hook.zeile1 && one.zeile2 === hook.zeile2)));
         });
         for (const own of document.querySelectorAll('[data-own]')) own.hidden = !(own.dataset.own in settings.texts);
+        part.showHook();
     }
 
     // ----- the fields -----------------------------------------------------
@@ -277,20 +279,23 @@
     // MPEG-2 and other formats of the playout.
     byId('player').addEventListener('error', () => {
         if (!byId('player').dataset.url) return;
-        byId('player').hidden = byId('useTime').hidden = true;
-        byId('noPlayer').hidden = false;
+        showPlayer(false);
     });
 
     const textOf = key => (key in settings.texts ? settings.texts[key] : state.license[key]);
     const video = () => state.videos.find(one => one.id === settings.video) || state.videos[0];
 
     function showVideo() {
-        const one = video();
-        const url = one && !settings.path ? one.stream : '';
+        const one = settings.path ? null : video();
+        const url = one ? one.stream : '';
         setVideo(byId('player'), url);
-        byId('player').hidden = byId('useTime').hidden = !url;
-        byId('noPlayer').hidden = Boolean(url) || !one || Boolean(settings.path);
-        byId('startSecond').hidden = settings.start.mode !== 'manual';
+        showPlayer(Boolean(url));
+        part.show(one);
+    }
+
+    function showPlayer(good) {
+        byId('player').hidden = byId('useTime').hidden = !good;
+        byId('noPlayer').hidden = good;
     }
 
     function showFields() {
@@ -299,14 +304,12 @@
         byId('noVideo').hidden = state.videos.length > 0;
         byId('videoBox').hidden = !state.videos.length;
         byId('video').replaceChildren(...state.videos.map(one => {
-            const length = one.seconds === null ? '' : ` · ${Math.floor(one.seconds / 60)}:${String(Math.floor(one.seconds % 60)).padStart(2, '0')}`;
+            const length = !one.seconds ? '' : ` · ${Math.floor(one.seconds / 60)}:${String(Math.floor(one.seconds % 60)).padStart(2, '0')}`;
             return new Option(`${one.name} (${one.place})${length}`, one.id);
         }));
         if (video()) byId('video').value = video().id;
         byId('path').value = settings.path;
         if (settings.path) byId('pathBox').open = true;
-        byId('startMode').value = settings.start.mode;
-        byId('startSecond').value = settings.start.second ?? '';
         byId('hookType').value = settings.hook_type;
         byId('hook1').value = settings.hook ? settings.hook.zeile1 : '';
         byId('hook2').value = settings.hook ? settings.hook.zeile2 : '';
@@ -361,18 +364,6 @@
     byId('location').oninput = event => { settings.location = event.target.value; changed(); };
     byId('path').oninput = event => { settings.path = event.target.value.trim(); showVideo(); changed(); };
     byId('video').onchange = event => { settings.video = Number(event.target.value); showVideo(); changed(); };
-    byId('startMode').onchange = event => { settings.start.mode = event.target.value; showVideo(); changed(); };
-    byId('startSecond').oninput = event => {
-        settings.start.second = event.target.value === '' ? null : Number(event.target.value);
-        changed();
-    };
-    byId('useTime').onclick = () => {
-        settings.start = { mode: 'manual', second: Math.round(byId('player').currentTime * 100) / 100 };
-        byId('startMode').value = 'manual';
-        byId('startSecond').value = settings.start.second;
-        showVideo();
-        changed();
-    };
     byId('hookType').onchange = event => { settings.hook_type = event.target.value; changed(); loadCtas(); };
     for (const id of ['hook1', 'hook2']) {
         byId(id).oninput = () => {
@@ -384,6 +375,7 @@
     byId('cta').onchange = event => { settings.cta = event.target.selectedOptions[0].cta || null; changed(); };
     byId('badge').onchange = event => { settings.badge = event.target.checked; changed(); };
 
+    part = window.reelPart({ ask, words, urls, fill, changed, settings: () => settings, state: () => state });
     showFields();
     showState();
     if (state.edited.at) showSaved(fill(words.saved, { time: moment(state.edited.at) }));

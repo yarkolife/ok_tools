@@ -58,7 +58,7 @@ KAPITEL: Tuple[Kapitel, ...] = (
             'Eigentümer festlegen, Etikett drucken und aufkleben, ausleihen '
             '(geführt oder mit dem Scanner) und zurücknehmen.'
         ),
-        version='4.111.0',
+        version='4.112.0',
         stand=date(2026, 12, 24),
         icon='inventory_2',
         requires=('inventory', 'rental'),
@@ -84,7 +84,7 @@ KAPITEL: Tuple[Kapitel, ...] = (
             'eine Freigabe veröffentlicht ihn auf Instagram, Facebook und der '
             'Website, jeweils mit eigenem Text.'
         ),
-        version='4.111.0',
+        version='4.112.0',
         stand=date(2026, 12, 24),
         icon='campaign',
         requires=('beitraege',),
@@ -106,7 +106,7 @@ KAPITEL: Tuple[Kapitel, ...] = (
             'eigenen Zahlen als Bild für Storys und YouTube, erstellt und per '
             'E-Mail verschickt mit zwei Knöpfen; dazu das Jahr des ganzen Kanals.'
         ),
-        version='4.111.0',
+        version='4.112.0',
         stand=date(2026, 12, 24),
         icon='auto_awesome',
         requires=('rueckblick',),
@@ -122,7 +122,7 @@ KAPITEL: Tuple[Kapitel, ...] = (
             'der gemeinsamen Bibliothek übernehmen, Dauer, Musik und Gestaltung '
             'einstellen, Vorschau ansehen, kopieren und vor dem Aufräumen schützen.'
         ),
-        version='4.111.0',
+        version='4.112.0',
         stand=date(2026, 12, 24),
         icon='slideshow',
         requires=('tools',),
@@ -145,7 +145,7 @@ KAPITEL: Tuple[Kapitel, ...] = (
             'aus einem unpassenden Video oder fehlerhaftem Ton mit einem Knopf eine '
             'passende Version wird.'
         ),
-        version='4.111.0',
+        version='4.112.0',
         stand=date(2026, 12, 24),
         icon='fact_check',
         requires=('media_files', 'planung'),
@@ -163,7 +163,7 @@ KAPITEL: Tuple[Kapitel, ...] = (
             'Titel, Sendeverantwortung und Sender an Anfang und Ende eines Videos '
             'einblenden, mit Vorlagen, Vor- und Abspann, auch für mehrere Videos.'
         ),
-        version='4.111.0',
+        version='4.112.0',
         stand=date(2026, 12, 24),
         icon='title',
         requires=('tools', 'media_files'),
@@ -186,13 +186,15 @@ KAPITEL: Tuple[Kapitel, ...] = (
             'Aus einer Sendung ein kurzes Hochkant-Video machen: Entwurf, Hook, '
             'Ausschnitt, neu erstellen und die vorige Version zurückholen.'
         ),
-        version='4.111.0',
+        version='4.112.0',
         stand=date(2026, 12, 24),
         icon='smart_display',
         requires=('tools', 'media_files'),
         pfade=(
             'tools/reels_api.py',
+            'tools/services/reel_parts.py',
             'tools/services/reels.py',
+            'tools/static/tools/reel_part.js',
             'tools/static/tools/reel_studio.js',
             'tools/templates/tools/reel_list.html',
             'tools/templates/tools/reel_rows.html',
@@ -207,7 +209,7 @@ KAPITEL: Tuple[Kapitel, ...] = (
             'Feld für Feld, Benachrichtigungen, Stammdaten, periodische Aufgaben '
             'und was nur in der .env eingestellt wird.'
         ),
-        version='4.111.0',
+        version='4.112.0',
         stand=date(2026, 12, 24),
         icon='settings',
         pfade=(
