@@ -1,8 +1,8 @@
 """Titles on a video: title, subtitle, responsibility, channel and year.
 
 A design is plain JSON (see ``clean_design``). It has a part for the start
-and one for the end of the video; each part has the four lines and one or
-more groups of lines. A group is drawn here as one transparent picture, for
+and one for the end of the video, and one for a clip before and after it
+(``TitleClip``); each part has the four lines and one or more groups of lines. A group is drawn here as one transparent picture, for
 the editor and for the video alike, so both always look the same. Lines of a
 group stand below each other on a common plate and never overlap.
 
@@ -28,7 +28,10 @@ import re
 
 
 LINES = ('title', 'subtitle', 'responsibility', 'channel')
-PARTS = ('start', 'end')
+PARTS = ('start', 'end')   # of the video itself
+CLIPS = {'start': 'intro', 'end': 'outro'}  # the clip next to a part
+ALL_PARTS = ('intro', 'start', 'end', 'outro')
+WHERE = ('video', 'clip', 'both')  # which of the two shows the texts
 WINDOW = 30.0              # seconds of the video that a part can use
 SHORTEST, LONGEST = 1.0, 15.0
 MARGIN = 5.0               # safe area, percent
@@ -36,7 +39,7 @@ FADE = 0.5                 # seconds
 BLUR = 0.016               # standard deviation as a share of the width
 DARKER = 0.45              # share of black above a blurred picture
 
-FONT_FILES = {             # bold for the title and without a plate, else regular
+FONT_FILES = {             # bold for the title and above the bare video, else regular
     'montserrat': ('Montserrat', 'Montserrat-SemiBold.ttf', 'Montserrat-Regular.ttf'),
     'roboto': ('Roboto', 'Roboto-Bold.ttf', 'Roboto-Regular.ttf'),
     'playfair': ('Playfair Display', 'PlayfairDisplay-Regular.ttf', 'PlayfairDisplay-Regular.ttf'),
@@ -46,7 +49,8 @@ STYLES = {
     'plate': _('Plate'), 'line': _('Plate with a coloured line'), 'full': _('Full width'),
     'shadow': _('Text with shadow'), 'outline': _('Text with outline'), 'plain': _('Text only'),
 }
-EFFECTS = {'fade': _('Fade in'), 'rise': _('Slide up'), 'none': _('No effect')}
+EFFECTS = {'fade': _('Fade in'), 'rise': _('Slide up'), 'side': _('Slide in from the left'),
+           'none': _('No effect')}
 CORNERS = ('', 'top_left', 'top_right', 'bottom_left', 'bottom_right')
 ROWS = 4                   # most rows of one line before the text gets smaller
 WHITE, DARK = '#ffffff', '#101820'
@@ -143,9 +147,10 @@ def _clean_group(raw: Mapping, which: str, lines: list[str]) -> dict:
         'seconds': _number(raw.get('seconds'), SHORTEST, LONGEST, 6.0),
         'lines': lines,
     }
-    # From the beginning of the video, or until its end.
+    # From the beginning of the video or clip; at the end of the video until that end.
     group['at'] = (_number(raw.get('at'), 0, WINDOW - SHORTEST, 1.0) if which == 'start'
-                   else _number(raw.get('at'), SHORTEST, WINDOW, 7.0))
+                   else _number(raw.get('at'), SHORTEST, WINDOW, 7.0) if which == 'end'
+                   else _number(raw.get('at'), 0, WINDOW - SHORTEST, .2))
     return group
 
 
@@ -182,7 +187,22 @@ def clean_design(raw) -> dict:
         text = _mapping(raw.get('texts')).get(key)
         if isinstance(text, str):
             texts[key] = '\n'.join(printable(row) for row in text[:300].replace('\r', '').split('\n')[:ROWS])
-    return {'texts': texts, **{which: _clean_part(raw.get(which), which) for which in PARTS}}
+    clips = _mapping(raw.get('clips'))
+    return {
+        'texts': texts,
+        'clips': {which: clips.get(which) if type(clips.get(which)) is int else None for which in CLIPS.values()},
+        'where': {which: _choice(_mapping(raw.get('where')).get(which), WHERE, 'video') for which in PARTS},
+        **{which: _clean_part(raw.get(which), which) for which in ALL_PARTS}}
+
+
+def shown_parts(design: dict) -> list[str]:
+    """The parts that show their texts, in the order of the finished video."""
+    shown = []
+    for which, clip in CLIPS.items():
+        where = design['where'][which] if design['clips'][clip] is not None else 'video'
+        shown += [clip] if where != 'video' else []
+        shown += [which] if where != 'clip' else []
+    return [which for which in ALL_PARTS if which in shown]
 
 
 def license_texts(license_obj) -> dict[str, str]:
@@ -203,17 +223,33 @@ def adopt(design: dict, own: dict) -> dict:
     """``design`` for another video: its texts and the lines switched off there stay."""
     result = copy.deepcopy(design)
     result['texts'] = dict(own['texts'])
-    for which in PARTS:
+    for which in ALL_PARTS:
         for key in LINES:
             result[which]['lines'][key]['on'] = own[which]['lines'][key]['on']
     return result
+
+
+def apply_set(design: dict, own: dict | None) -> dict:
+    """A shared set for a video: a line is shown if neither of them has switched it off."""
+    if own is None:
+        return clean_design({**design, 'texts': {}})
+    result = adopt(design, own)
+    for which in ALL_PARTS:
+        for key in LINES:
+            result[which]['lines'][key]['on'] &= design[which]['lines'][key]['on']
+    return result
+
+
+def switched_off(design: dict) -> list[str]:
+    """Lines that are switched off in any part."""
+    return [key for key in LINES if any(not design[which]['lines'][key]['on'] for which in ALL_PARTS)]
 
 
 def has_text(design: dict, texts: dict) -> bool:
     """Whether the design shows anything at all."""
     texts = {**texts, **design['texts']}
     return any(design[which]['lines'][key]['on'] and texts.get(key, '').strip()
-               for which in PARTS for key in LINES)
+               for which in shown_parts(design) for key in LINES)
 
 
 # --- drawing ---
@@ -279,7 +315,7 @@ def _layout(group: dict, lines: dict, shown: list, size, shrink: float):
     blocks, fits = [], True
     for key, text in shown:
         pixels = lines[key]['size'] / 100 * width * group['scale'] * shrink
-        name = FONT_FILES[group['font']][1 if key == 'title' or not pad_x else 2]
+        name = FONT_FILES[group['font']][1 if key == 'title' or group['style'] in ('shadow', 'outline') else 2]
         face = ImageFont.truetype(str(FONTS / name), max(1, round(pixels)))
         rows = _wrap(text, face, space)
         widest = max(map(face.getlength, rows))
@@ -379,14 +415,14 @@ def logo_picture(corner: str, size) -> tuple[Image.Image, int, int] | None:
     return layer.crop((left, top, box[2], box[3])), left, top
 
 
-def example(look: str, size=(640, 360)) -> Image.Image:
-    """A look with short texts, for the gallery."""
-    part = clean_design({'start': looks()[look]['part']})['start']
+def example(part: dict, size=(640, 360)) -> Image.Image:
+    """A part with short texts, for the gallery."""
+    part = copy.deepcopy(part)
     texts = {'title': str(_('Title')), 'subtitle': str(_('Subtitle')),
              'responsibility': str(_('Sendeverantwortung')), 'channel': str(_('Channel, year'))}
     layer = Image.new('RGBA', size, (0, 0, 0, round(255 * DARKER)) if part['blur'] else (0, 0, 0, 0))
     for group in part['groups']:
-        group['scale'] = 1.6
+        group['scale'] = min(2.5, group['scale'] * 1.6)
         drawing = draw_group(group, part['lines'], texts, size)
         x, y = drawing.place(group, size)
         layer.alpha_composite(drawing.picture, (max(0, x - drawing.bleed), max(0, y - drawing.bleed)))
@@ -398,8 +434,11 @@ def example(look: str, size=(640, 360)) -> Image.Image:
 def span(group: dict, which: str, duration: float) -> tuple[float, float]:
     """Second of the video at which a group appears, and for how long.
 
-    In a short video each part keeps to its half.
+    In a short video each part keeps to its half; a clip has one part only.
     """
+    if which in CLIPS.values():
+        seconds = min(group['seconds'], duration)
+        return min(group['at'], duration - seconds), seconds
     half = duration / 2
     seconds = min(group['seconds'], half)
     if which == 'start':
@@ -409,8 +448,11 @@ def span(group: dict, which: str, duration: float) -> tuple[float, float]:
 
 
 def pictures(design: dict, texts: dict, size, duration: float, folder: Path,
-             parts=PARTS) -> tuple[list, list]:
-    """Write the pictures for ffmpeg into ``folder``; also where the video is blurred."""
+             parts) -> tuple[list, list]:
+    """Write the pictures for ffmpeg into ``folder``; also where the video is blurred.
+
+    ``parts`` are those of one file: the video itself, or one of the clips.
+    """
     from media_files.rendering.ffmpeg import Blur
     from media_files.rendering.ffmpeg import TimedPicture
 
@@ -418,11 +460,12 @@ def pictures(design: dict, texts: dict, size, duration: float, folder: Path,
     found, blurs = [], []
 
     def add(picture, x, y, begin, seconds, effect='fade'):
-        path = folder / f'title_{len(found)}.png'
+        path = folder / f'{"_".join(parts)}_{len(found)}.png'
         picture.save(path)
         found.append(TimedPicture(
             str(path), x, y, begin, seconds, fade=0 if effect == 'none' else min(FADE, seconds / 3),
-            rise=round(size[1] * .04) if effect == 'rise' else 0))
+            rise=round(size[1] * .04) if effect == 'rise' else 0,
+            slide=round(size[0] * .04) if effect == 'side' else 0))
 
     for which in parts:
         part = design[which]

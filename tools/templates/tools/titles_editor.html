@@ -44,20 +44,41 @@
 
     <div class="titles-columns">
         <div class="section titles-looks">
-            <h2>{% trans 'Look' %}</h2>
-            <div id="looks"></div>
+            <div>
+                <h2>{% trans 'Sets for all' %}</h2>
+                <div id="sets"></div>
+                <p class="editor-hint" id="setsHint">{% trans 'Keep a design here to use it for other videos.' %}</p>
+                <button type="button" class="editor-button" id="saveSet">{% trans 'Save as a set' %}</button>
+                <button type="button" class="editor-button" id="manageSets">{% trans 'Manage sets' %}</button>
+            </div>
+            <div>
+                <h2>{% trans 'Look' %}</h2>
+                <div id="looks"></div>
+            </div>
         </div>
 
         <div class="section titles-main">
             <div class="editor-row">
                 <div class="titles-parts" role="group">
+                    <button type="button" class="editor-button" data-part="intro">{% trans 'Clip before' %}</button>
                     <button type="button" class="editor-button" data-part="start">{% trans 'Start of the video' %}</button>
                     <button type="button" class="editor-button" data-part="end">{% trans 'End of the video' %}</button>
+                    <button type="button" class="editor-button" data-part="outro">{% trans 'Clip after' %}</button>
                 </div>
                 <button type="button" class="editor-button" id="copyPart"></button>
                 <label class="editor-label titles-safe"><input type="checkbox" id="safeBox" checked> {% trans 'Safe area' %}</label>
             </div>
+            <div class="editor-row titles-clips">
+                <label id="clipLabel">{% trans 'Clip' %} <select id="clip"></select></label>
+                <button type="button" class="editor-button" id="manageClips">{% trans 'Upload and manage clips' %}</button>
+                <label id="whereLabel">{% trans 'Show the texts' %} <select id="where">
+                    <option value="video">{% trans 'on the video' %}</option>
+                    <option value="clip"></option>
+                    <option value="both">{% trans 'on both' %}</option>
+                </select></label>
+            </div>
             <div class="titles-stage" id="stage">
+                <div class="titles-unused" id="unused" hidden></div>
                 <img id="frame" alt="">
                 <div class="titles-dark" id="dark" hidden></div>
                 <img id="logo" alt="" hidden>
@@ -112,6 +133,18 @@
         <div class="editor-row"><b id="sampleName"></b><button type="button" class="editor-button" id="sampleClose">{% trans 'Close' %}</button></div>
         <div id="sampleVideos"></div>
     </dialog>
+    <dialog class="titles-dialog" id="clipDialog" aria-label="{% trans 'Clips for start and end' %}">
+        <div class="editor-row"><b>{% trans 'Clips for start and end' %}</b><button type="button" class="editor-button" id="clipClose">{% trans 'Close' %}</button></div>
+        <label>{% trans 'Upload a clip (at most 60 seconds)' %} <input type="file" id="clipFile" accept="video/*,.mxf"></label>
+        <div class="titles-hint" id="clipHint" role="status"></div>
+        <div id="clipList"></div>
+    </dialog>
+    <dialog class="titles-dialog" id="setDialog" aria-label="{% trans 'Manage sets' %}">
+        <div class="editor-row"><b>{% trans 'Manage sets' %}</b><button type="button" class="editor-button" id="setClose">{% trans 'Close' %}</button></div>
+        <p class="editor-hint">{% trans 'All staff members use the same sets. A new video starts with the default one.' %}</p>
+        <div class="titles-hint" id="setHint" role="status"></div>
+        <div id="setList"></div>
+    </dialog>
     {% if source %}<p class="editor-hint">{% blocktrans with name=source.filename %}The new version is made from {{ name }}; this file stays as it is.{% endblocktrans %}</p>{% endif %}
 </div>
 {{ start|json_script:"titlesStart" }}
@@ -119,13 +152,22 @@
 window.titlesWords = {
     saved: "{% trans 'Saved at {time}' %}", saving: "{% trans 'Saving …' %}", notSaved: "{% trans 'Not saved, trying again' %}",
     leave: "{% trans 'The last change is not saved yet.' %}", reload: "{% trans 'Reload' %}",
-    copyStart: "{% trans 'As at the start' %}", copyEnd: "{% trans 'As at the end' %}",
+    copy: { start: "{% trans 'As at the start' %}", end: "{% trans 'As at the end' %}",
+        intro: "{% trans 'As in the clip before' %}", outro: "{% trans 'As in the clip after' %}" },
+    noClip: "{% trans 'No clip' %}", clipGone: "{% trans 'Deleted clip' %}", fileGone: "{% trans 'File is missing' %}",
+    inIntro: "{% trans 'on the clip before it' %}", inOutro: "{% trans 'on the clip after it' %}",
+    chooseClip: "{% trans 'No clip chosen. The video is not made longer.' %}", unused: "{% trans 'No texts are shown here.' %}",
+    name: "{% trans 'Name' %}", use: "{% trans 'Use' %}", remove: "{% trans 'Delete' %}", standard: "{% trans 'Default' %}",
+    removeSure: "{% trans 'Delete {name}?' %}", uploading: "{% trans 'Uploading...' %}",
+    overwrite: "{% trans 'Replace with the current design' %}", overwriteSure: "{% trans 'Replace {name} with the design on this page?' %}",
+    setName: "{% trans 'Name of the set' %}",
     detach: "{% trans 'Take out of the group' %}", attach: "{% trans 'Back to the group' %}",
     outside: "{% trans 'The text is outside of the safe area; some televisions cut the picture off there.' %}",
     overlap: "{% trans 'Two texts lie on top of each other.' %}",
     empty: "{% trans 'The license has no text for this line.' %}",
     beforeEnd: "{% trans 'End −{seconds} s' %}", second: "{% trans '{seconds} s' %}",
     making: "{% trans 'The sample is being made …' %}", start: "{% trans 'Start of the video' %}", end: "{% trans 'End of the video' %}",
+    intro: "{% trans 'Clip before' %}", outro: "{% trans 'Clip after' %}",
     running: "{% trans 'The video is being created. You can close this page.' %}",
     done: "{% trans 'The video is ready:' %}", failed: "{% trans 'The video could not be created:' %}",
     failure: "{% trans 'That did not work. Please try again.' %}", position: "{% trans 'Position {number}' %}",

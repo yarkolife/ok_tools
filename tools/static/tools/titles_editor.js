@@ -20,16 +20,22 @@
     const words = window.titlesWords;
     const token = document.querySelector('#titles [name=csrfmiddlewaretoken]').value;
     const LINES = Object.keys(info.lines);
-    // A part keeps to its half of a short video, as in services/titles.py.
-    const half = info.seconds / 2;
-    const lane = Math.max(info.shortest, Math.min(info.window, info.seconds));
+    const PARTS = ['intro', 'start', 'end', 'outro'];
+    const CLIP_OF = { start: 'intro', end: 'outro' };
+    const SIDE = { intro: 'start', start: 'start', end: 'end', outro: 'end' };
+    const OPPOSITE = { intro: 'outro', start: 'end', end: 'start', outro: 'intro' };
 
     let design = info.design;
     let revision = info.revision;
     let which = 'start';
     let chosen = 'title';
-    const now = { start: 0, end: 0 };
-    const drawn = { start: { groups: [] }, end: { groups: [] } };
+    let clips = info.clips;
+    let sets = info.sets;
+    const now = { intro: 0, start: 0, end: 0, outro: 0 };
+    const drawn = {};
+    // Seconds that can be used by a part, and that its time line shows.
+    let half;
+    let lane;
     const history = [];
     let last = JSON.stringify(design);
 
@@ -43,10 +49,34 @@
     const textOf = key => (key in design.texts ? design.texts[key] : info.texts[key]);
     const isOn = key => part().lines[key].on && textOf(key).trim() !== '';
 
-    async function request(url, body) {
-        const options = body === undefined ? {} : {
-            method: 'POST', body: JSON.stringify(body),
-            headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token } };
+    const isClip = () => which === 'intro' || which === 'outro';
+    const clipOf = name => clips.find(clip => clip.id === design.clips[name] && clip.seconds > 0);
+    /* Whether the texts of a part come into the video; as shown_parts. */
+    function isUsed(name) {
+        const side = SIDE[name];
+        const where = design.clips[CLIP_OF[side]] === null ? 'video' : design.where[side];
+        return where === 'both' || (where === 'video') === (name === side);
+    }
+
+    /* A part keeps to its half of a short video, and to the length of a clip. */
+    function measure() {
+        const clip = isClip() ? clipOf(which) : null;
+        const seconds = isClip() ? (clip ? clip.seconds : 0) : info.seconds;
+        half = isClip() ? seconds : seconds / 2;
+        lane = Math.max(info.shortest, Math.min(info.window, seconds));
+        byId('seek').max = lane;
+        now[which] = Math.min(now[which], lane);
+    }
+
+    /* The file of a part, for the requests of frames. */
+    const fileOf = () => (isClip() ? (clipOf(which) ? '&clip=' + design.clips[which] : null)
+        : info.seconds ? '&v=' + info.version : null);
+
+    async function request(url, body, method = 'POST') {
+        const options = body === undefined && method === 'POST' ? {} : {
+            method, body: body instanceof FormData ? body : JSON.stringify(body),
+            headers: { 'X-CSRFToken': token } };
+        if (options.body && !(body instanceof FormData)) options.headers['Content-Type'] = 'application/json';
         const response = await fetch(url, options);
         if (!response.ok) {
             const answer = await response.json().catch(() => ({}));
@@ -68,18 +98,18 @@
     /* Second of the lane at which a group appears, and for how long. */
     function span(group) {
         const seconds = Math.min(group.seconds, half);
-        if (which === 'start') return [Math.min(group.at, half - seconds), seconds];
+        if (which !== 'end') return [Math.min(group.at, half - seconds), seconds];
         return [lane - Math.max(seconds, Math.min(group.at, half)), seconds];
     }
 
     /* Move or resize the time of a group, in seconds of the lane. */
     function setSpan(group, begin, seconds) {
-        const from = which === 'start' ? 0 : Math.max(0, lane - half);
-        const to = which === 'start' ? Math.min(lane, half) : lane;
+        const from = which === 'end' ? Math.max(0, lane - half) : 0;
+        const to = which === 'end' ? lane : Math.min(lane, half);
         seconds = clamp(seconds, info.shortest, Math.min(info.longest, to - from));
         begin = clamp(begin, from, to - seconds);
         group.seconds = Math.round(seconds * 10) / 10;
-        group.at = Math.round((which === 'start' ? begin : lane - begin) * 10) / 10;
+        group.at = Math.round((which === 'end' ? lane - begin : begin) * 10) / 10;
     }
 
     function isShown(group) {
@@ -99,17 +129,19 @@
     function showFrame() {
         clearTimeout(frameTimer);
         frameTimer = setTimeout(() => {
-            if (!info.seconds) return;
-            const second = Math.round(((which === 'start' ? 0 : info.seconds - lane) + now[which]) * 5) / 5;
-            const url = info.urls.frame + '?t=' + second.toFixed(1) + '&v=' + info.version;
             const frame = byId('frame');
+            const file = fileOf();
+            frame.hidden = !file;
+            if (!file) return;
+            const second = Math.round(((which === 'end' ? info.seconds - lane : 0) + now[which]) * 5) / 5;
+            const url = info.urls.frame + '?t=' + second.toFixed(1) + '&part=' + which + file;
             if (frame.wanted === url) return;
             frame.wanted = url;
             const next = new Image();
             next.onload = () => {
                 if (frame.wanted !== url) return;
                 frame.src = url;
-                for (const picture of byId('looks').querySelectorAll('i')) picture.style.backgroundImage = 'url("' + url + '")';
+                for (const picture of document.querySelectorAll('.titles-looks i')) picture.style.backgroundImage = 'url("' + url + '")';
             };
             next.onerror = () => { if (frame.wanted === url) { frame.wanted = ''; byId('hint').textContent = words.noFrame; } };
             next.src = url;
@@ -131,7 +163,7 @@
         const visible = [];
         part().groups.forEach((group, number) => {
             const picture = pictures.groups[number];
-            if (picture && isShown(group) && group.lines.some(isOn)) visible.push([group, picture]);
+            if (picture && isUsed(which) && isShown(group) && group.lines.some(isOn)) visible.push([group, picture]);
         });
         for (const [group, node] of nodes) {
             if (!visible.some(([other]) => other === group)) {
@@ -176,7 +208,7 @@
         const overlap = boxes.some((a, i) => boxes.slice(i + 1).some(
             b => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]));
         byId('hint').textContent = outside ? words.outside : overlap ? words.overlap
-            : textOf(chosen).trim() === '' && part().lines[chosen].on ? words.empty : '';
+            : isUsed(which) && textOf(chosen).trim() === '' && part().lines[chosen].on ? words.empty : '';
 
         const blurred = part().blur && visible.length > 0;
         byId('frame').style.filter = blurred ? 'blur(' + info.blur * 100 + 'cqw)' : '';
@@ -188,8 +220,8 @@
             logo.shown = pictures.logo;
             logo.style.cssText = 'left:' + pictures.logo.left + '%;top:' + pictures.logo.top + '%;width:' + pictures.logo.width + '%';
         }
-        const absolute = which === 'start' ? now.start : lane - now.end;
-        byId('time').textContent = fill(which === 'start' ? words.second : words.beforeEnd, { seconds: decimal(absolute) });
+        const absolute = which === 'end' ? lane - now.end : now[which];
+        byId('time').textContent = fill(which === 'end' ? words.beforeEnd : words.second, { seconds: decimal(absolute) });
         byId('seek').value = now[which];
         document.querySelectorAll('.titles-head').forEach(head => { head.style.left = now[which] / lane * 100 + '%'; });
     }
@@ -333,9 +365,7 @@
         const film = document.createElement('div');
         film.className = 'titles-track';
         film.innerHTML = '<span></span><div class="titles-lane is-film"></div>';
-        if (info.seconds) {
-            film.lastChild.style.backgroundImage = 'url("' + info.urls.strip + '?part=' + which + '&v=' + info.version + '")';
-        }
+        if (fileOf()) film.lastChild.style.backgroundImage = 'url("' + info.urls.strip + '?part=' + which + fileOf() + '")';
         box.append(film);
         for (const key of LINES) {
             const group = groupOf(key);
@@ -357,7 +387,7 @@
             const space = document.createElement('div');
             space.className = 'titles-lane';
             const bar = document.createElement('div');
-            bar.className = 'titles-bar' + (isOn(key) ? '' : ' is-off');
+            bar.className = 'titles-bar' + (isOn(key) && isUsed(which) ? '' : ' is-off');
             bar.style.cssText = 'left:' + begin / lane * 100 + '%;width:' + seconds / lane * 100 + '%';
             bar.textContent = fill(words.second, { seconds: decimal(seconds) });
             bar.dataset.key = key;
@@ -459,12 +489,35 @@
         goTo(next.groups[0]);
     }
 
+    /* The clip of this side of the video, and what shows the texts. */
+    function showClip() {
+        const side = SIDE[which];
+        const name = CLIP_OF[side];
+        const clip = design.clips[name];
+        const choice = byId('clip');
+        byId('clipLabel').hidden = !isClip();
+        byId('manageClips').hidden = !isClip();
+        choice.replaceChildren(new Option(words.noClip, ''), ...clips.map(item => new Option(item.name, item.id)));
+        if (clip !== null && !clips.some(item => item.id === clip)) choice.add(new Option(words.clipGone, clip));
+        choice.value = clip === null ? '' : clip;
+        byId('whereLabel').hidden = clip === null;
+        byId('where').value = design.where[side];
+        byId('where').options[1].textContent = side === 'start' ? words.inIntro : words.inOutro;
+        byId('unused').hidden = isUsed(which);
+        byId('unused').textContent = isClip() && clip === null ? words.chooseClip : words.unused;
+        for (const button of document.querySelectorAll('[data-part]')) {
+            button.classList.toggle('is-used', isUsed(button.dataset.part));
+        }
+    }
+
     function showPart(name) {
         which = name;
+        measure();
+        showClip();
         for (const button of document.querySelectorAll('[data-part]')) {
             button.setAttribute('aria-pressed', String(button.dataset.part === name));
         }
-        byId('copyPart').textContent = name === 'start' ? words.copyEnd : words.copyStart;
+        byId('copyPart').textContent = words.copy[OPPOSITE[name]];
         showSide();
         showTracks();
         goTo(groupOf(chosen));
@@ -474,8 +527,8 @@
 
     /* The other part, with the times counted from its own edge of the video. */
     function copyPart() {
-        const next = copy(design[which === 'start' ? 'end' : 'start']);
-        next.groups.forEach(group => {
+        const next = copy(design[OPPOSITE[which]]);
+        if (!isClip()) next.groups.forEach(group => {
             // Start: seconds until it appears. End: seconds from appearing to the end.
             group.at = which === 'end' ? group.at + group.seconds : Math.max(0, group.at - group.seconds);
         });
@@ -547,13 +600,14 @@
         last = history.pop();
         design = JSON.parse(last);
         byId('undo').disabled = !history.length;
-        drawn.start = { groups: [] };
-        drawn.end = { groups: [] };
         plan(SAVE_AFTER);
-        showSide();
-        showTracks();
-        goTo(groupOf(chosen));
-        draw(0);
+        showAll();
+    }
+
+    /* The whole design is another one. */
+    function showAll() {
+        for (const name of PARTS) drawn[name] = { groups: [] };
+        showPart(which);
     }
 
     /* --- sample and video --- */
@@ -567,7 +621,8 @@
         byId('sampleName').textContent = words.making;
         byId('sampleDialog').showModal();
         const errors = [];
-        for (const name of ['start', 'end']) {
+        for (const name of PARTS.filter(item => isUsed(item) && design[item].lines && LINES.some(
+            key => design[item].lines[key].on && textOf(key).trim() !== ''))) {
             if (!byId('sampleDialog').open) break;
             try {
                 const video = await (await request(info.urls.sample, { design, part: name })).blob();
@@ -644,6 +699,182 @@
             byId('render').disabled = false;
         }
     }
+
+    /* --- clips --- */
+
+    function chooseClip(name, clip) {
+        const side = SIDE[name];
+        if (design.clips[name] === null && clip !== null) {
+            // A new clip shows the texts instead of the video, in the same place.
+            design.where[side] = 'clip';
+            if (JSON.stringify(design[name]) === JSON.stringify(info.empty[name])) {
+                design[name] = copy(design[side]);
+                design[name].groups.forEach(group => { group.at = 0.5; });
+            }
+        }
+        design.clips[name] = clip;
+        drawn[name] = { groups: [] };
+        commit();
+        showPart(which);
+    }
+
+    byId('clip').onchange = event => chooseClip(which, event.target.value === '' ? null : Number(event.target.value));
+    byId('where').onchange = event => {
+        design.where[SIDE[which]] = event.target.value;
+        commit();
+        showPart(which);
+    };
+
+    /* A row with a name that can be changed. */
+    function nameField(item, save) {
+        const input = document.createElement('input');
+        input.defaultValue = item.name;
+        input.maxLength = 100;
+        input.setAttribute('aria-label', words.name);
+        input.onchange = () => save(input.value);
+        return input;
+    }
+
+    function smallButton(text, action) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'editor-button';
+        button.textContent = text;
+        button.onclick = action;
+        return button;
+    }
+
+    /* A change in a window; what went wrong is written there. */
+    async function manage(hint, action, show) {
+        byId(hint).textContent = '';
+        try {
+            await action();
+        } catch (error) {
+            byId(hint).textContent = error.message;
+        }
+        show();
+    }
+
+    function showClips() {
+        byId('clipList').replaceChildren(...clips.map(clip => {
+            const row = document.createElement('div');
+            row.className = 'titles-clip';
+            const video = document.createElement('video');
+            video.src = clip.url;
+            video.controls = true;
+            video.preload = 'metadata';
+            const url = info.clipsUrl + clip.id + '/';
+            const change = action => manage('clipHint', action, () => { showClips(); showPart(which); });
+            row.append(video, nameField(clip, name => change(async () => {
+                clips = (await (await request(url, { name })).json()).clips;
+            })), clip.seconds ? fill(words.second, { seconds: decimal(clip.seconds) }) : words.fileGone,
+            smallButton(words.use, () => { byId('clipDialog').close(); chooseClip(which, clip.id); }),
+            smallButton(words.remove, () => {
+                if (!confirm(fill(words.removeSure, { name: clip.name }))) return;
+                change(async () => {
+                    let answer;
+                    try {
+                        answer = await request(url, undefined, 'DELETE');
+                    } catch (error) {
+                        if (error.code !== 'used' || !confirm(error.message)) throw error;
+                        answer = await request(url + '?sure=1', undefined, 'DELETE');
+                    }
+                    clips = (await answer.json()).clips;
+                });
+            }));
+            return row;
+        }));
+    }
+
+    byId('manageClips').onclick = () => { showClips(); byId('clipDialog').showModal(); };
+    byId('clipClose').onclick = () => byId('clipDialog').close();
+    byId('clipDialog').onclose = () => byId('clipList').replaceChildren();
+    // Unfold writes the file name into its own text field, which is not here.
+    byId('clipFile').hasChangeListener = true;
+    byId('clipFile').onchange = async event => {
+        const file = event.target.files[0];
+        if (!file) return;
+        event.target.disabled = true;
+        const body = new FormData();
+        body.append('file', file);
+        await manage('clipHint', async () => {
+            byId('clipHint').textContent = words.uploading;
+            const answer = await (await request(info.clipsUrl, body)).json();
+            byId('clipHint').textContent = '';
+            clips = answer.clips;
+        }, () => { showClips(); showPart(which); });
+        event.target.value = '';
+        event.target.disabled = false;
+    };
+
+    /* --- shared sets --- */
+
+    /* Everything but the texts comes from the set. */
+    function applySet(item) {
+        design = Object.assign(copy(item.design), { texts: design.texts });
+        commit();
+        which = PARTS.find(isUsed);
+        showAll();
+    }
+
+    function card(name, picture, action) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.innerHTML = '<i><img alt=""></i><span></span>';
+        button.querySelector('img').src = picture;
+        button.querySelector('span').textContent = name;
+        button.onclick = action;
+        return button;
+    }
+
+    function showSets() {
+        byId('sets').replaceChildren(...sets.map(
+            item => card((item.default ? '★ ' : '') + item.name, item.picture, () => applySet(item))));
+        byId('setsHint').hidden = sets.length > 0;
+        byId('manageSets').hidden = !sets.length;
+        byId('setList').replaceChildren(...sets.map(item => {
+            const row = document.createElement('div');
+            row.className = 'titles-clip';
+            const change = body => manage('setHint', async () => {
+                sets = (await (await request(info.setsUrl + item.id + '/', body)).json()).sets;
+            }, showSets);
+            const label = document.createElement('label');
+            label.className = 'editor-label';
+            const tick = document.createElement('input');
+            tick.type = 'checkbox';
+            tick.checked = item.default;
+            tick.onchange = () => change({ default: tick.checked });
+            label.append(tick, ' ' + words.standard);
+            const picture = new Image();
+            picture.src = item.picture;
+            picture.alt = '';
+            row.append(picture, nameField(item, name => change({ name })), label,
+                smallButton(words.overwrite, () => {
+                    if (confirm(fill(words.overwriteSure, { name: item.name }))) change({ design });
+                }),
+                smallButton(words.remove, () => {
+                    if (!confirm(fill(words.removeSure, { name: item.name }))) return;
+                    manage('setHint', async () => {
+                        sets = (await (await request(info.setsUrl + item.id + '/', undefined, 'DELETE')).json()).sets;
+                    }, showSets);
+                }));
+            return row;
+        }));
+    }
+
+    byId('manageSets').onclick = () => { byId('setHint').textContent = ''; byId('setDialog').showModal(); };
+    byId('setClose').onclick = () => byId('setDialog').close();
+    byId('saveSet').onclick = async () => {
+        const name = prompt(words.setName, '');
+        if (!name || !name.trim()) return;
+        problem('');
+        try {
+            sets = (await (await request(info.setsUrl, { name, design })).json()).sets;
+            showSets();
+        } catch (error) {
+            problem(error.message);
+        }
+    };
 
     /* --- several videos --- */
 
@@ -778,13 +1009,7 @@
         byId('nine').append(button);
     });
     for (const look of info.looks) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.innerHTML = '<i><img alt=""></i><span></span>';
-        button.querySelector('img').src = look.picture;
-        button.querySelector('span').textContent = look.name;
-        button.onclick = () => applyLook(look);
-        byId('looks').append(button);
+        byId('looks').append(card(look.name, look.picture, () => applyLook(look)));
     }
     for (const button of document.querySelectorAll('[data-part]')) button.onclick = () => showPart(button.dataset.part);
     byId('copyPart').onclick = copyPart;
@@ -813,8 +1038,9 @@
     byId('stage').style.aspectRatio = info.width + ' / ' + info.height;
     byId('area').style.inset = info.margin + '%';
     byId('dark').style.opacity = info.darker;
-    byId('seek').max = lane;
+    for (const name of PARTS) drawn[name] = { groups: [] };
     byId('sample').disabled = !info.seconds;
-    showPart('start');
+    showSets();
+    showPart(PARTS.find(isUsed) || 'start');
     showJob(info.state);
 }());

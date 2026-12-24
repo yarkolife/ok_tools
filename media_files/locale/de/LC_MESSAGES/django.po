@@ -4285,3 +4285,9 @@ msgstr "Bitte höchstens {count} Videos auswählen."
 
 msgid "No license, left out: {numbers}"
 msgstr "Ohne Freistellung, ausgelassen: {numbers}"
+
+msgid "Titles on the video: create with a set"
+msgstr "Texteinblendungen: mit Vorlage erstellen"
+
+msgid "Made with the overlay presets of an older version; please create the video again."
+msgstr "Mit den Vorlagen einer älteren Version gestartet; bitte erstellen Sie das Video neu."

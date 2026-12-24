@@ -17,36 +17,6 @@ import unicodedata
 import uuid
 
 
-ANIMATION_CHOICES = [
-    ("none", _("None")),
-    ("fade", _("Fade")),
-    ("slide_up", _("Slide Up")),
-    ("slide_left", _("Slide Left")),
-    ("slide_right", _("Slide Right")),
-    ("slide_down", _("Slide Down")),
-    ("zoom_in", _("Zoom In")),
-    ("zoom_out", _("Zoom Out")),
-]
-
-OVERLAY_TYPE_CHOICES = [
-    ("text", _("Text")),
-    ("image", _("Image")),
-]
-
-POSITION_PRESET_CHOICES = [
-    ("custom", _("Custom")),
-    ("center", _("Center")),
-    ("top_left", _("Top Left")),
-    ("top_center", _("Top Center")),
-    ("top_right", _("Top Right")),
-    ("bottom_left", _("Bottom Left")),
-    ("bottom_center", _("Bottom Center")),
-    ("bottom_right", _("Bottom Right")),
-    ("lower_third_left", _("Lower Third Left")),
-    ("lower_third_right", _("Lower Third Right")),
-]
-
-
 def slideshow_media_upload_path(instance, filename):
     """Generate upload path for slideshow media files."""
     if instance.project:
@@ -824,222 +794,6 @@ class SlideshowAudio(models.Model):
 
         # Use tools_media_stream for files that might be in mounted storage
         return reverse('tools:media_stream', args=[self.file.name])
-
-
-class VideoPreset(models.Model):
-    """
-    Video overlay style preset.
-
-    This model was moved from `media_files` to `tools`, but keeps the original table
-    (`media_files_videopreset`) for backward compatibility and data retention.
-    """
-
-    name = models.CharField(
-        max_length=255,
-        unique=True,
-        verbose_name=_("Preset Name"),
-        help_text=_('Unique name for this preset (e.g., "my_custom_lower_third")'),
-    )
-    display_name = models.CharField(
-        max_length=255,
-        verbose_name=_("Display Name"),
-        help_text=_("Human-readable name shown in UI"),
-    )
-    description = models.TextField(
-        blank=True,
-        verbose_name=_("Description"),
-        help_text=_("Optional description of this preset"),
-    )
-
-    is_template = models.BooleanField(
-        default=False,
-        verbose_name=_("Is Template"),
-        help_text=_("If true, this preset serves as a starting template for new presets"),
-    )
-
-    based_on = models.ForeignKey(
-        "self",
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        verbose_name=_("Based On"),
-        help_text=_("Original preset this was copied from"),
-    )
-
-    segment_duration = models.FloatField(
-        default=5.0,
-        verbose_name=_("Segment Duration (seconds)"),
-        help_text=_("Duration for intro/outro overlay segments"),
-    )
-    intro_clip_path = models.CharField(
-        max_length=500,
-        blank=True,
-        verbose_name=_("Intro Clip Path"),
-        help_text=_("Optional path to intro video clip"),
-    )
-    outro_clip_path = models.CharField(
-        max_length=500,
-        blank=True,
-        verbose_name=_("Outro Clip Path"),
-        help_text=_("Optional path to outro video clip"),
-    )
-
-    created_by = models.ForeignKey(
-        settings.AUTH_USER_MODEL,
-        on_delete=models.SET_NULL,
-        null=True,
-        blank=True,
-        related_name="created_presets",
-        verbose_name=_("Created By"),
-    )
-    is_public = models.BooleanField(
-        default=False,
-        verbose_name=_("Public"),
-        help_text=_("If true, this preset is available to all users"),
-    )
-
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        verbose_name = _("Video Preset")
-        verbose_name_plural = _("Video Presets")
-        ordering = ["display_name"]
-        db_table = "media_files_videopreset"
-
-    def __str__(self):
-        return self.display_name
-
-
-class PresetOverlay(models.Model):
-    """
-    Single overlay layer used by a VideoPreset.
-
-    Moved from `media_files` to `tools`, table kept as `media_files_presetoverlay`.
-    """
-
-    SEGMENT_CHOICES = [
-        ("intro", _("Intro")),
-        ("outro", _("Outro")),
-    ]
-
-    preset = models.ForeignKey(
-        VideoPreset,
-        on_delete=models.CASCADE,
-        related_name="overlays",
-        verbose_name=_("Preset"),
-    )
-
-    overlay_type = models.CharField(
-        max_length=20,
-        choices=OVERLAY_TYPE_CHOICES,
-        default="text",
-        verbose_name=_("Type"),
-    )
-    segment = models.CharField(
-        max_length=10,
-        choices=SEGMENT_CHOICES,
-        default="intro",
-        verbose_name=_("Segment"),
-        help_text=_("Apply this overlay to intro or outro segment"),
-    )
-    order = models.IntegerField(
-        default=0,
-        verbose_name=_("Order"),
-        help_text=_("Rendering order (lower number = rendered first/bottom layer)"),
-    )
-
-    text_template = models.TextField(
-        blank=True,
-        verbose_name=_("Text Template"),
-        help_text=_("Template with variables like {license.title}, {profile.display}"),
-    )
-
-    image_path = models.CharField(
-        max_length=500,
-        blank=True,
-        verbose_name=_("Image Path"),
-        help_text=_("Path to image file (relative to assets/ or absolute)"),
-    )
-    image_width = models.IntegerField(null=True, blank=True, verbose_name=_("Image Width"))
-    image_height = models.IntegerField(null=True, blank=True, verbose_name=_("Image Height"))
-
-    position_preset = models.CharField(
-        max_length=30,
-        choices=POSITION_PRESET_CHOICES,
-        default="custom",
-        verbose_name=_("Position Preset"),
-    )
-    x_position = models.CharField(
-        max_length=100,
-        default="(w-text_w)/2",
-        verbose_name=_("X Position"),
-        help_text=_('X coordinate or expression (e.g., "(w-text_w)/2", "40")'),
-    )
-    y_position = models.CharField(
-        max_length=100,
-        default="(h-text_h)/2",
-        verbose_name=_("Y Position"),
-        help_text=_('Y coordinate or expression (e.g., "h-140", "(h-text_h)/2")'),
-    )
-
-    start_time = models.FloatField(
-        default=0.0,
-        verbose_name=_("Start Time (seconds)"),
-        help_text=_("When to show this overlay (relative to segment start)"),
-    )
-    end_time = models.FloatField(
-        default=5.0,
-        verbose_name=_("End Time (seconds)"),
-        help_text=_("When to hide this overlay (relative to segment start)"),
-    )
-
-    animation = models.CharField(
-        max_length=20,
-        choices=ANIMATION_CHOICES,
-        default="fade",
-        verbose_name=_("Animation"),
-    )
-    fade_in_duration = models.FloatField(default=0.4, verbose_name=_("Fade In Duration (seconds)"))
-    fade_out_duration = models.FloatField(default=0.4, verbose_name=_("Fade Out Duration (seconds)"))
-
-    font_file = models.CharField(
-        max_length=500,
-        default="fonts/Roboto-Regular.ttf",
-        verbose_name=_("Font File"),
-        help_text=_('Path relative to assets/ (e.g., "fonts/Roboto-Bold.ttf")'),
-    )
-    font_size = models.IntegerField(default=48, verbose_name=_("Font Size"))
-    font_color = models.CharField(
-        max_length=50,
-        default="white",
-        verbose_name=_("Font Color"),
-        help_text=_('Color name or hex (e.g., "white", "#FFFFFF")'),
-    )
-
-    has_box = models.BooleanField(default=False, verbose_name=_("Has Background Box"))
-    box_color = models.CharField(
-        max_length=50,
-        default="black@0.5",
-        verbose_name=_("Box Color"),
-        help_text=_('Color with opacity (e.g., "black@0.5")'),
-    )
-    box_border_width = models.IntegerField(default=12, verbose_name=_("Box Border Width"))
-
-    created_at = models.DateTimeField(auto_now_add=True)
-    updated_at = models.DateTimeField(auto_now=True)
-
-    class Meta:
-        verbose_name = _("Preset Overlay")
-        verbose_name_plural = _("Preset Overlays")
-        ordering = ["preset", "segment", "order"]
-        db_table = "media_files_presetoverlay"
-
-    def __str__(self):
-        if self.overlay_type == "text":
-            preview = self.text_template[:50] + "..." if len(self.text_template) > 50 else self.text_template
-            return f"{self.get_segment_display()} - Text: {preview}"
-        return f"{self.get_segment_display()} - Image: {self.image_path}"
 
 
 class VideoEncodePreset(models.Model):
@@ -2082,3 +1836,43 @@ class VideoTitles(models.Model):
     def __str__(self):
         """The license number."""
         return str(self.number)
+
+
+class TitleClip(models.Model):
+    """A short clip that can be put before or after a video."""
+
+    name = models.CharField(max_length=100, unique=True, verbose_name=_('Name'))
+    file = models.FileField(upload_to='tools/title_clips/', max_length=300, verbose_name=_('File'))
+    seconds = models.FloatField(null=True, blank=True, verbose_name=_('Duration'))
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        verbose_name = _('Clip for start or end')
+        verbose_name_plural = _('Clips for start or end')
+        ordering = ['name']
+
+    def __str__(self):
+        """The name."""
+        return self.name
+
+
+class TitleSet(models.Model):
+    """A design of titles that all staff can use for any video; without texts."""
+
+    name = models.CharField(max_length=100, unique=True, verbose_name=_('Name'))
+    design = models.JSONField(default=dict)
+    is_default = models.BooleanField(default=False, verbose_name=_('Default'))
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = _('Set of titles')
+        verbose_name_plural = _('Sets of titles')
+        ordering = ['-is_default', 'name']
+
+    def __str__(self):
+        """The name."""
+        return self.name

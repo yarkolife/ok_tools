@@ -4,6 +4,7 @@ from . import api
 from . import editor_api
 from . import library_api
 from . import reel_post_views
+from . import title_sets_api
 from . import titles_api
 from . import views
 from django.urls import path
@@ -36,6 +37,12 @@ urlpatterns = [
 
     # Video render tool (select + deep link)
     path('video-render/', titles_api.SelectView.as_view(), name='video_render_select'),
+    path('titles/batch/', titles_api.BatchView.as_view(), name='titles_batch'),
+    path('titles/sets/', title_sets_api.SetsView.as_view(), name='titles_sets'),
+    path('titles/sets/<int:pk>/', title_sets_api.SetView.as_view(), name='titles_set'),
+    path('titles/sets/<int:pk>/picture/', title_sets_api.SetPictureView.as_view(), name='titles_set_picture'),
+    path('titles/clips/', title_sets_api.ClipsView.as_view(), name='titles_clips'),
+    path('titles/clips/<int:pk>/', title_sets_api.ClipView.as_view(), name='titles_clip'),
     path('titles/many/', titles_api.ManyView.as_view(), name='titles_many'),
     path('titles/looks/<slug:look>/', titles_api.LookView.as_view(), name='titles_look'),
     path('video-render/<int:video_id>/', titles_api.TitlesView.as_view(), name='video_render'),
@@ -106,5 +113,4 @@ urlpatterns = [
     # Video render API
     path('api/video-render/search/', api.VideoRenderSearchView.as_view(), name='api_video_render_search'),
     path('api/video-render/upload/', api.VideoRenderUploadView.as_view(), name='api_video_render_upload'),
-    path('api/video-render/submit/', api.VideoRenderSubmitView.as_view(), name='api_video_render_submit'),
 ]

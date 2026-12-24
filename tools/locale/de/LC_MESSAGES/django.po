@@ -5225,3 +5225,153 @@ msgstr "Nummer"
 
 msgid "Open the editor"
 msgstr "Editor öffnen"
+
+msgid "Please choose a set."
+msgstr "Bitte wählen Sie eine Vorlage."
+
+msgid "Slide in from the left"
+msgstr "Von links hereinfahren"
+
+msgid "Sets for all"
+msgstr "Vorlagen für alle"
+
+msgid "Keep a design here to use it for other videos."
+msgstr "Hier abgelegte Gestaltungen gelten auch für andere Videos."
+
+msgid "Save as a set"
+msgstr "Als Vorlage speichern"
+
+msgid "Manage sets"
+msgstr "Vorlagen verwalten"
+
+msgid "Clip before"
+msgstr "Vorspann"
+
+msgid "Clip after"
+msgstr "Abspann"
+
+msgid "Clip"
+msgstr "Clip"
+
+msgid "Upload and manage clips"
+msgstr "Clips hochladen und verwalten"
+
+msgid "Show the texts"
+msgstr "Texte zeigen"
+
+msgid "on the video"
+msgstr "im Video"
+
+msgid "on both"
+msgstr "in beiden"
+
+msgid "Clips for start and end"
+msgstr "Clips für Vor- und Abspann"
+
+msgid "Upload a clip (at most 60 seconds)"
+msgstr "Clip hochladen (höchstens 60 Sekunden)"
+
+msgid "All staff members use the same sets. A new video starts with the default one."
+msgstr "Alle Mitarbeitenden nutzen dieselben Vorlagen. Ein neues Video beginnt mit der Standard-Vorlage."
+
+msgid "As in the clip before"
+msgstr "Wie im Vorspann"
+
+msgid "As in the clip after"
+msgstr "Wie im Abspann"
+
+msgid "No clip"
+msgstr "Kein Clip"
+
+msgid "Deleted clip"
+msgstr "Gelöschter Clip"
+
+msgid "File is missing"
+msgstr "Datei fehlt"
+
+msgid "on the clip before it"
+msgstr "im Vorspann"
+
+msgid "on the clip after it"
+msgstr "im Abspann"
+
+msgid "No clip chosen. The video is not made longer."
+msgstr "Kein Clip gewählt. Das Video wird nicht länger."
+
+msgid "No texts are shown here."
+msgstr "Hier erscheinen keine Texte."
+
+msgid "Default"
+msgstr "Standard"
+
+msgid "Delete {name}?"
+msgstr "{name} löschen?"
+
+msgid "Replace with the current design"
+msgstr "Durch aktuelle Gestaltung ersetzen"
+
+msgid "Replace {name} with the design on this page?"
+msgstr "{name} durch die Gestaltung auf dieser Seite ersetzen?"
+
+msgid "Name of the set"
+msgstr "Name der Vorlage"
+
+msgid "Clip for start or end"
+msgstr "Clip für Vor- oder Abspann"
+
+msgid "Clips for start or end"
+msgstr "Clips für Vor- und Abspann"
+
+msgid "Set of titles"
+msgstr "Vorlage für Texteinblendungen"
+
+msgid "Sets of titles"
+msgstr "Vorlagen für Texteinblendungen"
+
+msgid "Create with a set"
+msgstr "Mit Vorlage erstellen"
+
+msgid "1. Choose a set"
+msgstr "1. Vorlage wählen"
+
+msgid "with clips"
+msgstr "mit Clips"
+
+msgid "2. Create the videos"
+msgstr "2. Videos erstellen"
+
+msgid "stays switched off:"
+msgstr "bleibt ausgeschaltet:"
+
+msgid "Every video gets a new version, the original stays. Lines switched off for a video in the editor stay switched off."
+msgstr "Jedes Video bekommt eine neue Fassung, das Original bleibt. Zeilen, die im Editor für ein Video ausgeschaltet wurden, bleiben ausgeschaltet."
+
+msgid "Create videos"
+msgstr "Videos erstellen"
+
+msgid "Look at them in the editor first"
+msgstr "Erst im Editor ansehen"
+
+msgid "Please enter a name."
+msgstr "Bitte geben Sie einen Namen ein."
+
+msgid "The name is too long."
+msgstr "Der Name ist zu lang."
+
+msgid "This name is already taken."
+msgstr "Diesen Namen gibt es schon."
+
+msgid "A clip can be at most {seconds} seconds long."
+msgstr "Ein Clip darf höchstens {seconds} Sekunden lang sein."
+
+msgid "The clip is used by: {names}. Please choose another one there first."
+msgstr "Der Clip wird in diesen Vorlagen verwendet: {names}. Bitte wählen Sie dort zuerst einen anderen."
+
+msgid "The clip is chosen for the videos {numbers}. Finished videos stay as they are, but a new version needs another clip."
+msgstr "Der Clip ist für die Videos {numbers} gewählt. Fertige Videos bleiben, wie sie sind, aber für eine neue Fassung muss ein anderer Clip gewählt werden."
+
+msgid "The chosen clip has been deleted. Please choose another one."
+msgstr "Der gewählte Clip wurde gelöscht. Bitte wählen Sie einen anderen."
+
+msgid "The file of the clip \"{name}\" is missing."
+msgstr "Die Datei des Clips „{name}“ fehlt."

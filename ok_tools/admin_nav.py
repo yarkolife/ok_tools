@@ -102,8 +102,6 @@ MODEL_SECTIONS: dict[str, str] = {
     "projects.ProjectCategory": "settings",
     "projects.TargetGroup": "settings",
     "tools.VideoEncodePreset": "settings",
-    "tools.VideoPreset": "settings",
-    "tools.PresetOverlay": "settings",
     "tools.InstagramPartner": "settings",
     "beitraege.Thema": "settings",
     # Once a year, so not among the daily work
@@ -197,8 +195,6 @@ MODEL_ICONS: dict[str, str] = {
     "projects.ProjectCategory": "label",
     "projects.TargetGroup": "diversity_3",
     "tools.VideoEncodePreset": "video_settings",
-    "tools.VideoPreset": "video_settings",
-    "tools.PresetOverlay": "layers",
     "notifications.NotificationsStats": "monitoring",
     "media_files.FileOperation": "sync_alt",
     "media_files.SystemManagementProxy": "admin_panel_settings",

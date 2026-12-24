@@ -715,7 +715,6 @@ Listen, die in Auswahlfeldern anderer Seiten erscheinen. Neue Einträge über
 | Inventarnummernkreis | Präfix und Stellenzahl der Inventarnummern, z. B. `OK-` mit 6 Stellen | Inaktive Nummernkreise werden beim Import abgelehnt. |
 | Projektkategorien, Zielgruppen | Auswahl in Projekten | |
 | Video-Kodierungspresets | Auflösung, Bildrate, Codec und Bitrate zum Umwandeln und Rendern | Der Name (z. B. `1080p25_9000k`) wird in den Mediendateien-Einstellungen eingetragen. |
-| Video-Presets, Preset-Overlays | Intro, Outro und Text-Einblendungen für das Overlay-Rendering | Nur nötig, wenn Overlay-Rendering genutzt wird. |
 | Instagram-Partner | Partner, deren Konten bei passenden Reels als Collab eingeladen werden | Nur sichtbar, wenn Instagram-Posting an ist. Stichwörter werden in Titel und Beschreibung gesucht; Konten ohne @. Zuerst eingeladen wird das Instagram-Konto aus dem Profil der Autorin bzw. des Autors (Feld „Instagram-Konto“); höchstens 3 Konten. |
 
 ## 13. System und was nur der Server-Betreuer einstellt {#system}

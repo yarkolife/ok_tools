@@ -6,7 +6,6 @@ from django.urls import reverse
 from django.utils import timezone
 from notifications.signals import _tools_job_url
 from ok_tools.testing import create_user
-from pathlib import Path
 from tools import tasks
 from tools.models import AudioNormalizeJob
 from tools.models import SlideshowAudio
@@ -241,18 +240,3 @@ def test_failed_job_links_to_its_page_in_the_tools(api, project):
         url = _tools_job_url(instance)
         assert url.startswith('/tools/')
         assert api.get(url).status_code == 200
-
-
-def test_render_reports_an_element_without_a_style(api):
-    from media_files.models import StorageLocation
-    from media_files.models import VideoFile
-
-    storage = StorageLocation.objects.create(name='s', path='/tmp', storage_type='CUSTOM')
-    video = VideoFile.objects.create(
-        number=1, filename='1.mp4', file_path='1.mp4', storage_location=storage)
-    with mock.patch.object(VideoFile, 'get_license', return_value=SimpleNamespace(number=1)):
-        response = api.post(reverse('tools:api_video_render_submit'), {
-            'video_id': video.pk, 'show_title': 'true',
-            'show_broadcast_resp': 'true', 'style_broadcast': 'x'})
-    assert response.status_code == 400
-    assert 'styles' in response.json()['error']

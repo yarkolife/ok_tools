@@ -7,8 +7,13 @@ last change is refused instead of overwriting it.
 """
 
 from .library_api import LibraryAPIView
+from .models import TitleSet
 from .models import VideoTitles
 from .services import titles
+from .services.title_clips import ClipMissing
+from .services.title_clips import clips_of
+from .title_sets_api import clip_list
+from .title_sets_api import set_list
 from .views import _media_files_available
 from .views import check_tools_enabled
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -20,6 +25,7 @@ from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
 from django.urls import reverse
 from django.utils.translation import gettext as _
+from django.utils.translation import gettext_lazy
 from django.views.generic import TemplateView
 from pathlib import Path
 from rest_framework import exceptions
@@ -38,6 +44,19 @@ logger = logging.getLogger('django')
 SAMPLE_MARGIN = 1.0  # seconds before and after the titles in a sample
 SOURCE = 'tools_video_render'
 MOST_VIDEOS = 50     # at once
+
+
+def target_encode():
+    """The format of the finished videos."""
+    from media_files.config import get_render_encode_preset
+    from tools.rendering.presets import load_encode_preset
+
+    return load_encode_preset(get_render_encode_preset())
+
+
+LINE_NAMES = {
+    'title': gettext_lazy('Title'), 'subtitle': gettext_lazy('Subtitle'),
+    'responsibility': gettext_lazy('Broadcast responsibility'), 'channel': gettext_lazy('Channel and year')}
 
 
 class _Job:
@@ -65,10 +84,7 @@ class _Job:
 
     @property
     def encode(self):
-        from media_files.config import get_render_encode_preset
-        from tools.rendering.presets import load_encode_preset
-
-        return load_encode_preset(get_render_encode_preset())
+        return target_encode()
 
     @property
     def texts(self) -> dict:
@@ -174,8 +190,9 @@ class TitlesView(_Page):
         many = [_entry(entry) for entry in chosen_jobs(self.request.GET.get('numbers'))]
         logo = titles.logo_picture('top_left', (encode.width, encode.height)) is not None
         start = {
-            'design': titles.clean_design(saved.design) if saved else titles.default_design(),
+            'design': _own_design(job.license.number) or _first_design(),
             'revision': saved.revision if saved else 0,
+            'empty': {which: titles.clean_design({})[which] for which in titles.CLIPS.values()},
             'texts': job.texts,
             'seconds': seconds,
             'window': titles.WINDOW,
@@ -196,10 +213,12 @@ class TitlesView(_Page):
             'fonts': [[key, files[0]] for key, files in titles.FONT_FILES.items()],
             'styles': [[key, str(name)] for key, name in titles.STYLES.items()],
             'effects': [[key, str(name)] for key, name in titles.EFFECTS.items()],
-            'lines': {
-                'title': _('Title'), 'subtitle': _('Subtitle'),
-                'responsibility': _('Broadcast responsibility'), 'channel': _('Channel and year')},
+            'lines': {key: str(name) for key, name in LINE_NAMES.items()},
             'logo': logo,
+            'clips': clip_list(),
+            'sets': set_list(),
+            'setsUrl': reverse('tools:titles_sets'),
+            'clipsUrl': reverse('tools:titles_clips'),
             'state': _state(job),
             'number': job.license.number,
             'many': many if len(many) > 1 else [],
@@ -230,9 +249,21 @@ class _TitlesAPIView(LibraryAPIView):
 
     def part(self, given) -> str:
         """The part of the video the request is about."""
-        if given not in titles.PARTS:
+        if given not in titles.ALL_PARTS:
             raise Http404
         return given
+
+    def file(self, which: str, clip=None) -> tuple[str, float]:
+        """The file a part belongs to, and its length."""
+        if which in titles.PARTS:
+            return self.job.path, _seconds(self.job)
+        try:
+            found = clips_of({'clips': {which: int(clip)}})[which]
+        except (TypeError, ValueError):
+            raise Http404
+        except ClipMissing as error:
+            raise exceptions.ValidationError({'error': str(error)})
+        return found.file.path, found.seconds
 
 
 def _refusal(job: _Job, design: dict) -> tuple[str, int] | None:
@@ -246,6 +277,10 @@ def _refusal(job: _Job, design: dict) -> tuple[str, int] | None:
         return str(error.detail['error']), status.HTTP_400_BAD_REQUEST
     if not titles.has_text(design, job.texts):
         return _('No line is switched on.'), status.HTTP_400_BAD_REQUEST
+    try:
+        clips_of(design)
+    except ClipMissing as error:
+        return str(error), status.HTTP_400_BAD_REQUEST
     codec = undecodable_codec(path)
     if codec:
         return undecodable_message(job.source.filename, codec), status.HTTP_400_BAD_REQUEST
@@ -341,13 +376,14 @@ class FrameView(_TitlesAPIView):
         """The frame at second ``t``; near the end the last one there is."""
         from media_files.rendering.ffmpeg import grab_frame
 
-        path, encode = self.job.path, self.job.encode
+        path, seconds = self.file(self.part(request.GET.get('part', 'start')), request.GET.get('clip'))
+        encode = self.job.encode
         second = _second(request.GET.get('t'), 1e6)
         try:
             data = b''
             for earlier in (0, .2, 1):
                 data = data or grab_frame(path, encode, max(0.0, second - earlier))
-            data = data or grab_frame(path, encode, max(0.0, min(second, _seconds(self.job)) - 1))
+            data = data or grab_frame(path, encode, max(0.0, min(second, seconds) - 1))
         except subprocess.TimeoutExpired:
             data = b''
         if not data:
@@ -362,9 +398,10 @@ class StripView(_TitlesAPIView):
         """One frame per second of the start or the end."""
         from media_files.rendering.ffmpeg import film_strip
 
-        path, seconds = self.job.path, _seconds(self.job)
+        which = self.part(request.GET.get('part'))
+        path, seconds = self.file(which, request.GET.get('clip'))
         window = min(titles.WINDOW, seconds)
-        start = 0.0 if self.part(request.GET.get('part')) == 'start' else max(0.0, seconds - window)
+        start = max(0.0, seconds - window) if which == 'end' else 0.0
         try:
             data = film_strip(path, self.job.encode, start, window)
         except subprocess.TimeoutExpired:
@@ -383,7 +420,8 @@ class SampleView(_TitlesAPIView):
         from media_files.rendering.ffmpeg import render_sample
 
         which, design = self.part(request.data.get('part')), self.design()
-        path, encode, seconds = self.job.path, self.job.encode, _seconds(self.job)
+        encode = self.job.encode
+        path, seconds = self.file(which, design['clips'].get(which))
         with tempfile.TemporaryDirectory(prefix='oktools_sample_') as folder:
             found, blurs = titles.pictures(
                 design, self.job.texts, (encode.width, encode.height), seconds, Path(folder), parts=[which])
@@ -434,9 +472,28 @@ def chosen_jobs(value) -> list[_Job]:
     return found
 
 
+def _own_design(number: int) -> dict | None:
+    """The design kept for a video; None if nobody has worked on it yet."""
+    saved = VideoTitles.objects.filter(number=number, revision__gt=0).first()
+    return titles.clean_design(saved.design) if saved else None
+
+
+def _first_design() -> dict:
+    """What a video starts with: the default set, if there is one."""
+    chosen = TitleSet.objects.filter(is_default=True).first()
+    return titles.clean_design(chosen.design) if chosen else titles.default_design()
+
+
 def _saved_design(number: int) -> dict:
-    saved = VideoTitles.objects.filter(number=number).first()
-    return titles.clean_design(saved.design) if saved else titles.default_design()
+    return _own_design(number) or _first_design()
+
+
+def ready_designs() -> dict[str, tuple[str, dict]]:
+    """Everything that can be chosen for several videos at once: sets, then the looks."""
+    found = {str(item.pk): (item.name, titles.clean_design(item.design)) for item in TitleSet.objects.all()}
+    for key, look in titles.looks().items():
+        found[key] = str(look['name']), titles.clean_design({'start': look['part'], 'end': look['part']})
+    return found
 
 
 def _entry(job: _Job) -> dict:
@@ -450,6 +507,41 @@ def editor_url(numbers: list[int]) -> str:
     """The editor with the first video, and a list to switch to the others."""
     url = reverse('tools:titles_editor', args=[numbers[0]])
     return url + '?numbers=' + ','.join(map(str, numbers)) if len(numbers) > 1 else url
+
+
+@transaction.atomic
+def _keep(number: int, user, change) -> None:
+    """Store what ``change`` makes of the design of a video (None if it has none)."""
+    VideoTitles.objects.get_or_create(number=number)
+    saved = VideoTitles.objects.select_for_update().get(number=number)
+    saved.design = change(titles.clean_design(saved.design) if saved.revision else None)
+    saved.revision, saved.updated_by = saved.revision + 1, user
+    saved.save()
+
+
+class BatchView(_Page):
+    """Make several videos with one set, without opening the editor."""
+
+    template_name = 'tools/titles_batch.html'
+
+    def get_context_data(self, **kwargs):
+        """The videos of the address and everything that can be chosen."""
+        jobs = chosen_jobs(self.request.GET.get('numbers'))
+        if not jobs:
+            raise Http404(_('No license with this number.'))
+        videos = []
+        for job in jobs:
+            own = _own_design(job.license.number)
+            videos.append({**_entry(job), 'off': [
+                str(LINE_NAMES[key]) for key in titles.switched_off(own)] if own else []})
+        sets = [{'id': str(item['id']), 'name': item['name'], 'picture': item['picture'],
+                 'clips': any(item['design']['clips'].values())} for item in set_list()]
+        looks = [{'id': key, 'name': str(look['name']), 'picture': reverse('tools:titles_look', args=[key])}
+                 for key, look in titles.looks().items()]
+        numbers = [job.license.number for job in jobs]
+        return super().get_context_data(
+            **kwargs, videos=videos, choices=sets + looks, editor_url=editor_url(numbers), tools_enabled=True,
+            start={'numbers': numbers, 'url': reverse('tools:titles_many')})
 
 
 class ManyView(LibraryAPIView):
@@ -475,23 +567,24 @@ class ManyView(LibraryAPIView):
             if not isinstance(request.data.get('design'), dict):
                 raise exceptions.ValidationError({'error': _('The titles are missing in the request.')})
             design = titles.clean_design(request.data['design'])
-            with transaction.atomic():
-                for job in jobs:
-                    if job.license.number == request.data.get('except'):
-                        continue  # the video of the page, saved by the page itself
-                    own = _saved_design(job.license.number)
-                    VideoTitles.objects.get_or_create(number=job.license.number)
-                    saved = VideoTitles.objects.select_for_update().get(number=job.license.number)
-                    saved.design, saved.revision = titles.adopt(design, own), saved.revision + 1
-                    saved.updated_by = request.user
-                    saved.save()
-        elif action == 'render':
             for job in jobs:
-                design = _saved_design(job.license.number)
+                if job.license.number != request.data.get('except'):  # that one is saved by the page itself
+                    _keep(job.license.number, request.user, lambda own: titles.adopt(design, own or _first_design()))
+        elif action in ('render', 'set'):
+            chosen = None
+            if action == 'set':
+                chosen = ready_designs().get(str(request.data.get('set')))
+                if chosen is None:
+                    raise exceptions.ValidationError({'error': _('Please choose a set.')})
+            for job in jobs:
+                design = titles.apply_set(chosen[1], _own_design(job.license.number)) if chosen \
+                    else _saved_design(job.license.number)
                 refusal = _refusal(job, design)
                 if refusal:
                     refused.append({'number': job.license.number, 'error': refusal[0]})
                 else:
+                    if chosen:
+                        _keep(job.license.number, request.user, lambda own: design)
                     _queue(job, design, request.user)
         else:
             raise Http404
@@ -506,6 +599,6 @@ class LookView(LibraryAPIView):
         if look not in titles.looks():
             raise Http404
         response = HttpResponse(content_type='image/png')
-        titles.example(look).save(response, 'PNG')
+        titles.example(titles.clean_design({'start': titles.looks()[look]['part']})['start']).save(response, 'PNG')
         response['Cache-Control'] = 'private, max-age=3600'
         return response

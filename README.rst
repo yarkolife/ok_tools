@@ -4,7 +4,7 @@ ok_tools
 
 A universal set of tools to support administrative tasks for community media organizations. Originally developed for the Offener Kanal system of Medienanstalt Sachsen-Anhalt, now configurable for any organization.
 
-**Current Version**: 4.107.0
+**Current Version**: 4.108.0
 **Last Updated**: 24 December 2026
 
 Features
@@ -48,9 +48,8 @@ Features
   - Multiple storage location support (Archive, Playout, Custom)
   - Network shares set up in the admin: a superuser enters the address (\\nas\share, smb://, nas:/export or a disk), user and password; the storage agent on the server mounts it under /srv/oktools/volumes, checks it every minute, reconnects it and shows the state (connected / error in words, free space, "Check now"); notification in the admin when a share is lost and when it is back. Password stored encrypted. Shares mounted by hand keep working
   - Automatic video file scanning and metadata extraction (ffprobe)
-  - Titles on videos (title, subtitle, broadcast responsibility, channel) at the start and the end: editor in the browser with the text directly on the picture, for one or several videos
-  - Video rendering with customizable presets and overlays
-  - Async standard video rendering via Celery using a plain 1080p25 / 9000 kbps preset without overlays, intro, or outro
+  - Titles on videos (title, subtitle, broadcast responsibility, channel) at the start and the end: editor in the browser with the text directly on the picture, for one or several videos; shared sets (look, places, times, clips) that are applied to up to 50 videos with one action; own clips before and after the video
+  - Async standard video rendering via Celery using a plain 1080p25 / 9000 kbps preset
   - Rendered ``_vN`` files are automatically promoted to primary version after successful render; preview renders are excluded
   - Storage location tracking with UNC path support
   - License-to-video file linking and synchronization
@@ -58,7 +57,6 @@ Features
   - Checksum calculation (SHA256) for file integrity
   - File operation tracking and logging
   - Automatic orphan license linking
-  - Video preset management (database and JSON-based)
   - Background task processing for scanning and metadata updates
   - **Cover / Thumbnail Generation** - Automatically build 16:9 cover images (``{number}_cover.jpg``) from a video frame and license metadata (title, author, category, episode number)
     - Editor-configurable templates (Base, Journal with a large episode number, cinematic Trailer) with per-category accent colors and theme overrides
@@ -393,14 +391,9 @@ Features
   - Notification recipients configuration
   - Active/inactive threshold management
 
-- **Video Rendering** - Advanced video rendering with presets and overlays
-  - Video preset management (database and JSON-based)
-  - Customizable intro/outro overlays
-  - Text and image overlay support
-  - Animation effects (fade, slide, zoom)
-  - Position presets (center, corners, lower third)
-  - Template-based rendering
-  - Preview functionality for presets
+- **Video Rendering** - Titles on videos and encoding in the format of the channel
+  - Editor with the texts on the real picture, shared sets, clips before and after the video
+  - Encoding presets (size, frame rate, codec, bit rate) in the admin
   - The render always uses the original file of a license: previews and rendered ``_vN`` versions stored next to it are skipped (``VideoFile.render_source_for``), and the render page names the source file
 
 - **Storage Management** - Multiple storage location support

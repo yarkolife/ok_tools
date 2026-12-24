@@ -11,36 +11,6 @@ import re
 logger = logging.getLogger('django')
 
 
-ANIMATION_CHOICES = [
-    ('none', _('None')),
-    ('fade', _('Fade')),
-    ('slide_up', _('Slide Up')),
-    ('slide_left', _('Slide Left')),
-    ('slide_right', _('Slide Right')),
-    ('slide_down', _('Slide Down')),
-    ('zoom_in', _('Zoom In')),
-    ('zoom_out', _('Zoom Out')),
-]
-
-OVERLAY_TYPE_CHOICES = [
-    ('text', _('Text')),
-    ('image', _('Image')),
-]
-
-POSITION_PRESET_CHOICES = [
-    ('custom', _('Custom')),
-    ('center', _('Center')),
-    ('top_left', _('Top Left')),
-    ('top_center', _('Top Center')),
-    ('top_right', _('Top Right')),
-    ('bottom_left', _('Bottom Left')),
-    ('bottom_center', _('Bottom Center')),
-    ('bottom_right', _('Bottom Right')),
-    ('lower_third_left', _('Lower Third Left')),
-    ('lower_third_right', _('Lower Third Right')),
-]
-
-
 class StorageLocation(models.Model):
     """Model representing a storage location for video files."""
 

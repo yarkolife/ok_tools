@@ -6,7 +6,6 @@ from datetime import timedelta
 from ok_tools.admin_base import ModelAdmin
 from ok_tools.admin_base import TabularInline
 from ok_tools.admin_base import date_range_filter
-from pathlib import Path
 from django.conf import settings
 from django import forms
 from django.contrib import admin
@@ -22,22 +21,15 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
 from rangefilter.filters import DateRangeFilter
 
-from .models import StorageLocation, VideoFile, FileOperation, MediaFilesConfig, CoverTemplate, CoverOverlay, CoverOverlayRule, POSITION_PRESET_CHOICES
-from .utils import verify_file_integrity, extract_video_metadata, extract_video_metadata_fast, extract_number_from_filename, calculate_checksum, copy_file_with_progress, copy_video_to_playout
-from media_files.management.commands.render_video_preset import _apply_metadata
-from media_files.rendering.ffmpeg import (
-    FfmpegError,
-    render_with_intro_outro,
-    render_with_overlays_on_main_edges,
-    render_preview_overlays_on_main_edges,
-)
+from .models import StorageLocation, VideoFile, FileOperation, MediaFilesConfig, CoverTemplate, CoverOverlay, CoverOverlayRule
+from .utils import verify_file_integrity, extract_video_metadata_fast, extract_number_from_filename, calculate_checksum, copy_video_to_playout
 from media_files.codec_support import undecodable_codec
 from media_files.codec_support import undecodable_message
 from media_files import broadcast_check
 from media_files.convert import queue_plain_encode
 from media_files.convert import render_running
-from tools.rendering.presets import load_encode_preset, load_style_preset, resolve_preset_asset_path
-from media_files.rendering.templates import build_template_context
+from media_files.convert import titles_url
+from tools.rendering.presets import load_encode_preset
 
 
 logger = logging.getLogger('django')
@@ -1201,10 +1193,10 @@ class VideoFileAdmin(ModelAdmin):
             )
     
     inlines = [FileOperationInline]
-    actions = ['titles_action', 'copy_to_playout_action', 'update_metadata_action', 'verify_integrity_action', 
+    actions = ['titles_action', 'titles_set_action', 'copy_to_playout_action', 'update_metadata_action', 'verify_integrity_action', 
                'mark_as_primary_action', 'delete_duplicates_action', 'move_to_archive_action',
-               'cleanup_missing_files_action', 'render_default_preset_action', 'render_preview_default_action',
-               'delete_records_without_video_action', 'render_with_intro_outro_full_overlays_action',
+               'cleanup_missing_files_action', 'render_default_preset_action',
+               'delete_records_without_video_action',
                'transcode_hevc_to_h264_action',
                # Archive cleanup actions
                'preview_archive_duplicates_action',
@@ -1223,22 +1215,33 @@ class VideoFileAdmin(ModelAdmin):
         from media_files.config import get_video_overlay_rendering_enabled
         if not get_video_overlay_rendering_enabled() or not getattr(settings, "TOOLS_ENABLED", False):
             actions.pop("titles_action", None)
+            actions.pop("titles_set_action", None)
             actions.pop("render_default_preset_action", None)
-            actions.pop("render_preview_default_action", None)
-            actions.pop("render_with_intro_outro_full_overlays_action", None)
         return actions
 
     @admin.action(description=_('Titles on the video: open the editor'))
     def titles_action(self, request, queryset):
         """Open the editor for one video, or for several with a list to switch between them."""
+        from tools.titles_api import editor_url
+
+        numbers = self._numbers_for_titles(request, queryset)
+        return redirect(editor_url(numbers)) if numbers else None
+
+    @admin.action(description=_('Titles on the video: create with a set'))
+    def titles_set_action(self, request, queryset):
+        """Ask for a set and make all chosen videos with it."""
+        numbers = self._numbers_for_titles(request, queryset)
+        return redirect(reverse('tools:titles_batch') + '?numbers=' + ','.join(map(str, numbers))) if numbers else None
+
+    def _numbers_for_titles(self, request, queryset) -> list[int]:
+        """The license numbers of the chosen videos; tells about those without a license."""
         from tools.titles_api import MOST_VIDEOS
         from tools.titles_api import chosen_jobs
-        from tools.titles_api import editor_url
 
         if queryset.count() > MOST_VIDEOS:
             self.message_user(
                 request, _('Please select at most {count} videos.').format(count=MOST_VIDEOS), level=messages.ERROR)
-            return None
+            return []
         chosen = list(queryset)
         jobs = chosen_jobs([video.number for video in chosen])
         missing = {video.number for video in chosen} - {job.license.number for job in jobs}
@@ -1246,9 +1249,7 @@ class VideoFileAdmin(ModelAdmin):
             self.message_user(
                 request, _('No license, left out: {numbers}').format(
                     numbers=', '.join(str(number) for number in sorted(missing, key=str))), level=messages.WARNING)
-        if not jobs:
-            return None
-        return redirect(editor_url([job.license.number for job in jobs]))
+        return [job.license.number for job in jobs]
 
     @admin.action(description=_('Transcode HEVC to H.264 (browser compatible)'))
     def transcode_hevc_to_h264_action(self, request, queryset):
@@ -1357,171 +1358,6 @@ class VideoFileAdmin(ModelAdmin):
                 level=messages.WARNING,
             )
 
-    @admin.action(description=_('Render preview (10s)'))
-    def render_preview_default_action(self, request, queryset):
-        """
-        Render a fast 10-second preview (5s start + 5s end) using default presets.
-
-        Intended for quick visual verification of overlays.
-        """
-        from media_files.config import get_video_overlay_rendering_enabled
-        if not get_video_overlay_rendering_enabled():
-            self.message_user(
-                request,
-                _(
-                    "Video overlay rendering is disabled. Set VIDEO_OVERLAY_RENDERING_ENABLED=true to enable it."
-                ),
-                level=messages.ERROR,
-            )
-            return
-
-        style_name = "overlay_only_center_left_v1"
-        from media_files.config import get_render_encode_preset
-        encode_name = get_render_encode_preset()
-        preview_seconds = 5.0
-
-        try:
-            style = load_style_preset(style_name)
-            encode = load_encode_preset(encode_name)
-        except Exception as e:
-            self.message_user(
-                request,
-                _("Failed to load presets: {err}").format(err=str(e)),
-                level=messages.ERROR,
-            )
-            return
-
-        rendered = 0
-        failed = 0
-
-        for source in queryset:
-            if render_running(source, preview=True):
-                # A second click (or tab) would encode the same file again.
-                self.message_user(
-                    request,
-                    _("{name} is already being rendered; wait until it is finished.").format(
-                        name=source.filename),
-                    level=messages.WARNING,
-                )
-                continue
-            if self._refuse_undecodable(request, source):
-                continue
-            license_obj = source.get_license()
-            if not license_obj:
-                failed += 1
-                continue
-
-            storage_root = Path(source.storage_location.path)
-            source_rel_path = Path(source.file_path)
-            rel_dir = source_rel_path.parent  # Same directory as source
-            src_stem = Path(source.filename).stem
-            
-            # Base filename with version suffix (_v1, _v2, etc.)
-            # For preview, add _preview to the stem
-            base_stem = f"{src_stem}_preview"
-            base_suffix = ".mp4"
-            
-            def is_path_taken(candidate_rel: Path) -> bool:
-                """Check if path is taken (exists in DB or filesystem)."""
-                cand_str = str(candidate_rel).replace("\\", "/")
-                # Check database
-                if VideoFile.objects.filter(
-                    storage_location=source.storage_location,
-                    file_path=cand_str
-                ).exists():
-                    return True
-                # Check filesystem
-                abs_candidate = storage_root / candidate_rel
-                if abs_candidate.exists():
-                    return True
-                return False
-            
-            # Find first available version starting from _v1
-            version = 1
-            while version < 1000:
-                candidate_name = f"{base_stem}_v{version}{base_suffix}"
-                rel_out = rel_dir / candidate_name
-                if not is_path_taken(rel_out):
-                    break
-                version += 1
-            else:
-                logger.error("Could not find a free output filename for %s (too many versions exist)", source.full_path)
-                failed += 1
-                continue
-            
-            abs_out = storage_root / rel_out
-            abs_out.parent.mkdir(parents=True, exist_ok=True)
-
-            new_video = VideoFile.objects.create(
-                number=source.number,
-                filename=abs_out.name,
-                file_path=str(rel_out).replace("\\", "/"),
-                storage_location=source.storage_location,
-                is_available=True,
-                is_preview=True,
-            )
-
-            operation = FileOperation.objects.create(
-                video_file=new_video,
-                operation_type="RENDER",
-                source_location=source.storage_location,
-                destination_location=source.storage_location,
-                performed_by=request.user,
-                status="IN_PROGRESS",
-                details={
-                    "source_video_id": source.id,
-                    "style": style.name,
-                    "encode": encode.name,
-                    "preview": True,
-                    "preview_seconds": preview_seconds,
-                },
-            )
-
-            try:
-                logger.info(
-                    "Rendering PREVIEW for %s with presets style=%s encode=%s",
-                    source.full_path,
-                    style.name,
-                    encode.name,
-                )
-                ctx = build_template_context(license_obj)
-                render_preview_overlays_on_main_edges(
-                    main_video=source.full_path,
-                    output_mp4=str(abs_out),
-                    encode=encode,
-                    intro_layers=style.intro_overlays,
-                    outro_layers=style.outro_overlays,
-                    ctx=ctx,
-                    segment_duration=preview_seconds,
-                )
-                _apply_metadata(new_video, str(abs_out))
-                new_video.save()
-                operation.status = "SUCCESS"
-                operation.save(update_fields=["status"])
-                logger.info("Rendered preview output: %s (VideoFile id=%s)", str(abs_out), new_video.id)
-                rendered += 1
-            except FfmpegError as e:
-                failed += 1
-                new_video.is_available = False
-                new_video.save(update_fields=["is_available"])
-                operation.status = "FAILED"
-                operation.error_message = str(e)
-                operation.save(update_fields=["status", "error_message"])
-                logger.error("Preview render failed for %s: %s", source.full_path, str(e))
-
-        if rendered:
-            self.message_user(
-                request,
-                _("Rendered successfully: {n}").format(n=rendered),
-                level=messages.SUCCESS,
-            )
-        if failed:
-            self.message_user(
-                request,
-                _("Failed: {n}").format(n=failed),
-                level=messages.WARNING,
-            )
-    
     @staticmethod
     def _storage_unreachable(video, storage_problems):
         """Return True if the video's storage root is missing, empty or unreadable.
@@ -1636,233 +1472,6 @@ class VideoFileAdmin(ModelAdmin):
                 level='error',
             )
 
-    @admin.action(description=_('Render with intro/outro and full overlays'))
-    def render_with_intro_outro_full_overlays_action(self, request, queryset):
-        """
-        Render selected videos with intro/outro clips and full text overlays
-        (title, subtitle, broadcast responsibility, media authority).
-        
-        Uses intro.mp4 and outro.mp4 from docker-local/data/media/intro_outro/
-        and applies all text overlays to them.
-        """
-        from media_files.config import get_video_overlay_rendering_enabled
-        if not get_video_overlay_rendering_enabled():
-            self.message_user(
-                request,
-                _(
-                    "Video overlay rendering is disabled. Set VIDEO_OVERLAY_RENDERING_ENABLED=true to enable it."
-                ),
-                level=messages.ERROR,
-            )
-            return
-
-        from media_files.config import get_render_encode_preset
-        encode_name = get_render_encode_preset()
-
-        try:
-            encode = load_encode_preset(encode_name)
-        except Exception as e:
-            self.message_user(
-                request,
-                _("Failed to load encode preset: {err}").format(err=str(e)),
-                level=messages.ERROR,
-            )
-            return
-
-        # Find intro and outro files
-        # In production: ./data/media is mounted to /app/media
-        # In local dev: docker-local/data/media is mounted to /app/media
-        # Files should be placed in: <media_root>/intro_outro/intro.mp4 and outro.mp4
-        
-        media_root = Path(settings.MEDIA_ROOT)
-        base_dir = Path(settings.BASE_DIR)
-        
-        # Build list of candidate paths in order of preference
-        # 1. MEDIA_ROOT/intro_outro/ (works for both production and local)
-        # 2. /app/media/intro_outro/ (Docker path - production and local)
-        # 3. BASE_DIR relative paths (for local development)
-        
-        intro_candidates = [
-            # Primary: MEDIA_ROOT (works everywhere)
-            media_root / "intro_outro" / "intro.mp4",
-            # Docker paths (production: ./data/media -> /app/media, local: docker-local/data/media -> /app/media)
-            Path("/app/media/intro_outro/intro.mp4"),
-            # Local development paths (relative to BASE_DIR)
-            base_dir / "docker-local" / "data" / "media" / "intro_outro" / "intro.mp4",
-            base_dir / "media" / "intro_outro" / "intro.mp4",
-        ]
-        outro_candidates = [
-            # Primary: MEDIA_ROOT (works everywhere)
-            media_root / "intro_outro" / "outro.mp4",
-            # Docker paths (production: ./data/media -> /app/media, local: docker-local/data/media -> /app/media)
-            Path("/app/media/intro_outro/outro.mp4"),
-            # Local development paths (relative to BASE_DIR)
-            base_dir / "docker-local" / "data" / "media" / "intro_outro" / "outro.mp4",
-            base_dir / "media" / "intro_outro" / "outro.mp4",
-        ]
-        
-        intro_path = None
-        outro_path = None
-        
-        for candidate in intro_candidates:
-            try:
-                if candidate.exists() and candidate.is_file():
-                    intro_path = str(candidate.resolve())
-                    logger.info(f"Found intro file at: {intro_path}")
-                    break
-            except (OSError, ValueError):
-                continue
-        
-        for candidate in outro_candidates:
-            try:
-                if candidate.exists() and candidate.is_file():
-                    outro_path = str(candidate.resolve())
-                    logger.info(f"Found outro file at: {outro_path}")
-                    break
-            except (OSError, ValueError):
-                continue
-
-        if not intro_path or not outro_path:
-            missing = []
-            if not intro_path:
-                missing.append("intro.mp4")
-            if not outro_path:
-                missing.append("outro.mp4")
-            
-            # Provide helpful error message with correct paths for production and local
-            media_root_str = str(media_root)
-            error_msg = _(
-                "Intro/outro files not found: {files}.\n\n"
-                "Please place the files in one of these locations:\n"
-                "- Production: <deployment_dir>/data/media/intro_outro/\n"
-                "- Local dev: docker-local/data/media/intro_outro/\n"
-                "- Or: {media_root}/intro_outro/\n\n"
-                "Files will be accessible at /app/media/intro_outro/ inside the container."
-            ).format(
-                files=", ".join(missing),
-                media_root=media_root_str
-            )
-            self.message_user(
-                request,
-                error_msg,
-                level=messages.ERROR,
-            )
-            return
-
-        # Create operations and start async rendering via Celery
-        created = 0
-        failed = 0
-
-        for source in queryset:
-            if render_running(source, overlay_type='full_intro_outro'):
-                # A second click (or tab) would encode the same file again.
-                self.message_user(
-                    request,
-                    _("{name} is already being rendered; wait until it is finished.").format(
-                        name=source.filename),
-                    level=messages.WARNING,
-                )
-                continue
-            if self._refuse_undecodable(request, source):
-                continue
-            license_obj = source.get_license()
-            if not license_obj:
-                failed += 1
-                continue
-
-            try:
-                storage_root = Path(source.storage_location.path)
-                source_rel_path = Path(source.file_path)
-                rel_dir = source_rel_path.parent  # Same directory as source
-                src_stem = Path(source.filename).stem
-                
-                # Base filename with version suffix (_v1, _v2, etc.)
-                base_stem = src_stem
-                base_suffix = ".mp4"
-                
-                def is_path_taken(candidate_rel: Path) -> bool:
-                    """Check if path is taken (exists in DB or filesystem)."""
-                    cand_str = str(candidate_rel).replace("\\", "/")
-                    # Check database
-                    if VideoFile.objects.filter(
-                        storage_location=source.storage_location,
-                        file_path=cand_str
-                    ).exists():
-                        return True
-                    # Check filesystem
-                    abs_candidate = storage_root / candidate_rel
-                    if abs_candidate.exists():
-                        return True
-                    return False
-                
-                # Find first available version starting from _v1
-                version = 1
-                while version < 1000:
-                    candidate_name = f"{base_stem}_v{version}{base_suffix}"
-                    rel_out = rel_dir / candidate_name
-                    if not is_path_taken(rel_out):
-                        break
-                    version += 1
-                else:
-                    logger.error("Could not find a free output filename for %s (too many versions exist)", source.full_path)
-                    failed += 1
-                    continue
-                
-                abs_out = storage_root / rel_out
-                abs_out.parent.mkdir(parents=True, exist_ok=True)
-
-                new_video = VideoFile.objects.create(
-                    number=source.number,
-                    filename=abs_out.name,
-                    file_path=str(rel_out).replace("\\", "/"),
-                    storage_location=source.storage_location,
-                    is_available=False,  # Will be set to True after rendering completes
-                )
-
-                operation = FileOperation.objects.create(
-                    video_file=new_video,
-                    operation_type="RENDER",
-                    source_location=source.storage_location,
-                    destination_location=source.storage_location,
-                    performed_by=request.user,
-                    status="IN_PROGRESS",
-                    details={
-                        "source_video_id": source.id,
-                        "license_number": license_obj.number,
-                        "encode": encode.name,
-                        "intro_clip": intro_path,
-                        "outro_clip": outro_path,
-                        "overlay_type": "full_intro_outro",
-                    },
-                )
-
-                # Start async rendering task via Celery
-                from media_files.tasks import render_video_task
-                render_video_task.delay(operation.id)
-                
-                logger.info(
-                    "Started async rendering for video %s with intro/outro and full overlays (operation_id=%s)",
-                    source.full_path,
-                    operation.id,
-                )
-                created += 1
-            except Exception as e:
-                failed += 1
-                logger.error("Failed to create operation for %s: %s", source.full_path, str(e))
-
-        if created:
-            self.message_user(
-                request,
-                _("Started rendering with intro/outro and full overlays: {n} video(s). You can track progress in File Operations.").format(n=created),
-                level=messages.SUCCESS,
-            )
-        if failed:
-            self.message_user(
-                request,
-                _("Failed to start rendering: {n}").format(n=failed),
-                level=messages.WARNING,
-            )
-    
     def get_urls(self):
         """Add custom URLs."""
         urls = super().get_urls()
@@ -2355,16 +1964,7 @@ class VideoFileAdmin(ModelAdmin):
             # Get translated strings beforehand
             file_path_linux = _("File path (Linux)")
             file_path_windows = _("File path (Windows UNC)")
-            try:
-                if getattr(settings, "TOOLS_ENABLED", False) and "tools" in getattr(settings, "INSTALLED_APPS", []):
-                    render_url = reverse("tools:video_render", args=[obj.id])
-                else:
-                    render_url = reverse('media_files:render_video_admin', args=[obj.id])
-            except Exception:
-                if getattr(settings, "TOOLS_ENABLED", False):
-                    render_url = f"/tools/video-render/{obj.id}/"
-                else:
-                    render_url = f'/media-files/render/video/{obj.id}/'
+            render_url = titles_url(obj)
             
             render_label = _('Titles on the video')
             
@@ -2392,7 +1992,7 @@ class VideoFileAdmin(ModelAdmin):
                     <script src="https://cdn.plyr.io/3.7.8/plyr.polyfilled.js"></script>
                     
                     <!-- Render Button -->
-                    <div style="margin-top: 15px; text-align: center;">
+                    <div style="margin-top: 15px; text-align: center;" {}>
                         <a href="{}" class="button" style="display: inline-block; padding: 10px 20px; background: #28a745; color: white; text-decoration: none; border-radius: 4px; font-weight: 500;">
                             <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: text-bottom;"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect><line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="2" y1="7" x2="7" y2="7"></line><line x1="2" y1="17" x2="7" y2="17"></line><line x1="17" y1="17" x2="22" y2="17"></line><line x1="17" y1="7" x2="22" y2="7"></line></svg> {}
                         </a>
@@ -2470,6 +2070,7 @@ class VideoFileAdmin(ModelAdmin):
                 stream_url,
                 mime_type,
                 stream_url,
+                '' if render_url else 'hidden',
                 render_url,  # Render button URL
                 render_label,  # Render button label
                 file_path_linux,  # Use pre-translated string

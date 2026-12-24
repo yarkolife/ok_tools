@@ -39,17 +39,46 @@ Das Video braucht eine Freistellung, denn von dort kommen die Texte.
 - Unruhiges Bild? Eine **Fläche** mit mehr Deckkraft oder *Video hinter dem
   Text unscharf* hilft.
 
-## 3. Wann der Text erscheint {#zeit}
+## 3. Vorspann und Abspann {#clips}
+
+![Editor im Teil Vorspann: über dem Bild die Auswahl des Clips und der Stelle für die Texte](bilder/h03-texteinblendungen-vorspann.jpg "Die Punkte an „Vorspann“ und „Abspann“ zeigen, wo Texte erscheinen.")
+
+Vor und nach dem Video kann ein kurzer Clip laufen, auch mit den Texten darauf.
+
+1. Oben **Vorspann** oder **Abspann** wählen und bei *Clip* einen aussuchen.
+2. Bei **Texte zeigen** festlegen: *im Video*, *im Vorspann* (*im Abspann*)
+   oder *in beiden*.
+
+- **Clips hochladen und verwalten** öffnet die Liste: ansehen, umbenennen,
+  löschen, neue hochladen. Ein Clip dauert höchstens 60 Sekunden. Alle
+  Mitarbeitenden sehen dieselben Clips.
+- Ein Clip, der in einer Vorlage steckt, lässt sich nicht löschen. Ist er für
+  einzelne Videos gewählt, fragt OK-Tools vorher nach.
+- Die neue Fassung wird um die Länge der Clips länger.
+
+## 4. Vorlagen für alle {#vorlagen}
+
+**Als Vorlage speichern** legt Aussehen, Plätze, Zeiten, ausgeschaltete Zeilen
+und Clips unter einem Namen ab. Texte gehören nicht dazu, sie kommen bei jedem
+Video aus der Freistellung. Ein Klick auf eine Vorlage links übernimmt sie für
+das geöffnete Video.
+
+Unter **Vorlagen verwalten** können alle Mitarbeitenden Vorlagen umbenennen,
+durch die aktuelle Gestaltung ersetzen und löschen. Mit dem Haken *Standard*
+beginnt jedes neue Video mit dieser Vorlage. Fertige Videos ändern sich nicht.
+
+## 5. Wann der Text erscheint {#zeit}
 
 Die Zeitleiste zeigt die ersten oder letzten 30 Sekunden. Balken verschieben:
 Der Text kommt früher oder später. Am rechten Rand des Balkens ziehen: Er steht
 länger oder kürzer da, zwischen 1 und 15 Sekunden. Zeilen einer Gruppe
-erscheinen zusammen.
+erscheinen zusammen. Im Vor- und Abspann reicht die Zeitleiste nur so weit wie
+der Clip.
 
-## 4. Prüfen und erstellen {#erstellen}
+## 6. Prüfen und erstellen {#erstellen}
 
-1. **Prüfen** zeigt nach wenigen Sekunden je einen kurzen Ausschnitt vom Anfang
-   und vom Ende, mit Bewegung und Ton.
+1. **Prüfen** zeigt nach wenigen Sekunden je einen kurzen Ausschnitt von allen
+   Stellen mit Text, mit Bewegung und Ton.
 2. **Video erstellen** macht das ganze Video. Sie können die Seite schließen.
    Lange Filme brauchen länger.
 
@@ -61,7 +90,16 @@ erscheinen zusammen.
   etwas ändern und noch eine Fassung erstellen. Sie entsteht immer aus dem
   Original, Texte kommen also nicht doppelt ins Bild.
 
-## 5. Mehrere Videos auf einmal {#mehrere}
+## 7. Mehrere Videos auf einmal {#mehrere}
+
+**Schnell, mit einer Vorlage:** In der Liste *Videodateien* die Videos
+ankreuzen und die Aktion *Texteinblendungen: mit Vorlage erstellen* ausführen.
+Dann die Vorlage wählen und **Videos erstellen** anklicken. Eigene Texte und
+ausgeschaltete Zeilen eines Videos bleiben.
+
+![Seite mit den Vorlagen zur Auswahl und darunter den drei Videos](bilder/h04-texteinblendungen-vorlage.jpg "Rechts steht bei jedem Video, ob die Fassung fertig ist.")
+
+**Mit Blick auf jedes Video**, im Editor:
 
 ![Leiste mit drei ausgewählten Videos und den Knöpfen „Aussehen für alle übernehmen“ und „Alle Videos erstellen“](bilder/h02-texteinblendungen-mehrere.jpg "Zwischen den Videos wechseln Sie mit einem Klick.")
 

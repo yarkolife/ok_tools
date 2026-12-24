@@ -1,3 +1,18 @@
+2026-12-24 (Version 4.108.0)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: Migration
+
+* **tools: shared sets and clips for the titles on a video**
+  * *Als Vorlage speichern* keeps look, places, times, switched-off lines and clips under a name, without the texts. All staff members use, change and delete the same sets; one can be the default for new videos.
+  * *Vorspann* and *Abspann*: short clips (at most 60 s) are uploaded in the browser, watched, renamed and chosen per video or set. For each side the texts stand in the video, on the clip, or on both. A clip used by a set cannot be deleted; one chosen for a video only after a question.
+  * New action *Texteinblendungen: mit Vorlage erstellen* in the list of video files: choose a set, and up to 50 videos are created with it. Own texts and lines switched off for a video stay.
+  * The former command with intro, outro and overlays is now the set *Vor- und Abspann (wie bisher)* with the same look. The update creates it, and the two clips, where `intro_outro/intro.mp4` and `outro.mp4` exist.
+  * New way to appear: sliding in from the left.
+* **Removed: the old overlay presets** with their editor, the models *Video-Presets* and *Preset-Overlays*, the page *Video rendern mit Overlays*, both actions in the list of video files and the commands `render_video_preset`, `export_preset_to_json`, `import_json_presets`. The update deletes presets saved in the database. The presets for encoding stay.
+* Manual: chapter *Texteinblendungen* extended.
+
 2026-12-24 (Version 4.107.0)
 ============================
 

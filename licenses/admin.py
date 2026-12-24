@@ -989,13 +989,14 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
 
                 # Render button if video is available
                 render_button = ''
-                if video_file.is_available:
-                    render_url = reverse('media_files:render_video_admin', args=[video_file.id])
+                from media_files.convert import titles_url
+                render_url = titles_url(video_file)
+                if video_file.is_available and render_url:
                     render_button = format_html(
                         '<br><a href="{}" class="ok-btn ok-btn--success">'
                         '<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: text-bottom;"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect><line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="2" y1="7" x2="7" y2="7"></line><line x1="2" y1="17" x2="7" y2="17"></line><line x1="17" y1="17" x2="22" y2="17"></line><line x1="17" y1="7" x2="22" y2="7"></line></svg> {}</a>',
                         render_url,
-                        _('Render Video with Overlays')
+                        _('Titles on the video')
                     )
 
                 # Reel Studio button (only when the reel service is configured)

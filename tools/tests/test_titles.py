@@ -1,6 +1,7 @@
 """Titles on a video: the design, the drawing, the finished video and the editor."""
 
 from django.contrib.messages import get_messages
+from django.core.files.uploadedfile import SimpleUploadedFile
 from django.urls import reverse
 from licenses.models import License
 from media_files.models import FileOperation
@@ -13,11 +14,14 @@ from ok_tools.testing import create_license
 from pathlib import Path
 from PIL import Image
 from PIL import ImageChops
+from tools.models import TitleClip
+from tools.models import TitleSet
 from tools.models import VideoTitles
 from tools.rendering.presets import load_encode_preset
 from tools.services import titles
 from unittest import mock
 import copy
+import importlib
 import io
 import json
 import pytest
@@ -46,6 +50,9 @@ def film(tmp_path_factory):
 def job(film, tmp_path, settings, admin_client, user, license_dict):
     """A license with its video, and the addresses of the editor."""
     settings.TOOLS_ENABLED = True
+    settings.MEDIA_ROOT = str(tmp_path / 'media')
+    TitleSet.objects.all().delete()
+    TitleClip.objects.all().delete()
     config = MediaFilesConfig.get_config()
     config.overlay_rendering_enabled = True
     config.save()
@@ -86,7 +93,7 @@ def job(film, tmp_path, settings, admin_client, user, license_dict):
 def test_any_input_becomes_a_design_that_can_be_drawn(raw):
     design = titles.clean_design(raw)
     json.dumps(design, allow_nan=False)
-    for which in titles.PARTS:
+    for which in titles.ALL_PARTS:
         assert sorted(key for group in design[which]['groups'] for key in group['lines']) == sorted(titles.LINES)
         titles.draw_part(design[which], TEXTS, (640, 360))
 
@@ -180,7 +187,7 @@ def test_the_video_shows_the_titles_where_the_editor_does(film, tmp_path):
     group.update(x=37.3, y=41.7, width=50, ax=0, ay=0, plate='#000000', opacity=100, at=1, seconds=2, effect='fade')
     design['end'] = copy.deepcopy(design['start'])
     design['end']['groups'][0].update(at=3)
-    found, blurs = titles.pictures(design, TEXTS, SIZE, 10, tmp_path)
+    found, blurs = titles.pictures(design, TEXTS, SIZE, 10, tmp_path, titles.PARTS)
     out = tmp_path / 'out.mp4'
     ffmpeg.render_plain_encode(main_video=str(film), output_mp4=str(out), encode=load_encode_preset('1080p25_9000k'),
                                pictures=found, blurs=blurs)
@@ -375,6 +382,191 @@ def test_script_names_only_elements_of_the_page():
     base = Path(titles.__file__).parents[1]
     script = (base / 'static/tools/titles_editor.js').read_text(encoding='utf-8')
     page = (base / 'templates/tools/titles_editor.html').read_text(encoding='utf-8')
-    assert {name for name in re.findall(r"byId\('(\w+)'\)", script) if f'id="{name}"' not in page} == {'titlesStart'}
+    assert {name for name in re.findall(r"(?:byId|manage)\('(\w+)'", script) if f'id="{name}"' not in page} == {'titlesStart'}
     words = page[page.index('window.titlesWords'):]
     assert not [word for word in re.findall(r'words\.(\w+)', script) if f'{word}:' not in words]
+
+
+# --- clips and sets ---
+
+@pytest.fixture
+def clip(job, admin_client, tmp_path):
+    """A clip of three dark seconds, uploaded like in the browser."""
+    path = tmp_path / 'vorspann.mp4'
+    subprocess.run([
+        'ffmpeg', '-y', '-v', 'error', '-f', 'lavfi', '-i', 'color=0x303030:size=1280x720:rate=30', '-t', '3',
+        '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', str(path)], check=True)
+    response = _upload(admin_client, path.read_bytes(), 'vorspann.mp4')
+    assert response.status_code == 201, response.content
+    assert response.json()['clips'][0]['name'] == 'vorspann'
+    return TitleClip.objects.get()
+
+
+def _upload(client, content, name):
+    return client.post(reverse('tools:titles_clips'), {'file': SimpleUploadedFile(name, content)})
+
+
+def _with_clip(clip, where='clip'):
+    design = titles.default_design()
+    design['clips']['intro'], design['where']['start'] = clip.pk, where
+    design['intro']['groups'][0].update(at=.5, seconds=2, plate='#000000', opacity=100)
+    return design
+
+
+def test_which_parts_show_the_texts():
+    design = titles.default_design()
+    assert titles.shown_parts(design) == ['start', 'end']
+    design['where'] = {'start': 'clip', 'end': 'clip'}
+    assert titles.shown_parts(design) == ['start', 'end']  # nothing to put them on
+    design['clips'] = {'intro': 1, 'outro': 2}
+    assert titles.shown_parts(design) == ['intro', 'outro']
+    design['where'] = {'start': 'both', 'end': 'video'}
+    assert titles.shown_parts(design) == ['intro', 'start', 'end']
+
+
+def test_a_clip_is_put_before_the_video(job, clip):
+    with mock.patch.object(render_video_task, 'delay'):
+        assert job.post('render', design=_with_clip(clip)).status_code == 200
+    operation = FileOperation.objects.get(operation_type='RENDER')
+    render_video_task(operation.pk)
+    operation.refresh_from_db()
+    assert (operation.status, operation.error_message) == ('SUCCESS', '')
+    made = job.folder / operation.video_file.file_path
+    assert abs(_length(made, 'v') - 13) < .05 and abs(_length(made, 'a') - 13) < .05
+    # The titles are on the clip, the start of the video has none, its end has them.
+    assert [bool(_changed(made, second)) for second in (.2, 1.5, 2.9, 5, 9)] == [False, True, False, False, True]
+
+
+def test_frames_and_sample_of_a_clip(job, admin_client, clip, tmp_path):
+    query = f'?part=intro&clip={clip.pk}'
+    for what in ('frame', 'strip'):
+        assert admin_client.get(job.url(what) + query + '&t=1')['Content-Type'] == 'image/jpeg'
+        assert admin_client.get(job.url(what) + '?part=intro').status_code == 404
+        assert admin_client.get(job.url(what) + '?part=intro&t=1&clip=99999').status_code == 400
+    path = tmp_path / 'sample.mp4'
+    path.write_bytes(job.post('sample', design=_with_clip(clip), part='intro').content)
+    assert abs(_length(path, 'v') - 3) < .1 and _changed(path, 1.5)
+
+
+def test_only_short_videos_become_clips(job, admin_client, film):
+    assert _upload(admin_client, b'no video', 'a.mp4').status_code == 400
+    assert _upload(admin_client, b'no video', 'a.exe').status_code == 400
+    with mock.patch('tools.title_sets_api.LONGEST_CLIP', 5):
+        assert '5' in _upload(admin_client, film.read_bytes(), 'lang.mp4').json()['error']
+    assert not TitleClip.objects.exists()
+    assert not [path for path in (job.folder / 'media').rglob('*') if path.is_file()]
+
+
+def test_a_clip_that_is_needed_stays(job, admin_client, clip):
+    url, path = reverse('tools:titles_clip', args=[clip.pk]), Path(clip.file.path)
+    used = TitleSet.objects.create(name='Magazin', design=_with_clip(clip))
+    assert 'Magazin' in admin_client.delete(url).json()['error']
+    used.delete()
+    job.post('save', design=_with_clip(clip), revision=0)
+    answer = admin_client.delete(url)
+    assert answer.status_code == 409 and '4711' in answer.json()['error'] and path.exists()
+    assert admin_client.delete(url + '?sure=1').status_code == 200 and not path.exists()
+    # The video that has chosen it cannot be made without it.
+    answer = job.post('render', design=_with_clip(clip))
+    assert answer.status_code == 400 and answer.json()['error']
+    assert admin_client.get(job.url('editor')).status_code == 200
+
+
+def test_sets_are_shared_and_have_no_texts(job, admin_client):
+    design = titles.default_design()
+    design['texts'] = {'title': 'Nur hier'}
+    design['end']['lines']['channel']['on'] = False
+    url = reverse('tools:titles_sets')
+    created = job.post('', url=url, name=' Magazin ', design=design)
+    assert created.status_code == 201
+    entry = created.json()['sets'][0]
+    assert entry['name'] == 'Magazin' and entry['design']['texts'] == {}
+    assert not entry['design']['end']['lines']['channel']['on']
+    assert job.post('', url=url, name='magazin', design=design).status_code == 400
+    assert job.post('', url=url, name=' ', design=design).status_code == 400
+    assert admin_client.get(entry['picture'])['Content-Type'] == 'image/png'
+
+    other = TitleSet.objects.create(name='Alt', is_default=True)
+    one = reverse('tools:titles_set', args=[entry['id']])
+    job.post('', url=one, default=True, name='Neu')
+    other.refresh_from_db()
+    assert not other.is_default
+    # A video nobody has worked on starts with the default set.
+    assert admin_client.get(job.url('editor')).context['start']['design'] == entry['design']
+    assert admin_client.delete(one).json()['sets'][0]['name'] == 'Alt'
+
+
+def test_a_set_with_a_clip_has_a_picture(job, admin_client, clip):
+    item = TitleSet.objects.create(name='Mit Clip', design=_with_clip(clip))
+    picture = Image.open(io.BytesIO(admin_client.get(reverse('tools:titles_set_picture', args=[item.pk])).content))
+    assert picture.getpixel((5, 5)) == (48, 48, 48, 255)
+
+
+def test_one_command_makes_three_videos_with_a_set(job, admin_client, clip):
+    videos = [job.video, job.add_video(4712), job.add_video(4713)]
+    own = titles.default_design()
+    own['texts'], own['intro']['lines']['title']['on'] = {'title': 'Eigener'}, False
+    VideoTitles.objects.create(number=4712, design=own, revision=1)
+    item = TitleSet.objects.create(name='Mit Clip', design=_with_clip(clip))
+
+    response = admin_client.post(reverse('admin:media_files_videofile_changelist'), {
+        'action': 'titles_set_action', '_selected_action': [video.pk for video in videos]})
+    page = admin_client.get(response.url)
+    assert page.context['choices'][0]['id'] == str(item.pk)
+    assert [bool(video['off']) for video in page.context['videos']].count(True) == 1
+
+    many = reverse('tools:titles_many')
+    numbers = page.context['start']['numbers']
+    assert job.post('', url=many, action='set', set='nothing', numbers=numbers).status_code == 400
+    with mock.patch.object(render_video_task, 'delay') as delay:
+        answer = job.post('', url=many, action='set', set=str(item.pk), numbers=numbers).json()
+    assert delay.call_count == 3 and not answer['refused']
+    saved = VideoTitles.objects.get(number=4712)
+    assert saved.design['texts'] == {'title': 'Eigener'} and saved.design['clips']['intro'] == clip.pk
+    assert not saved.design['intro']['lines']['title']['on'] and saved.design['intro']['lines']['channel']['on']
+
+
+def test_the_former_action_becomes_a_set(job, clip, tmp_path):
+    from django.apps import apps
+    migration = importlib.import_module('tools.migrations.0029_first_title_set')
+    TitleClip.objects.all().delete()
+    migration.create(apps, None)
+    assert not TitleSet.objects.exists()
+    folder = tmp_path / 'media/intro_outro'
+    folder.mkdir(parents=True)
+    for name in ('intro.mp4', 'outro.mp4'):
+        (folder / name).write_bytes(Path(clip.file.path).read_bytes())
+    for _again in range(2):
+        migration.create(apps, None)
+    design = TitleSet.objects.get().design
+    assert TitleClip.objects.count() == 2
+    cleaned = titles.clean_design(design)
+    assert titles.shown_parts(cleaned) == ['intro', 'outro']
+    assert [group['lines'] for group in cleaned['outro']['groups']] == [[line] for line in titles.LINES]
+    for which in ('intro', 'outro'):
+        assert all(cleaned[which]['groups'][n] | group == cleaned[which]['groups'][n]
+                   for n, group in enumerate(design[which]['groups']))
+
+
+def test_a_render_of_the_old_kind_is_explained(job):
+    operation = FileOperation.objects.create(
+        video_file=job.video, operation_type='RENDER', status='IN_PROGRESS',
+        details={'source_video_id': job.video.pk, 'overlay_type': 'full_intro_outro'})
+    try:
+        render_video_task(operation.pk)
+    except Exception:
+        pass
+    operation.refresh_from_db()
+    assert operation.status == 'FAILED' and operation.error_message
+
+
+def test_a_broken_source_ends_the_operation(job):
+    """It stayed in progress, so that the video could not be encoded for 12 hours."""
+    with mock.patch.object(render_video_task, 'delay'):
+        job.post('render', design=titles.default_design())
+    operation = FileOperation.objects.get(operation_type='RENDER')
+    with mock.patch.object(ffmpeg, '_run', side_effect=ffmpeg.FfmpegError('broken')):
+        with pytest.raises(ffmpeg.FfmpegError):
+            render_video_task(operation.pk)
+    operation.refresh_from_db()
+    assert (operation.status, operation.error_message) == ('FAILED', 'broken')

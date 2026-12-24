@@ -58,7 +58,7 @@ KAPITEL: Tuple[Kapitel, ...] = (
             'Eigentümer festlegen, Etikett drucken und aufkleben, ausleihen '
             '(geführt oder mit dem Scanner) und zurücknehmen.'
         ),
-        version='4.107.0',
+        version='4.108.0',
         stand=date(2026, 12, 24),
         icon='inventory_2',
         requires=('inventory', 'rental'),
@@ -84,7 +84,7 @@ KAPITEL: Tuple[Kapitel, ...] = (
             'eine Freigabe veröffentlicht ihn auf Instagram, Facebook und der '
             'Website, jeweils mit eigenem Text.'
         ),
-        version='4.107.0',
+        version='4.108.0',
         stand=date(2026, 12, 24),
         icon='campaign',
         requires=('beitraege',),
@@ -106,7 +106,7 @@ KAPITEL: Tuple[Kapitel, ...] = (
             'eigenen Zahlen als Bild für Storys und YouTube, erstellt und per '
             'E-Mail verschickt mit zwei Knöpfen; dazu das Jahr des ganzen Kanals.'
         ),
-        version='4.107.0',
+        version='4.108.0',
         stand=date(2026, 12, 24),
         icon='auto_awesome',
         requires=('rueckblick',),
@@ -122,7 +122,7 @@ KAPITEL: Tuple[Kapitel, ...] = (
             'der gemeinsamen Bibliothek übernehmen, Dauer, Musik und Gestaltung '
             'einstellen, Vorschau ansehen, kopieren und vor dem Aufräumen schützen.'
         ),
-        version='4.107.0',
+        version='4.108.0',
         stand=date(2026, 12, 24),
         icon='slideshow',
         requires=('tools',),
@@ -143,7 +143,7 @@ KAPITEL: Tuple[Kapitel, ...] = (
             'Was „Nicht sendefähig“ und „Hinweis“ im Sendeplan bedeuten und wie '
             'aus einem unpassenden Video mit einem Knopf eine passende Version wird.'
         ),
-        version='4.107.0',
+        version='4.108.0',
         stand=date(2026, 12, 24),
         icon='fact_check',
         requires=('media_files', 'planung'),
@@ -158,18 +158,21 @@ KAPITEL: Tuple[Kapitel, ...] = (
         title='Texteinblendungen',
         summary=(
             'Titel, Sendeverantwortung und Sender an Anfang und Ende eines Videos '
-            'einblenden, mit der Maus direkt auf dem Bild, auch für mehrere Videos.'
+            'einblenden, mit Vorlagen, Vor- und Abspann, auch für mehrere Videos.'
         ),
-        version='4.107.0',
+        version='4.108.0',
         stand=date(2026, 12, 24),
         icon='title',
         requires=('tools', 'media_files'),
         pfade=(
             'tools/titles_api.py',
+            'tools/title_sets_api.py',
             'tools/services/titles.py',
+            'tools/services/title_clips.py',
             'tools/static/tools/titles_editor.js',
             'tools/templates/tools/titles_editor.html',
             'tools/templates/tools/titles_select.html',
+            'tools/templates/tools/titles_batch.html',
         ),
     ),
     Kapitel(
@@ -180,7 +183,7 @@ KAPITEL: Tuple[Kapitel, ...] = (
             'Feld für Feld, Benachrichtigungen, Stammdaten, periodische Aufgaben '
             'und was nur in der .env eingestellt wird.'
         ),
-        version='4.107.0',
+        version='4.108.0',
         stand=date(2026, 12, 24),
         icon='settings',
         pfade=(

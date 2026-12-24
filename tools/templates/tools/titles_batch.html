@@ -1,0 +1,113 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+{% load i18n %}
+
+{% block title %}{% trans 'Titles on the video' %} - {{ block.super }}{% endblock %}
+{% block content_title %}{% if ADMIN_UNFOLD_ENABLED %}{% trans 'Titles on the video' %}{% else %}{{ block.super }}{% endif %}{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">{% trans 'Home' %}</a>
+    &rsaquo; <a href="{% url 'tools:index' %}">{% trans 'Tools' %}</a>
+    &rsaquo; <a href="{% url 'tools:video_render_select' %}">{% trans 'Titles on the video' %}</a>
+    &rsaquo; {% trans 'Create with a set' %}
+</div>
+{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'tools/slideshow_editor.css' %}">
+<link rel="stylesheet" href="{% static 'tools/titles_editor.css' %}">
+{% endblock %}
+
+{% block content %}
+<form class="editor titles titles-batch" id="batch">
+    {% csrf_token %}
+    <div class="editor-note is-error" id="problem" role="alert" hidden></div>
+    <div class="section">
+        <h2>{% trans '1. Choose a set' %}</h2>
+        <div class="titles-choices">
+            {% for choice in choices %}
+            <label>
+                <img src="{{ choice.picture }}" alt="">
+                <span><input type="radio" name="set" value="{{ choice.id }}"{% if forloop.first %} checked{% endif %}> {{ choice.name }}
+                    {% if choice.clips %}<small>{% trans 'with clips' %}</small>{% endif %}</span>
+            </label>
+            {% endfor %}
+        </div>
+    </div>
+    <div class="section">
+        <h2>{% trans '2. Create the videos' %}</h2>
+        <table class="titles-videos">
+            {% for video in videos %}
+            <tr>
+                <td><b>{{ video.number }}</b> {{ video.title }}</td>
+                <td>{% if video.off %}{% trans 'stays switched off:' %} {{ video.off|join:', ' }}{% endif %}</td>
+                <td data-number="{{ video.number }}" data-state="{{ video.state }}" role="status"></td>
+            </tr>
+            {% endfor %}
+        </table>
+        <p class="editor-hint">{% trans 'Every video gets a new version, the original stays. Lines switched off for a video in the editor stay switched off.' %}</p>
+        <div class="editor-row">
+            <button type="submit" class="editor-button is-primary">{% trans 'Create videos' %}</button>
+            <a class="editor-button" href="{{ editor_url }}">{% trans 'Look at them in the editor first' %}</a>
+        </div>
+    </div>
+</form>
+{{ start|json_script:"batchStart" }}
+<script>
+(function () {
+    'use strict';
+    const info = JSON.parse(document.getElementById('batchStart').textContent);
+    const form = document.getElementById('batch');
+    const problem = document.getElementById('problem');
+    const button = form.querySelector('[type=submit]');
+    const words = {
+        running: "{% trans 'being created' %}", success: "{% trans 'version is ready' %}", failed: "{% trans 'failed' %}",
+        failure: "{% trans 'That did not work. Please try again.' %}" };
+    let refused = {};
+
+    function show(videos) {
+        for (const video of videos) {
+            form.querySelector('[data-number="' + video.number + '"]').textContent =
+                refused[video.number] || words[video.state] || '';
+        }
+        if (videos.some(video => video.state === 'running')) setTimeout(ask, 6000);
+    }
+
+    async function answerOf(response) {
+        const answer = await response.json().catch(() => ({}));
+        if (!response.ok) throw new Error(answer.error || words.failure);
+        return answer;
+    }
+
+    async function ask() {
+        try {
+            show((await answerOf(await fetch(info.url + '?numbers=' + info.numbers.join(',')))).videos);
+        } catch (error) {
+            setTimeout(ask, 15000);
+        }
+    }
+
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        button.disabled = true;
+        problem.hidden = true;
+        try {
+            const answer = await answerOf(await fetch(info.url, {
+                method: 'POST',
+                body: JSON.stringify({ action: 'set', set: form.elements.set.value, numbers: info.numbers }),
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': form.elements.csrfmiddlewaretoken.value } }));
+            refused = Object.fromEntries(answer.refused.map(item => [item.number, item.error]));
+            show(answer.videos);
+        } catch (error) {
+            problem.textContent = error.message;
+            problem.hidden = false;
+        }
+        button.disabled = false;
+    });
+
+    show([...form.querySelectorAll('[data-number]')].map(cell => ({ number: cell.dataset.number, state: cell.dataset.state })));
+}());
+</script>
+{% endblock %}

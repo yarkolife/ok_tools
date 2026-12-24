@@ -1,6 +1,9 @@
 """Encode a video again in the format of the channel, without overlays."""
 
 from datetime import timedelta
+from django.conf import settings
+from django.urls import NoReverseMatch
+from django.urls import reverse
 from django.utils import timezone
 from media_files.models import FileOperation
 from media_files.models import VideoFile
@@ -93,3 +96,13 @@ def queue_plain_encode(source, user, encode_name: str, /, **details) -> VideoFil
         operation.save(update_fields=['status', 'error_message'])
         raise
     return video
+
+
+def titles_url(video) -> str:
+    """Address of the editor for titles on this video; empty without the tools."""
+    if not getattr(settings, 'TOOLS_ENABLED', False):
+        return ''
+    try:
+        return reverse('tools:video_render', args=[video.pk])
+    except NoReverseMatch:
+        return ''
