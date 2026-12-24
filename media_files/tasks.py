@@ -12,6 +12,7 @@ from media_files.models import VideoFile
 from pathlib import Path
 import logging
 import os
+import tempfile
 
 
 logger = logging.getLogger(__name__)
@@ -320,11 +321,22 @@ def render_video_task(operation_id):
             abs_out.parent.mkdir(parents=True, exist_ok=True)
 
             logger.info("Plain encode: %s -> %s (encode=%s)", source_path, abs_out, encode.name)
-            render_plain_encode(
-                main_video=str(source_path),
-                output_mp4=str(abs_out),
-                encode=encode,
-            )
+            titles = details.get("titles")
+            with tempfile.TemporaryDirectory(prefix="oktools_titles_") as folder:
+                pictures = blurs = ()
+                if titles:
+                    from media_files.rendering.ffmpeg import _duration_seconds
+                    from tools.services import titles as titles_service
+                    pictures, blurs = titles_service.pictures(
+                        titles_service.clean_design(titles["design"]), titles["texts"],
+                        (encode.width, encode.height), _duration_seconds(str(source_path)), Path(folder))
+                render_plain_encode(
+                    main_video=str(source_path),
+                    output_mp4=str(abs_out),
+                    encode=encode,
+                    pictures=pictures,
+                    blurs=blurs,
+                )
 
             with transaction.atomic():
                 metadata = extract_video_metadata_fast(str(abs_out))
@@ -348,6 +360,10 @@ def render_video_task(operation_id):
 
                 operation.status = "SUCCESS"
                 operation.save(update_fields=["status"])
+                if titles:
+                    from tools.models import VideoTitles
+                    VideoTitles.objects.update_or_create(
+                        number=new_video.number, defaults={'rendered_at': timezone.now()})
 
             logger.info("Successfully rendered plain encode for operation_id=%s, video_id=%s", operation_id, new_video.id)
             from django.apps import apps

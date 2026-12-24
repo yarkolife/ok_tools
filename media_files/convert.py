@@ -57,8 +57,11 @@ def _free_name(source) -> Path | None:
     return None
 
 
-def queue_plain_encode(source, user, encode_name: str) -> VideoFile:
-    """Queue the encoding; returns the new version, which is not available yet."""
+def queue_plain_encode(source, user, encode_name: str, /, **details) -> VideoFile:
+    """Queue the encoding; returns the new version, which is not available yet.
+
+    ``details`` are stored with the operation; ``titles`` puts titles on the video.
+    """
     from media_files.tasks import render_video_task
 
     path = _free_name(source)
@@ -80,6 +83,7 @@ def queue_plain_encode(source, user, encode_name: str) -> VideoFile:
             'elements': {},
             'styles': {},
             'overlay_texts': {},
+            **details,
         })
     try:
         render_video_task.delay(operation.id)

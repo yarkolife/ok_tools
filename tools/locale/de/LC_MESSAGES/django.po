@@ -4946,3 +4946,282 @@ msgstr "Trotzdem verwenden?"
 
 #~ msgid "Instagram posts"
 #~ msgstr "Instagram-Posts"
+
+msgid "No line is switched on."
+msgstr "Keine Zeile ist eingeschaltet."
+
+msgid "This video is already being encoded. Please wait until it is finished."
+msgstr "Dieses Video wird bereits umgewandelt. Bitte warten Sie, bis es fertig ist."
+
+msgid "Titles"
+msgstr "Texteinblendungen"
+
+msgid "The video file cannot be read."
+msgstr "Die Videodatei kann nicht gelesen werden."
+
+msgid "Channel and year"
+msgstr "Sender und Jahr"
+
+msgid "The video file cannot be reached at the moment."
+msgstr "Die Videodatei ist im Moment nicht erreichbar."
+
+msgid "The titles are missing in the request."
+msgstr "In der Anfrage fehlen die Texteinblendungen."
+
+msgid "Somebody else"
+msgstr "Jemand anderes"
+
+msgid "No license with this number."
+msgstr "Zu dieser Nummer gibt es keine Freistellung."
+
+msgid "No line is switched on here."
+msgstr "Hier ist keine Zeile eingeschaltet."
+
+msgid "The sample could not be made."
+msgstr "Der Ausschnitt konnte nicht erstellt werden."
+
+msgid "{name} has changed these titles in the meantime. Please reload the page."
+msgstr "{name} hat diese Texteinblendungen inzwischen geändert. Bitte laden Sie die Seite neu."
+
+msgid "Plate"
+msgstr "Fläche"
+
+msgid "Plate with a coloured line"
+msgstr "Fläche mit farbiger Linie"
+
+msgid "Full width"
+msgstr "Volle Breite"
+
+msgid "Text with outline"
+msgstr "Text mit Kontur"
+
+msgid "Text only"
+msgstr "Nur Text"
+
+msgid "Fade in"
+msgstr "Einblenden"
+
+msgid "Slide up"
+msgstr "Von unten hereinfahren"
+
+msgid "No effect"
+msgstr "Ohne Effekt"
+
+msgid "Plate at the bottom"
+msgstr "Fläche unten"
+
+msgid "Coloured line"
+msgstr "Farbige Linie"
+
+msgid "Card at the top left"
+msgstr "Karte oben links"
+
+msgid "Blurred picture"
+msgstr "Unscharfes Bild"
+
+msgid "Channel, year"
+msgstr "Sender, Jahr"
+
+msgid "Titles on the video"
+msgstr "Texteinblendungen"
+
+msgid "Check"
+msgstr "Prüfen"
+
+msgid "Create video"
+msgstr "Video erstellen"
+
+msgid "Texts and switched off lines of the other videos stay as they are."
+msgstr "Texte und ausgeschaltete Zeilen der anderen Videos bleiben, wie sie sind."
+
+msgid "Use this look for all"
+msgstr "Aussehen für alle übernehmen"
+
+msgid "Create all videos"
+msgstr "Alle Videos erstellen"
+
+msgid "Look"
+msgstr "Aussehen"
+
+msgid "Start of the video"
+msgstr "Anfang"
+
+msgid "End of the video"
+msgstr "Ende"
+
+msgid "Safe area"
+msgstr "Sicherer Bereich"
+
+msgid "Time in the video"
+msgstr "Zeitpunkt im Video"
+
+msgid "Drag the text on the picture. The bars set when it is shown, their right edge for how long. Take the tick away if the video already shows a line."
+msgstr "Ziehen Sie den Text direkt auf dem Bild. Die Balken bestimmen, wann er erscheint, ihr rechter Rand, wie lange. Nehmen Sie den Haken weg, wenn eine Zeile im Video schon vorkommt."
+
+msgid "Text (only for this video)"
+msgstr "Text (nur für dieses Video)"
+
+msgid "Text of the license again"
+msgstr "Wieder Text der Freistellung"
+
+msgid "Size of this line"
+msgstr "Größe dieser Zeile"
+
+msgid "Text colour"
+msgstr "Textfarbe"
+
+msgid "Group"
+msgstr "Gruppe"
+
+msgid "Line"
+msgstr "Linie"
+
+msgid "Opacity of the plate"
+msgstr "Deckkraft der Fläche"
+
+msgid "Size of the group"
+msgstr "Größe der Gruppe"
+
+msgid "Greatest width"
+msgstr "Größte Breite"
+
+msgid "Font"
+msgstr "Schrift"
+
+msgid "Appearance"
+msgstr "Erscheinen"
+
+msgid "Picture"
+msgstr "Bild"
+
+msgid "Blur the video behind the text"
+msgstr "Video hinter dem Text unscharf"
+
+msgid "Logo of the channel"
+msgstr "Logo des Senders"
+
+msgid "Top left"
+msgstr "Oben links"
+
+msgid "Top right"
+msgstr "Oben rechts"
+
+msgid "Bottom right"
+msgstr "Unten rechts"
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "Not saved, trying again"
+msgstr "Nicht gespeichert, neuer Versuch folgt"
+
+msgid "The last change is not saved yet."
+msgstr "Die letzte Änderung ist noch nicht gespeichert."
+
+msgid "Reload"
+msgstr "Neu laden"
+
+msgid "As at the start"
+msgstr "Wie am Anfang"
+
+msgid "As at the end"
+msgstr "Wie am Ende"
+
+msgid "Take out of the group"
+msgstr "Aus der Gruppe lösen"
+
+msgid "Back to the group"
+msgstr "Zurück in die Gruppe"
+
+msgid "The text is outside of the safe area; some televisions cut the picture off there."
+msgstr "Der Text liegt außerhalb des sicheren Bereichs; manche Fernseher schneiden das Bild dort ab."
+
+msgid "Two texts lie on top of each other."
+msgstr "Zwei Texte liegen übereinander."
+
+msgid "The license has no text for this line."
+msgstr "Die Freistellung hat für diese Zeile keinen Text."
+
+msgid "End −{seconds} s"
+msgstr "Ende −{seconds} s"
+
+msgid "{seconds} s"
+msgstr "{seconds} s"
+
+msgid "The sample is being made …"
+msgstr "Der Ausschnitt wird erstellt …"
+
+msgid "The video is being created. You can close this page."
+msgstr "Das Video wird erstellt. Sie können diese Seite schließen."
+
+msgid "The video is ready:"
+msgstr "Das Video ist fertig:"
+
+msgid "The video could not be created:"
+msgstr "Das Video konnte nicht erstellt werden:"
+
+msgid "That did not work. Please try again."
+msgstr "Das hat nicht geklappt. Bitte versuchen Sie es noch einmal."
+
+msgid "Position {number}"
+msgstr "Position {number}"
+
+msgid "{count} videos selected"
+msgstr "{count} Videos ausgewählt"
+
+msgid "All videos have this look now. Check their pictures before creating them."
+msgstr "Alle Videos haben jetzt dieses Aussehen. Sehen Sie sich die Bilder an, bevor Sie sie erstellen."
+
+msgid "Videos being created: {count}"
+msgstr "Videos in Arbeit: {count}"
+
+msgid "Create new versions of {count} videos?"
+msgstr "Neue Fassungen von {count} Videos erstellen?"
+
+msgid "being created"
+msgstr "in Arbeit"
+
+msgid "version is ready"
+msgstr "fertig"
+
+msgid "failed"
+msgstr "fehlgeschlagen"
+
+msgid "The picture cannot be loaded."
+msgstr "Das Bild kann nicht geladen werden."
+
+msgid "The new version is made from %(name)s; this file stays as it is."
+msgstr "Die neue Fassung entsteht aus %(name)s; diese Datei bleibt, wie sie ist."
+
+msgid "Open a video"
+msgstr "Video öffnen"
+
+msgid "License number, several with commas"
+msgstr "Freistellungsnummer, mehrere mit Komma"
+
+msgid "The same is possible in the list of video files: select the videos and choose the action \"Titles on the video\"."
+msgstr "Das geht auch in der Liste der Videodateien: Videos auswählen und die Aktion „Texteinblendungen: Editor öffnen“ wählen."
+
+msgid "Upload a video that is not in the list yet"
+msgstr "Video hochladen, das noch nicht in der Liste ist"
+
+msgid "License number"
+msgstr "Freistellungsnummer"
+
+msgid "File"
+msgstr "Datei"
+
+msgid "Put title, subtitle, broadcast responsibility and channel on the start and the end of a video, with the mouse directly on the picture"
+msgstr "Titel, Untertitel, Sendeverantwortung und Sender an Anfang und Ende eines Videos einblenden, mit der Maus direkt auf dem Bild"
+
+msgid "Titles on a video"
+msgstr "Texteinblendungen eines Videos"
+
+msgid "Titles on videos"
+msgstr "Texteinblendungen"
+
+msgid "Number"
+msgstr "Nummer"
+
+msgid "Open the editor"
+msgstr "Editor öffnen"

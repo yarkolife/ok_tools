@@ -1,3 +1,19 @@
+2026-12-24 (Version 4.107.0)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: Migration
+
+* **tools: editor for the titles on a video (*Texteinblendungen*)**
+  * Title, subtitle, broadcast responsibility and channel with year stand on the real picture of the video and are moved with the mouse, separately for the start and the end. Seven looks to begin with; colours, plate, font, size, appearance, blurred video behind the text, and the logo of the channel if there is one.
+  * Every line can be switched off when the author has already put it into the video, and taken out of the group to stand elsewhere. Long texts wrap and get smaller, they are never cut off. Texts changed here belong to this video only.
+  * A time line for the first and last 30 seconds sets when a text appears and for how long (1 to 15 s). *Prüfen* shows a short piece of the start and the end within seconds, *Video erstellen* makes the new version `_vN` from the original in the format of the encoding preset.
+  * New action *Texteinblendungen: Editor öffnen* in the list of video files, for one or up to 50 videos. With several, the look of one can be taken over for all, and all are created with one button; refused ones are named with the reason.
+  * The settings are saved by themselves and can be opened again. If the number is in a saved plan for today or later, the new version is copied into the week folder.
+  * The editor replaces the page *Video Rendering (Overlays)*. The actions in the list of video files with the old presets and the intro/outro clips stay for now.
+* Fixed: a film without sound could get a silent sound track longer than the picture. Both now have the same length.
+* New manual chapter *Texteinblendungen*.
+
 2026-12-24 (Version 4.106.0)
 ============================
 

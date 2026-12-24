@@ -7,6 +7,7 @@ from .presets import resolve_preset_asset_path
 from .templates import TemplateContext
 from .templates import render_text_template
 from dataclasses import dataclass
+from dataclasses import replace
 from django.utils.translation import gettext as _
 from media_files.utils import extract_video_metadata
 from pathlib import Path
@@ -118,6 +119,18 @@ def _duration_seconds(path: str) -> float:
     if not dur:
         return 0.0
     return float(dur.total_seconds())
+
+
+def _picture_seconds(path: str) -> float:
+    """Length of the video stream; of the whole file if the stream does not tell."""
+    result = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=duration",
+         "-of", "csv=p=0", path],
+        capture_output=True, text=True, timeout=60)
+    try:
+        return float(result.stdout.split()[0].strip(","))
+    except (IndexError, ValueError):
+        return _duration_seconds(path)
 
 
 def _source_fps(path: str) -> Optional[float]:
@@ -1545,16 +1558,82 @@ def render_with_overlays_on_main_edges(
         return RenderArtifacts(output_mp4=str(out_path))
 
 
+@dataclass(frozen=True)
+class TimedPicture:
+    """A picture with transparency above the video for some seconds."""
+
+    path: str
+    x: int
+    y: int
+    start: float
+    seconds: float
+    fade: float = 0.0  # seconds to appear and to disappear
+    rise: int = 0      # pixels it comes up while appearing
+
+
+@dataclass(frozen=True)
+class Blur:
+    """Seconds in which the video itself is out of focus."""
+
+    start: float
+    seconds: float
+    sigma: float
+
+
+BLUR_STEPS = 10  # changes of the blur while it comes and goes, 0.04 s each
+
+
+def _blur_filters(number: int, blur: Blur) -> str:
+    """The filter is switched off outside of its time and costs nothing there."""
+    name = f"gblur@blur{number}"
+    end = blur.start + blur.seconds
+    commands = []
+    for step in range(1, BLUR_STEPS + 1):
+        sigma = max(0.1, blur.sigma * step / BLUR_STEPS)
+        for at in (blur.start + (step - 1) * 0.04, end - step * 0.04):
+            commands.append((at, f"{at:.3f} {name} sigma {sigma:.2f}, {name} sigmaV {sigma:.2f}"))
+    script = ";".join(command for _at, command in sorted(commands))
+    return (f"sendcmd=c='{script}',"
+            f"{name}=sigma=0.1:enable='between(t,{blur.start:.3f},{end:.3f})'")
+
+
+def _picture_graph(base: str, encode: EncodePreset, pictures, blurs) -> Tuple[List[str], str]:
+    """Inputs and filter graph that end with the video ``[picture]``."""
+    chain = ",".join([base, *(_blur_filters(n, blur) for n, blur in enumerate(blurs))])
+    inputs: List[str] = []
+    steps = [f"[0:v:0]{chain}[v0]"]
+    # Without the matrix ffmpeg converts with the one for SD and changes colours.
+    matrix = "bt709" if encode.height >= 720 else "bt601"
+    for number, picture in enumerate(pictures, start=1):
+        inputs += ["-loop", "1", "-framerate", str(encode.fps), "-t", f"{picture.seconds:.3f}", "-i", picture.path]
+        fades = ""
+        if picture.fade:
+            out = picture.seconds - picture.fade
+            fades = (f",fade=t=in:st=0:d={picture.fade:.3f}:alpha=1"
+                     f",fade=t=out:st={out:.3f}:d={picture.fade:.3f}:alpha=1")
+        y = str(picture.y)
+        if picture.rise:
+            y = f"'{picture.y}+{picture.rise}*pow(1-min(1,max(0,t-{picture.start:.3f})/{max(picture.fade, 0.1):.3f}),2)'"
+        steps.append(
+            f"[{number}:v]scale=out_color_matrix={matrix}:out_range=tv,format=yuva420p{fades},"
+            f"setpts=PTS-STARTPTS+{picture.start:.3f}/TB[p{number}]")
+        steps.append(f"[v{number - 1}][p{number}]overlay=x={picture.x}:y={y}:eof_action=pass[v{number}]")
+    steps.append(f"[v{len(pictures)}]format={encode.pix_fmt}[picture]")
+    return inputs, ";".join(steps)
+
+
 def render_plain_encode(
     *,
     main_video: str,
     output_mp4: str,
     encode: EncodePreset,
+    pictures=(),
+    blurs=(),
 ) -> RenderArtifacts:
     """
-    Render a plain encode without overlays or intro/outro clips.
+    Encode a video again in one pass, with pictures above it if any are given.
 
-    Single-pass transcode using the given encode preset.
+    The length and the sound are those of the source.
     """
     out_path = Path(output_mp4)
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -1564,35 +1643,71 @@ def render_plain_encode(
     if is_vfr:
         logger.info("VFR detected for %s, keeping fps filter", main_video)
 
-    vf = _base_video_filters(encode, source_fps=source_fps, is_vfr=is_vfr)
-    cmd: List[str] = ["ffmpeg", "-y", "-i", main_video]
+    base = _base_video_filters(encode, source_fps=source_fps, is_vfr=is_vfr)
+    inputs, graph = _picture_graph(base, encode, pictures, blurs)
+    cmd: List[str] = ["ffmpeg", "-y", "-i", main_video, *inputs]
 
     has_audio = _has_audio(main_video)
     if not has_audio:
-        cmd.extend(
-            [
-                "-f",
-                "lavfi",
-                "-i",
-                f"anullsrc=channel_layout=stereo:sample_rate={encode.audio_sample_rate}",
-            ]
-        )
-
-    cmd.extend(["-vf", vf])
-    cmd.extend(["-map", "0:v:0"])
-    if has_audio:
-        cmd.extend(["-map", "0:a?"])
-    else:
-        cmd.extend(["-map", "1:a"])
+        cmd.extend(["-f", "lavfi", "-i", f"anullsrc=channel_layout=stereo:sample_rate={encode.audio_sample_rate}"])
+    cmd.extend(["-filter_complex", graph, "-map", "[picture]"])
+    cmd.extend(["-map", "0:a?" if has_audio else f"{len(pictures) + 1}:a"])
 
     # Silence after the sound: "-shortest" must end the file with the picture,
-    # not cut off the credits of a film whose sound ends earlier.
-    cmd.extend(f"{arg},apad" if arg == LOUDNORM_FILTER else arg for arg in _encode_args(encode))
+    # not cut off the credits of a film whose sound ends earlier. The silence
+    # needs an end of its own: with a slow picture endless silence runs so far
+    # ahead that "-shortest" does not remove it any more.
+    until = _picture_seconds(main_video)
+    silence = f"apad=whole_dur={until + 0.2:.3f}" if until > 0 else "apad"
+    cmd.extend(f"{arg},{silence}" if arg == LOUDNORM_FILTER else arg for arg in _encode_args(encode))
     cmd.extend(disa_mp4_args(encode.vcodec))
     cmd.extend(["-shortest", str(out_path)])
     _run(cmd, timeout=_render_timeout(_duration_seconds(main_video)))
 
     return RenderArtifacts(output_mp4=str(out_path))
+
+
+def render_sample(main_video: str, output_mp4: str, encode: EncodePreset, start: float, seconds: float,
+                  pictures=(), blurs=(), width: int = 960) -> None:
+    """A small, quickly made piece of the video with the same pictures."""
+    def moved(items):
+        return [replace(item, start=max(0.0, item.start - start)) for item in items]
+
+    base = _base_video_filters(
+        encode, source_fps=_source_fps(main_video), is_vfr=_source_is_vfr(main_video))
+    inputs, graph = _picture_graph(base, encode, moved(pictures), moved(blurs))
+    cmd = ["ffmpeg", "-y", "-v", "error", "-ss", f"{start:.3f}", "-t", f"{seconds:.3f}", "-i", main_video, *inputs,
+           "-filter_complex", f"{graph};[picture]scale={width}:-2[small]", "-map", "[small]", "-map", "0:a:0?",
+           "-c:v", "libx264", "-preset", "veryfast", "-crf", "23", "-threads", "4", "-c:a", "aac", "-ac", "2",
+           # Browsers take the matrix from the size; this piece is smaller than the video.
+           *(("-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709")
+             if encode.height >= 720 else ()),
+           "-t", f"{seconds:.3f}", "-movflags", "+faststart", output_mp4]
+    _run(cmd, timeout=90)
+
+
+def grab_frame(main_video: str, encode: EncodePreset, second: float, width: int = 1280) -> bytes:
+    """One frame as JPEG, in the shape the finished video has."""
+    matrix = "bt709" if encode.height >= 720 else "bt601"
+    result = subprocess.run(
+        ["ffmpeg", "-v", "error", "-nostdin", "-ss", f"{max(0.0, second):.3f}", "-i", main_video, "-frames:v", "1",
+         "-vf", f"{_base_video_filters(encode, source_fps=encode.fps)},"
+                f"scale={width}:-2:in_color_matrix={matrix}:out_range=pc,format=yuvj420p",
+         "-q:v", "3", "-f", "mjpeg", "-"],
+        capture_output=True, timeout=40)
+    return result.stdout
+
+
+def film_strip(main_video: str, encode: EncodePreset, start: float, seconds: float, frames: int = 15,
+               width: int = 120) -> bytes:
+    """Small frames at equal distances side by side, as JPEG."""
+    result = subprocess.run(
+        ["ffmpeg", "-v", "error", "-nostdin", "-ss", f"{start:.3f}", "-t", f"{seconds:.3f}", "-i", main_video,
+         "-vf", f"{_base_video_filters(encode, source_fps=encode.fps)},fps={frames}/{seconds:.3f},"
+                f"tpad=stop_mode=clone:stop=2,scale={width}:-2,tile={frames}x1",
+         "-frames:v", "1", "-threads", "4", "-q:v", "5", "-f", "mjpeg", "-"],
+        capture_output=True, timeout=60)
+    return result.stdout
 
 
 def render_preview_overlays_on_main_edges(

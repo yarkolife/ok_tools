@@ -1,0 +1,139 @@
+{% extends "admin/base_site.html" %}
+{% load static %}
+{% load i18n %}
+
+{% block title %}{% trans 'Titles on the video' %} - {{ block.super }}{% endblock %}
+{% block content_title %}{% if ADMIN_UNFOLD_ENABLED %}{% trans 'Titles on the video' %}{% else %}{{ block.super }}{% endif %}{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">{% trans 'Home' %}</a>
+    &rsaquo; <a href="{% url 'tools:index' %}">{% trans 'Tools' %}</a>
+    &rsaquo; <a href="{% url 'tools:video_render_select' %}">{% trans 'Titles on the video' %}</a>
+    &rsaquo; {{ license.number }}
+</div>
+{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static 'tools/slideshow_editor.css' %}">
+<link rel="stylesheet" href="{% static 'tools/titles_editor.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="editor titles" id="titles">
+    {% csrf_token %}
+    <div class="editor-bar">
+        <span class="titles-name"><b>{{ license.number }}</b> {{ license.title }}</span>
+        <span class="editor-saved" id="saved" role="status"></span>
+        <button type="button" class="editor-button" id="undo" disabled>{% trans 'Undo' %}</button>
+        <button type="button" class="editor-button" id="sample">{% trans 'Check' %}</button>
+        <button type="button" class="editor-button is-primary" id="render">{% trans 'Create video' %}</button>
+    </div>
+    <div class="section titles-many" id="many" hidden>
+        <div class="editor-row">
+            <h2 id="manyName"></h2>
+            <button type="button" class="editor-button" id="manyAdopt" title="{% trans 'Texts and switched off lines of the other videos stay as they are.' %}">{% trans 'Use this look for all' %}</button>
+            <button type="button" class="editor-button is-primary" id="manyRender">{% trans 'Create all videos' %}</button>
+        </div>
+        <div class="titles-chips" id="manyList"></div>
+        <div class="titles-hint" id="manyHint" role="status"></div>
+    </div>
+    <div class="editor-note" id="job" role="status" hidden></div>
+    <div class="editor-note is-error" id="problem" role="alert"{% if not problem %} hidden{% endif %}>{{ problem }}</div>
+
+    <div class="titles-columns">
+        <div class="section titles-looks">
+            <h2>{% trans 'Look' %}</h2>
+            <div id="looks"></div>
+        </div>
+
+        <div class="section titles-main">
+            <div class="editor-row">
+                <div class="titles-parts" role="group">
+                    <button type="button" class="editor-button" data-part="start">{% trans 'Start of the video' %}</button>
+                    <button type="button" class="editor-button" data-part="end">{% trans 'End of the video' %}</button>
+                </div>
+                <button type="button" class="editor-button" id="copyPart"></button>
+                <label class="editor-label titles-safe"><input type="checkbox" id="safeBox" checked> {% trans 'Safe area' %}</label>
+            </div>
+            <div class="titles-stage" id="stage">
+                <img id="frame" alt="">
+                <div class="titles-dark" id="dark" hidden></div>
+                <img id="logo" alt="" hidden>
+                <div class="titles-area" id="area"></div>
+                <div class="titles-guide is-x" id="guideX" hidden></div>
+                <div class="titles-guide is-y" id="guideY" hidden></div>
+            </div>
+            <div class="titles-hint" id="hint" role="status"></div>
+            <div id="tracks"></div>
+            <div class="titles-track">
+                <span id="time"></span>
+                <input type="range" id="seek" min="0" step="0.04" aria-label="{% trans 'Time in the video' %}">
+            </div>
+            <p class="editor-hint">{% trans 'Drag the text on the picture. The bars set when it is shown, their right edge for how long. Take the tick away if the video already shows a line.' %}</p>
+        </div>
+
+        <div class="section titles-side">
+            <h2 id="lineName"></h2>
+            <label>{% trans 'Text (only for this video)' %}<textarea id="text" rows="3" maxlength="300"></textarea></label>
+            <button type="button" class="editor-button" id="textBack" hidden>{% trans 'Text of the license again' %}</button>
+            <label>{% trans 'Size of this line' %}<input type="range" data-line="size" min="1" max="8" step="0.1"></label>
+            <label class="is-inline">{% trans 'Text colour' %}<input type="color" data-line="color"></label>
+            <button type="button" class="editor-button" id="split"></button>
+
+            <h2>{% trans 'Group' %}</h2>
+            <label>{% trans 'Style' %}<select data-group="style"></select></label>
+            <div class="editor-row" id="plateRow">
+                <label class="is-inline">{% trans 'Plate' %}<input type="color" data-group="plate"></label>
+                <label class="is-inline" id="accentLabel">{% trans 'Line' %}<input type="color" data-group="accent"></label>
+            </div>
+            <label id="opacityLabel">{% trans 'Opacity of the plate' %}<input type="range" data-group="opacity" min="0" max="100" step="1"></label>
+            <label>{% trans 'Size of the group' %}<input type="range" data-group="scale" min="0.5" max="2.5" step="0.05"></label>
+            <label id="widthLabel">{% trans 'Greatest width' %}<input type="range" data-group="width" min="15" max="90" step="1"></label>
+            <label>{% trans 'Font' %}<select data-group="font"></select></label>
+            <label>{% trans 'Appearance' %}<select data-group="effect"></select></label>
+            <div class="titles-label">{% trans 'Position' %}</div>
+            <div class="titles-nine" id="nine"></div>
+
+            <h2>{% trans 'Picture' %}</h2>
+            <label class="editor-label"><input type="checkbox" id="blurBox"> {% trans 'Blur the video behind the text' %}</label>
+            <label id="logoLabel">{% trans 'Logo of the channel' %}<select id="logoCorner">
+                <option value="">{% trans 'No logo' %}</option>
+                <option value="top_left">{% trans 'Top left' %}</option>
+                <option value="top_right">{% trans 'Top right' %}</option>
+                <option value="bottom_left">{% trans 'Bottom left' %}</option>
+                <option value="bottom_right">{% trans 'Bottom right' %}</option>
+            </select></label>
+        </div>
+    </div>
+
+    <dialog class="titles-dialog" id="sampleDialog" aria-label="{% trans 'Check' %}">
+        <div class="editor-row"><b id="sampleName"></b><button type="button" class="editor-button" id="sampleClose">{% trans 'Close' %}</button></div>
+        <div id="sampleVideos"></div>
+    </dialog>
+    {% if source %}<p class="editor-hint">{% blocktrans with name=source.filename %}The new version is made from {{ name }}; this file stays as it is.{% endblocktrans %}</p>{% endif %}
+</div>
+{{ start|json_script:"titlesStart" }}
+<script>
+window.titlesWords = {
+    saved: "{% trans 'Saved at {time}' %}", saving: "{% trans 'Saving …' %}", notSaved: "{% trans 'Not saved, trying again' %}",
+    leave: "{% trans 'The last change is not saved yet.' %}", reload: "{% trans 'Reload' %}",
+    copyStart: "{% trans 'As at the start' %}", copyEnd: "{% trans 'As at the end' %}",
+    detach: "{% trans 'Take out of the group' %}", attach: "{% trans 'Back to the group' %}",
+    outside: "{% trans 'The text is outside of the safe area; some televisions cut the picture off there.' %}",
+    overlap: "{% trans 'Two texts lie on top of each other.' %}",
+    empty: "{% trans 'The license has no text for this line.' %}",
+    beforeEnd: "{% trans 'End −{seconds} s' %}", second: "{% trans '{seconds} s' %}",
+    making: "{% trans 'The sample is being made …' %}", start: "{% trans 'Start of the video' %}", end: "{% trans 'End of the video' %}",
+    running: "{% trans 'The video is being created. You can close this page.' %}",
+    done: "{% trans 'The video is ready:' %}", failed: "{% trans 'The video could not be created:' %}",
+    failure: "{% trans 'That did not work. Please try again.' %}", position: "{% trans 'Position {number}' %}",
+    many: "{% trans '{count} videos selected' %}", adopted: "{% trans 'All videos have this look now. Check their pictures before creating them.' %}",
+    started: "{% trans 'Videos being created: {count}' %}", confirmAll: "{% trans 'Create new versions of {count} videos?' %}",
+    states: { running: "{% trans 'being created' %}", success: "{% trans 'version is ready' %}", failed: "{% trans 'failed' %}" },
+    noFrame: "{% trans 'The picture cannot be loaded.' %}"
+};
+</script>
+<script src="{% static 'tools/titles_editor.js' %}"></script>
+{% endblock %}

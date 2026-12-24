@@ -4,6 +4,7 @@ from . import api
 from . import editor_api
 from . import library_api
 from . import reel_post_views
+from . import titles_api
 from . import views
 from django.urls import path
 
@@ -34,8 +35,18 @@ urlpatterns = [
     path('reel-posts/freigeben/<str:token>/', reel_post_views.reel_post_approve, name='reel_post_approve'),
 
     # Video render tool (select + deep link)
-    path('video-render/', views.VideoRenderSelectView.as_view(), name='video_render_select'),
-    path('video-render/<int:video_id>/', views.VideoRenderView.as_view(), name='video_render'),
+    path('video-render/', titles_api.SelectView.as_view(), name='video_render_select'),
+    path('titles/many/', titles_api.ManyView.as_view(), name='titles_many'),
+    path('titles/looks/<slug:look>/', titles_api.LookView.as_view(), name='titles_look'),
+    path('video-render/<int:video_id>/', titles_api.TitlesView.as_view(), name='video_render'),
+    path('titles/<int:number>/', titles_api.TitlesView.as_view(), name='titles_editor'),
+    path('titles/<int:number>/draw/', titles_api.DrawView.as_view(), name='titles_draw'),
+    path('titles/<int:number>/save/', titles_api.SaveView.as_view(), name='titles_save'),
+    path('titles/<int:number>/frame/', titles_api.FrameView.as_view(), name='titles_frame'),
+    path('titles/<int:number>/strip/', titles_api.StripView.as_view(), name='titles_strip'),
+    path('titles/<int:number>/sample/', titles_api.SampleView.as_view(), name='titles_sample'),
+    path('titles/<int:number>/render/', titles_api.RenderView.as_view(), name='titles_render'),
+    path('titles/<int:number>/state/', titles_api.StateView.as_view(), name='titles_state'),
     path('video-render/jobs/', views.VideoRenderJobsView.as_view(), name='video_render_jobs'),
     
     # API endpoints

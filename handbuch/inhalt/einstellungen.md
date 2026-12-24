@@ -221,7 +221,7 @@ Kachel *Mediendateien-Konfiguration*.
 
 | Feld | Wirkung |
 |---|---|
-| Overlay-Rendering aktiviert | Text-Overlays auf Videos. |
+| Overlay-Rendering aktiviert | Schaltet unter *Videodateien* die Aktionen für Texteinblendungen frei. |
 | HEVC automatisch transkodieren | H.265-Videos werden in H.264 umgewandelt, damit Browser sie abspielen. |
 | Encoding-Preset für Umwandlung, Render-Encoding-Preset | Welches Preset (Auflösung, Bitrate) beim Umwandeln bzw. bei „Video rendern“ gilt, z. B. `1080p25_9000k`. Die Presets stehen unter *Video-Kodierungspresets*. |
 

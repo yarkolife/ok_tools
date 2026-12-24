@@ -1201,7 +1201,7 @@ class VideoFileAdmin(ModelAdmin):
             )
     
     inlines = [FileOperationInline]
-    actions = ['copy_to_playout_action', 'update_metadata_action', 'verify_integrity_action', 
+    actions = ['titles_action', 'copy_to_playout_action', 'update_metadata_action', 'verify_integrity_action', 
                'mark_as_primary_action', 'delete_duplicates_action', 'move_to_archive_action',
                'cleanup_missing_files_action', 'render_default_preset_action', 'render_preview_default_action',
                'delete_records_without_video_action', 'render_with_intro_outro_full_overlays_action',
@@ -1222,10 +1222,33 @@ class VideoFileAdmin(ModelAdmin):
         actions = super().get_actions(request)
         from media_files.config import get_video_overlay_rendering_enabled
         if not get_video_overlay_rendering_enabled() or not getattr(settings, "TOOLS_ENABLED", False):
+            actions.pop("titles_action", None)
             actions.pop("render_default_preset_action", None)
             actions.pop("render_preview_default_action", None)
             actions.pop("render_with_intro_outro_full_overlays_action", None)
         return actions
+
+    @admin.action(description=_('Titles on the video: open the editor'))
+    def titles_action(self, request, queryset):
+        """Open the editor for one video, or for several with a list to switch between them."""
+        from tools.titles_api import MOST_VIDEOS
+        from tools.titles_api import chosen_jobs
+        from tools.titles_api import editor_url
+
+        if queryset.count() > MOST_VIDEOS:
+            self.message_user(
+                request, _('Please select at most {count} videos.').format(count=MOST_VIDEOS), level=messages.ERROR)
+            return None
+        chosen = list(queryset)
+        jobs = chosen_jobs([video.number for video in chosen])
+        missing = {video.number for video in chosen} - {job.license.number for job in jobs}
+        if missing:
+            self.message_user(
+                request, _('No license, left out: {numbers}').format(
+                    numbers=', '.join(str(number) for number in sorted(missing, key=str))), level=messages.WARNING)
+        if not jobs:
+            return None
+        return redirect(editor_url([job.license.number for job in jobs]))
 
     @admin.action(description=_('Transcode HEVC to H.264 (browser compatible)'))
     def transcode_hevc_to_h264_action(self, request, queryset):
@@ -2343,7 +2366,7 @@ class VideoFileAdmin(ModelAdmin):
                 else:
                     render_url = f'/media-files/render/video/{obj.id}/'
             
-            render_label = _('Render Video with Overlays')
+            render_label = _('Titles on the video')
             
             return format_html(
                 '''

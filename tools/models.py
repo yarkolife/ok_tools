@@ -2061,3 +2061,24 @@ class AudioNormalizeJob(models.Model):
     def mark_completed(self):
         self.completed_at = timezone.now()
         self.save(update_fields=['completed_at'])
+
+
+class VideoTitles(models.Model):
+    """The titles on the videos of a license number, see tools.services.titles."""
+
+    number = models.IntegerField(unique=True, verbose_name=_('Number'))
+    design = models.JSONField(default=dict)
+    revision = models.PositiveIntegerField(default=0)
+    # The record of the operation goes when the new version is moved to the archive.
+    rendered_at = models.DateTimeField(null=True, blank=True)
+    updated_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = _('Titles on a video')
+        verbose_name_plural = _('Titles on videos')
+
+    def __str__(self):
+        """The license number."""
+        return str(self.number)

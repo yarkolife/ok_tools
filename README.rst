@@ -4,7 +4,7 @@ ok_tools
 
 A universal set of tools to support administrative tasks for community media organizations. Originally developed for the Offener Kanal system of Medienanstalt Sachsen-Anhalt, now configurable for any organization.
 
-**Current Version**: 4.106.0
+**Current Version**: 4.107.0
 **Last Updated**: 24 December 2026
 
 Features
@@ -48,6 +48,7 @@ Features
   - Multiple storage location support (Archive, Playout, Custom)
   - Network shares set up in the admin: a superuser enters the address (\\nas\share, smb://, nas:/export or a disk), user and password; the storage agent on the server mounts it under /srv/oktools/volumes, checks it every minute, reconnects it and shows the state (connected / error in words, free space, "Check now"); notification in the admin when a share is lost and when it is back. Password stored encrypted. Shares mounted by hand keep working
   - Automatic video file scanning and metadata extraction (ffprobe)
+  - Titles on videos (title, subtitle, broadcast responsibility, channel) at the start and the end: editor in the browser with the text directly on the picture, for one or several videos
   - Video rendering with customizable presets and overlays
   - Async standard video rendering via Celery using a plain 1080p25 / 9000 kbps preset without overlays, intro, or outro
   - Rendered ``_vN`` files are automatically promoted to primary version after successful render; preview renders are excluded

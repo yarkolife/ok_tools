@@ -4273,3 +4273,15 @@ msgstr ""
 "{name}: Den Videocodec {codec} kann ffmpeg auf diesem Server nicht lesen, "
 "deshalb lässt sich die Datei nicht rendern. Bitte den Film als ProRes 422, "
 "DNxHR oder H.264 neu exportieren und erneut hochladen."
+
+msgid "Titles on the video: open the editor"
+msgstr "Texteinblendungen: Editor öffnen"
+
+msgid "Titles on the video"
+msgstr "Texteinblendungen"
+
+msgid "Please select at most {count} videos."
+msgstr "Bitte höchstens {count} Videos auswählen."
+
+msgid "No license, left out: {numbers}"
+msgstr "Ohne Freistellung, ausgelassen: {numbers}"

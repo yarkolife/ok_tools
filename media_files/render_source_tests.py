@@ -160,8 +160,8 @@ def test_render_page_shows_the_original_as_source(client, admin_user, license, s
                      number=license.number, is_preview=True)
     client.force_login(admin_user)
     with override_settings(TOOLS_ENABLED=True, MEDIA_FILES_ENABLED=True):
-        response = client.get(reverse('tools:video_render', args=[preview.id]))
+        response = client.get(reverse('tools:video_render', args=[preview.id]), follow=True)
 
     assert response.status_code == 200
-    assert response.context['render_source'] == original
+    assert response.context['source'] == original
     assert original.filename in response.content.decode()
