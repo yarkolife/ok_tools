@@ -174,41 +174,46 @@ def _today_plan_matches(target_date: date, numbers: set[int]) -> dict[int, list[
 
 
 def _today_reel_videos(target_date: date) -> list:
+    """The reels whose broadcast is on this day, also if it was moved there."""
     if not (
         getattr(settings, 'MEDIA_FILES_ENABLED', False)
         and apps.is_installed('media_files')
     ):
         return []
     try:
+        from licenses.models import License
         from media_files.models import VideoFile
         from media_files.utils import is_reel_filename
     except Exception:
         return []
+    from .models import Reel
+    from .reel_posts import reel_date_from_filename
+    from .services.reels import broadcasts
+    from .services.reels import reel_day
 
-    date_marker = target_date.strftime('%y%m%d')
-    videos = []
-    queryset = (
-        VideoFile.objects
-        .filter(is_preview=True, is_available=True)
-        .select_related('storage_location')
-        .order_by('-id')
-    )
-    seen: set[tuple[int, str]] = set()
-    for video in queryset:
+    candidates = {}
+    for video in VideoFile.objects.filter(
+            is_preview=True, is_available=True).select_related('storage_location').order_by('-id'):
         filename = Path(str(video.filename or video.file_path or '')).name
-        if not filename or date_marker not in filename:
-            continue
-        if not (
-            is_reel_filename(filename)
-            or is_reel_filename(getattr(video, 'file_path', '') or '')
-        ):
-            continue
-        key = (int(video.number), filename)
-        if key in seen:
-            continue
-        seen.add(key)
-        videos.append(video)
-    return videos
+        if filename and (is_reel_filename(filename) or is_reel_filename(video.file_path or '')):
+            candidates.setdefault((video.number, filename), video)
+    # The license of a reel counts, not the number in the name of its file.
+    owners = dict(Reel.objects.exclude(filename='').values_list('filename', 'license__number'))
+    for (_number, filename), video in candidates.items():
+        video.number = owners.get(filename, video.number)
+    planned = set(_today_plan_matches(target_date, {video.number for video in candidates.values()}))
+    possible = [
+        (video, reel_date_from_filename(filename)) for (_number, filename), video in candidates.items()]
+    possible = [(video, day) for video, day in possible if day == target_date or video.number in planned]
+    if not possible:
+        return []
+    licenses = License.objects.filter(number__in={video.number for video, _day in possible})
+    since = min(min(filter(None, (day, timezone.localdate(video.created_at)))) for video, day in possible)
+    times = broadcasts(licenses, since=since)
+    days = {license.number: [day for day, _start in times[license.pk]] for license in licenses}
+    return [
+        video for video, day in possible
+        if reel_day(day, timezone.localdate(video.created_at), days.get(video.number, [])) == target_date]
 
 
 def build_daily_reel_reminder_context(
@@ -327,12 +332,12 @@ def build_daily_reel_reminder_context(
     }
 
 
-def _record_rendered_reel_video(_payload: dict, result: dict) -> None:
+def _record_rendered_reel_video(filename: str) -> None:
     """Register a finished reel as a preview clip in media_files, when available."""
     if not getattr(settings, 'MEDIA_FILES_ENABLED', False):
         return
 
-    filename = Path(str((result or {}).get('file') or '')).name
+    filename = Path(str(filename or '')).name
     if not filename:
         return
 
@@ -529,7 +534,7 @@ def preview_slideshow_task(project_id, slide_id):
 
 @shared_task(name='tools.tasks.cleanup_slideshow_leftovers', queue='render')
 def cleanup_slideshow_leftovers_task(older_than_hours=24):
-    """Delete samples and removed slides that are older than a day."""
+    """Delete samples and removed slides older than a day, and old versions of reels."""
     check_tools_enabled()
     limit = timezone.now() - timedelta(hours=older_than_hours)
     # tools.signals deletes the files of the slides if nothing else uses them.
@@ -540,7 +545,8 @@ def cleanup_slideshow_leftovers_task(older_than_hours=24):
         samples += SlideshowProject.objects.filter(
             pk=project.pk, preview_at=project.preview_at).update(preview_file='', preview_status='')
         discard(project.preview_file, resolve_tools_output_path)
-    return {'status': 'completed', 'slides': slides, 'samples': samples}
+    from .services.reels import clean_up
+    return {'status': 'completed', 'slides': slides, 'samples': samples, 'reels': clean_up()}
 
 
 @shared_task(name='tools.tasks.cleanup_old_projects_task', queue='render')
@@ -953,48 +959,18 @@ def normalize_audio_task(self, job_id):
 
 
 # ---- Reel Studio (external OKMQ reel renderer) ----------------------------
-@shared_task(name='tools.tasks.okmq_generate_hooks', bind=True)
-def okmq_generate_hooks_task(self, *, title, hook_type, description=None,
-                             category=None, location=None, date=None, n=5):
-    """Generate hook candidates (result lands in the Celery result backend)."""
-    from .services import okmq_reel
-    return okmq_reel.generate_hooks(
-        title, hook_type=hook_type, description=description, category=category,
-        location=location, date=date, n=n,
-    )
+@shared_task(name='tools.tasks.reel_hooks')
+def reel_hooks_task(reel_id, token):
+    """Generate hooks for a draft."""
+    from .services.reels import make_hooks
+    return make_hooks(reel_id, token)
 
 
-@shared_task(name='tools.tasks.okmq_render_reel', bind=True)
-def okmq_render_reel_task(self, *, payload):
-    """Render a reel (start + poll) and return the final status dict.
-
-    On render error/timeout the client raises -> task = FAILURE.
-    """
-    from .services import okmq_reel
-    result = okmq_reel.render_reel_blocking(**payload)
-    _record_rendered_reel_video(payload, result)
-    _create_reel_post_draft(result, (payload or {}).get('hook'))
-    return result
-
-
-def _create_reel_post_draft(result: dict, hook=None) -> None:
-    """Prepare the Instagram post for a finished reel, if posting is on."""
-    filename = Path(str((result or {}).get('file') or '')).name
-    if not filename:
-        return
-    try:
-        from media_files.utils import extract_number_from_filename
-        number = extract_number_from_filename(filename)
-    except Exception:
-        number = None
-    try:
-        from .reel_posts import create_draft
-        # cover_ms: where the renderer shows the hook -> Instagram cover frame.
-        # hook: the text shown in the reel -> {hook} in the caption.
-        create_draft(filename, number, cover_ms=(result or {}).get('cover_ms'), hook=hook)
-    except Exception:
-        # The reel itself is fine; a missing draft can be added by hand.
-        logger.exception('Could not create the Instagram post draft for %s', filename)
+@shared_task(name='tools.tasks.render_reel')
+def render_reel_task(reel_id, token):
+    """Make the reel at the external renderer; waits until it is done."""
+    from .services.reels import render
+    return render(reel_id, token)
 
 
 @shared_task(

@@ -64,7 +64,7 @@ class Command(BaseCommand):
                 
                 # Get all numbers that have both license and video
                 license_numbers = set(License.objects.values_list('number', flat=True))
-                video_numbers = set(VideoFile.objects.values_list('number', flat=True))
+                video_numbers = set(VideoFile.objects.filter(is_preview=False).values_list('number', flat=True))
                 common_numbers = license_numbers & video_numbers
                 
                 self.stdout.write(f'Found {len(license_numbers)} licenses, {len(video_numbers)} videos')
@@ -105,7 +105,7 @@ class Command(BaseCommand):
                 return stats
             
             # Handle potential duplicates safely
-            videos = VideoFile.objects.filter(number=number)
+            videos = VideoFile.objects.filter(number=number, is_preview=False)
             video_count = videos.count()
             
             if video_count == 0:

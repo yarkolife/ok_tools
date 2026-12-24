@@ -4,7 +4,7 @@ ok_tools
 
 A universal set of tools to support administrative tasks for community media organizations. Originally developed for the Offener Kanal system of Medienanstalt Sachsen-Anhalt, now configurable for any organization.
 
-**Current Version**: 4.110.0
+**Current Version**: 4.111.0
 **Last Updated**: 24 December 2026
 
 Features
@@ -146,6 +146,9 @@ Features
     - Select many files at once (Shift, whole folder) to add them to a slideshow, move or delete them
     - Files are removed from disk once no library entry and no project uses them
     - Staff-only library management
+  - **Reel Studio**: one reel per broadcast, attached to its license; drafts shared by all staff and saved by themselves,
+    a start page (missing, drafts, in work, finished), suggested hooks and rendering in the background, making a finished
+    reel again while the old one stays in place, the previous version kept for 30 days
   - **Instagram posting**: every rendered reel becomes a post draft (caption template, broadcast time, collab accounts of
     matching partners); approved posts are published through the Instagram Graph API at their time; reels rendered
     before posting was switched on get their drafts with one button in the post list; the cover frame comes from the

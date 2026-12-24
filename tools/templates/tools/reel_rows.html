@@ -1,0 +1,23 @@
+{% load i18n %}
+<div class="reels-rows">
+{% for row in rows %}
+    <div class="reels-row">
+        <div class="reels-what">
+            <a href="{% url 'tools:reel_edit' row.number %}"><b>{{ row.number }}</b> {{ row.title }}</a>
+            {% if row.hook %}<div class="reels-hook">„{{ row.hook }}“</div>{% endif %}
+            {% if row.error %}<div class="reels-error">{% trans 'Not finished:' %} {{ row.error|truncatechars:200 }}</div>{% endif %}
+        </div>
+        <div class="reels-when">
+            {% if row.day %}{{ row.day|date:"D, d.m.Y" }}{% if row.time %}, {{ row.time }}{% endif %}{% else %}{% trans 'not in the plan' %}{% endif %}
+        </div>
+        <div class="reels-who">
+            {% if show_state %}<b>{% if row.state == 'missing' %}{% trans 'No reel yet' %}{% elif row.state == 'draft' %}{% trans 'Draft' %}{% elif row.state == 'work' %}{% trans 'In work' %}{% else %}{% trans 'Finished' %}{% endif %}</b>{% endif %}
+            {% if row.at %}{{ row.at|date:"d.m.Y H:i" }}{% endif %}{% if row.by %} · {{ row.by }}{% endif %}
+        </div>
+        <div class="reels-do">
+            {% if row.file %}<a class="editor-button" href="{{ row.file.url }}" target="_blank" rel="noopener">{% trans 'Watch' %}</a>{% endif %}
+            <a class="editor-button" href="{% url 'tools:reel_edit' row.number %}">{% if row.state == 'missing' %}{% trans 'Make a reel' %}{% else %}{% trans 'Open' %}{% endif %}</a>
+        </div>
+    </div>
+{% endfor %}
+</div>

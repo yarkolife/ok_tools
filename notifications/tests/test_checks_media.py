@@ -406,16 +406,14 @@ def _reel_feed_row(client, license_obj, authority, storage, admin_user):
         if row['eventType'] == 'media_files.missing_reel')
 
 
-def test_missing_reel_hands_over_the_prefilled_reel_studio(
+def test_missing_reel_leads_to_the_reel_of_this_broadcast(
         synced, license, own_authority, storage, client, admin_user):
-    """The entry offers the render form; the number alone is not the work."""
+    """The entry opens the page of the reel, not the license."""
     _configure_reel_studio()
 
     row = _reel_feed_row(client, license, own_authority, storage, admin_user)
 
-    assert row['actionUrl'].startswith('/tools/reel-studio/?')
-    assert 'output_name=' in row['actionUrl']
-    assert 'video_id=' in row['actionUrl']
+    assert row['actionUrl'] == f'/tools/reel-studio/{license.number}/'
     assert row['actionLabel']
 
 

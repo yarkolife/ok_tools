@@ -1,0 +1,392 @@
+/* The page of one reel.
+ *
+ * The server keeps everything: the page sends the settings about a second
+ * after a change and asks for the state while hooks or a reel are being made.
+ */
+(function () {
+    'use strict';
+
+    const SAVE_AFTER = 1000;
+    const RETRY_AFTER = 5000;
+    const POLL = 4000;
+
+    const byId = id => document.getElementById(id);
+    const words = window.reelWords;
+    const urls = window.reelUrls;
+    const token = document.querySelector('#reel [name=csrfmiddlewaretoken]').value;
+    const fill = (text, values) => text.replace(/\{(\w+)\}/g, (all, key) => (key in values ? values[key] : all));
+    const lang = document.documentElement.lang || 'de';
+    const clock = (value, options) => new Date(value).toLocaleString(lang, options);
+    const moment = value => clock(value, { dateStyle: 'medium', timeStyle: 'short' });
+
+    let state = JSON.parse(byId('reelStart').textContent);
+    let settings = state.settings;
+    let dirty = false;
+    let failing = false;
+    let saving = null;
+    let timer = null;
+    let stopped = false;      // somebody else changed the reel: nothing is sent any more
+    let busy = false;
+    let ctas = [];
+
+    async function ask(url, data, extra) {
+        let response;
+        try {
+            response = await fetch(url, data === undefined ? { headers: { Accept: 'application/json' } } : {
+                method: 'POST', body: JSON.stringify(data),
+                headers: { 'Content-Type': 'application/json', 'X-CSRFToken': token }, ...extra });
+        } catch (error) {
+            throw new Error(words.offline);
+        }
+        const answer = await response.json().catch(() => ({}));
+        if (!response.ok) {
+            const error = new Error(answer.error || answer.detail || `${words.offline} (${response.status})`);
+            error.code = answer.code;
+            throw error;
+        }
+        return answer;
+    }
+
+    function complain(message, reload) {
+        const box = byId('problem');
+        box.hidden = !message;
+        box.textContent = message || '';
+        if (reload) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'editor-button';
+            button.textContent = words.reload;
+            button.style.marginLeft = '12px';
+            button.onclick = () => location.reload();
+            box.append(button);
+        }
+        if (message) box.scrollIntoView({ block: 'center' });
+    }
+
+    function showSaved(text, bad) {
+        byId('saved').textContent = text;
+        byId('saved').classList.toggle('is-error', Boolean(bad));
+    }
+
+    // ----- saving ---------------------------------------------------------
+
+    function changed() {
+        dirty = true;
+        showSaved(words.saving);
+        clearTimeout(timer);
+        timer = setTimeout(save, SAVE_AFTER);
+        showChoice();
+    }
+
+    /* Resolves to true when the server has what the page shows. */
+    async function save() {
+        clearTimeout(timer);
+        if (saving) await saving;
+        if (stopped) return false;
+        if (!dirty) return true;
+        dirty = false;
+        let good = false;
+        saving = ask(urls.state, { settings, revision: state.revision }, { keepalive: true }).then(answer => {
+            state.revision = answer.revision;
+            state.saved = true;
+            if (state.done) state.done.changed = answer.changed;
+            good = true;
+            failing = false;
+            if (!dirty) showSaved(fill(words.saved, { time: clock(Date.now(), { timeStyle: 'short' }) }));
+        }, error => {
+            dirty = true;
+            if (error.code === 'changed') {
+                stopped = true;
+                showSaved('');
+                complain(error.message, true);
+                showButtons();
+            } else {
+                failing = true;
+                showSaved(words.unsaved, true);
+                timer = setTimeout(save, RETRY_AFTER);
+            }
+        });
+        await saving;
+        saving = null;
+        if (good) {
+            byId('remove').hidden = Boolean(state.done);
+            showChangedNote();
+        }
+        return good && !dirty ? true : good ? save() : false;
+    }
+
+    addEventListener('pagehide', () => {
+        if (dirty && !stopped && !saving) {
+            dirty = false;
+            ask(urls.state, { settings, revision: state.revision }, { keepalive: true }).then(
+                answer => { state.revision = answer.revision; }, () => { dirty = true; });
+        }
+    });
+    addEventListener('beforeunload', event => { if (dirty && !stopped && (saving || failing)) event.preventDefault(); });
+
+    // ----- buttons --------------------------------------------------------
+
+    async function act(name) {
+        if (busy) return;
+        busy = true;
+        showButtons();
+        complain('');
+        try {
+            if (await save()) {
+                take(await ask(urls[name], { revision: state.revision }), name === 'restore' || name === 'discard');
+            } else if (!stopped) {
+                complain(words.offline);
+            }
+        } catch (error) {
+            complain(error.message, error.code === 'changed');
+        }
+        busy = false;
+        showButtons();
+    }
+
+    byId('makeHooks').onclick = () => act('hooks');
+    byId('render').onclick = () => act('render');
+    byId('restore').onclick = () => { if (confirm(words.sureRestore)) act('restore'); };
+    byId('discard').onclick = () => { if (confirm(words.sureDiscard)) act('discard'); };
+    byId('remove').onclick = async () => {
+        if (!confirm(words.sureRemove)) return;
+        await act('discard');
+        if (!state.saved) location.href = urls.list;
+    };
+
+    // ----- the state of the server ----------------------------------------
+
+    /* New settings are only taken over if nothing was typed here meanwhile. */
+    function take(answer, force) {
+        const other = answer.revision !== state.revision;
+        const typed = dirty || saving || answer.revision < state.revision;
+        if (other && typed && !force) answer = { ...answer, revision: state.revision };
+        else if (other) {
+            clearTimeout(timer);
+            dirty = false;
+            settings = answer.settings;
+        }
+        const show = settings === answer.settings;
+        state = answer;
+        if (show) showFields();
+        showState();
+    }
+
+    async function poll() {
+        if ((state.rendering || state.hooksRunning) && !busy && !stopped && !document.hidden) {
+            try {
+                const answer = await ask(urls.state);
+                if (!busy && !stopped) take(answer, false);
+            } catch (error) { /* the next round asks again */ }
+        }
+        setTimeout(poll, POLL);
+    }
+
+    function showButtons() {
+        byId('render').disabled = busy || stopped || state.rendering;
+        byId('makeHooks').disabled = busy || stopped || state.hooksRunning;
+        for (const id of ['restore', 'discard', 'remove']) byId(id).disabled = busy || stopped || state.rendering;
+    }
+
+    function setVideo(element, url) {
+        if (element.dataset.url === url) return;
+        element.dataset.url = url;
+        if (url) element.src = url; else element.removeAttribute('src');
+        element.load();
+    }
+
+    const made = version => !version.at ? '' : fill(version.by ? words.madeBy : words.made, { at: moment(version.at), name: version.by });
+
+    function showChangedNote() {
+        const note = state.done && state.done.known && state.done.changed;
+        byId('doneChanged').hidden = !note;
+        byId('discard').hidden = !note;
+    }
+
+    function showState() {
+        const { done, previous, post } = state;
+        byId('doneBox').hidden = !done;
+        if (done) {
+            // The name stays the same when the reel is made again.
+            setVideo(byId('doneVideo'), `${done.url}?v=${encodeURIComponent(done.at)}`);
+            byId('doneInfo').textContent = made(done);
+            byId('doneHook').textContent = done.hook ? `„${done.hook}“` : '';
+            byId('doneUnknown').hidden = done.known;
+            byId('doneDownload').href = done.download;
+        }
+        showChangedNote();
+        byId('previousBox').hidden = !previous;
+        if (previous) {
+            byId('previousInfo').textContent = [
+                made(previous), previous.hook ? `„${previous.hook}“` : '',
+                fill(words.until, { date: clock(previous.until, { dateStyle: 'medium' }) })].filter(Boolean).join(' · ');
+            byId('previousWatch').href = previous.url;
+        }
+        byId('postBox').hidden = !post;
+        if (post) {
+            byId('postLink').textContent = post.label;
+            byId('postLink').href = post.url;
+            byId('postNoHook').hidden = !post.noHook;
+        }
+        byId('published').hidden = !(post && post.published);
+        byId('render').textContent = done ? words.again : words.make;
+        byId('renderStatus').textContent = state.rendering ? words.working : '';
+        byId('renderError').hidden = !state.renderError;
+        byId('renderError').textContent = state.renderError
+            ? `${words.failed} ${state.renderError}${done ? `\n${words.kept}` : ''}` : '';
+        byId('remove').hidden = Boolean(done) || !state.saved;
+        showHooks();
+        showButtons();
+    }
+
+    function showHooks() {
+        const type = [...byId('hookType').options].find(option => option.value === state.hooksType);
+        byId('hooksStatus').textContent = state.hooksRunning ? words.hooksWorking
+            : state.hooksError || (state.hooks.length && type ? fill(words.hooksFor, { type: type.text }) : '');
+        byId('hooks').replaceChildren(...state.hooks.map(hook => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            for (const [tag, text] of [['b', hook.zeile1], ['span', hook.zeile2]]) {
+                const line = document.createElement(tag);
+                line.textContent = text;
+                button.append(line);
+            }
+            button.onclick = () => {
+                settings.hook = { ...hook };
+                byId('hook1').value = hook.zeile1;
+                byId('hook2').value = hook.zeile2;
+                changed();
+            };
+            return button;
+        }));
+        showChoice();
+    }
+
+    function showChoice() {
+        const hook = settings.hook;
+        [...byId('hooks').children].forEach((button, index) => {
+            const one = state.hooks[index];
+            button.setAttribute('aria-pressed', String(Boolean(
+                hook && one.zeile1 === hook.zeile1 && one.zeile2 === hook.zeile2)));
+        });
+        for (const own of document.querySelectorAll('[data-own]')) own.hidden = !(own.dataset.own in settings.texts);
+    }
+
+    // ----- the fields -----------------------------------------------------
+
+    // MPEG-2 and other formats of the playout.
+    byId('player').addEventListener('error', () => {
+        if (!byId('player').dataset.url) return;
+        byId('player').hidden = byId('useTime').hidden = true;
+        byId('noPlayer').hidden = false;
+    });
+
+    const textOf = key => (key in settings.texts ? settings.texts[key] : state.license[key]);
+    const video = () => state.videos.find(one => one.id === settings.video) || state.videos[0];
+
+    function showVideo() {
+        const one = video();
+        const url = one && !settings.path ? one.stream : '';
+        setVideo(byId('player'), url);
+        byId('player').hidden = byId('useTime').hidden = !url;
+        byId('noPlayer').hidden = Boolean(url) || !one || Boolean(settings.path);
+        byId('startSecond').hidden = settings.start.mode !== 'manual';
+    }
+
+    function showFields() {
+        for (const field of document.querySelectorAll('[data-text]')) field.value = textOf(field.dataset.text);
+        byId('location').value = settings.location;
+        byId('noVideo').hidden = state.videos.length > 0;
+        byId('videoBox').hidden = !state.videos.length;
+        byId('video').replaceChildren(...state.videos.map(one => {
+            const length = one.seconds === null ? '' : ` · ${Math.floor(one.seconds / 60)}:${String(Math.floor(one.seconds % 60)).padStart(2, '0')}`;
+            return new Option(`${one.name} (${one.place})${length}`, one.id);
+        }));
+        if (video()) byId('video').value = video().id;
+        byId('path').value = settings.path;
+        if (settings.path) byId('pathBox').open = true;
+        byId('startMode').value = settings.start.mode;
+        byId('startSecond').value = settings.start.second ?? '';
+        byId('hookType').value = settings.hook_type;
+        byId('hook1').value = settings.hook ? settings.hook.zeile1 : '';
+        byId('hook2').value = settings.hook ? settings.hook.zeile2 : '';
+        byId('badge').checked = settings.badge;
+        showCtas();
+        showVideo();
+        showChoice();
+    }
+
+    function showCtas() {
+        const select = byId('cta');
+        const label = one => [one.zeile1, one.zeile2].filter(Boolean).join(' — ');
+        const chosen = settings.cta;
+        const all = [...ctas];
+        // The chosen text stays, also when another hook type offers others.
+        if (chosen && !all.some(one => label(one) === label(chosen))) all.push(chosen);
+        while (select.options.length > 1) select.remove(1);
+        all.forEach((one, index) => {
+            const option = new Option(label(one), index);
+            option.cta = { zeile1: one.zeile1, zeile2: one.zeile2 };
+            option.selected = Boolean(chosen && label(one) === label(chosen));
+            select.add(option);
+        });
+        if (!chosen) select.value = '';
+    }
+
+    async function loadCtas() {
+        try {
+            ctas = (await ask(`${urls.cta}?hook_type=${encodeURIComponent(settings.hook_type)}`)).options || [];
+        } catch (error) {
+            ctas = [];
+        }
+        showCtas();
+    }
+
+    for (const field of document.querySelectorAll('[data-text]')) {
+        field.oninput = () => {
+            const key = field.dataset.text;
+            if (field.value === state.license[key]) delete settings.texts[key]; else settings.texts[key] = field.value;
+            changed();
+        };
+    }
+    for (const button of document.querySelectorAll('[data-back]')) {
+        button.onclick = () => {
+            const key = button.dataset.back;
+            delete settings.texts[key];
+            byId(`text_${key}`).value = state.license[key];
+            byId(`text_${key}`).focus();
+            changed();
+        };
+    }
+    byId('location').oninput = event => { settings.location = event.target.value; changed(); };
+    byId('path').oninput = event => { settings.path = event.target.value.trim(); showVideo(); changed(); };
+    byId('video').onchange = event => { settings.video = Number(event.target.value); showVideo(); changed(); };
+    byId('startMode').onchange = event => { settings.start.mode = event.target.value; showVideo(); changed(); };
+    byId('startSecond').oninput = event => {
+        settings.start.second = event.target.value === '' ? null : Number(event.target.value);
+        changed();
+    };
+    byId('useTime').onclick = () => {
+        settings.start = { mode: 'manual', second: Math.round(byId('player').currentTime * 100) / 100 };
+        byId('startMode').value = 'manual';
+        byId('startSecond').value = settings.start.second;
+        showVideo();
+        changed();
+    };
+    byId('hookType').onchange = event => { settings.hook_type = event.target.value; changed(); loadCtas(); };
+    for (const id of ['hook1', 'hook2']) {
+        byId(id).oninput = () => {
+            const hook = { zeile1: byId('hook1').value.trim(), zeile2: byId('hook2').value.trim() };
+            settings.hook = hook.zeile1 || hook.zeile2 ? hook : null;
+            changed();
+        };
+    }
+    byId('cta').onchange = event => { settings.cta = event.target.selectedOptions[0].cta || null; changed(); };
+    byId('badge').onchange = event => { settings.badge = event.target.checked; changed(); };
+
+    showFields();
+    showState();
+    if (state.edited.at) showSaved(fill(words.saved, { time: moment(state.edited.at) }));
+    loadCtas();
+    poll();
+}());

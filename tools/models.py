@@ -1485,6 +1485,62 @@ class InstagramPartner(models.Model):
         return [u.strip().lstrip('@') for u in (self.usernames or '').split(',') if u.strip().lstrip('@')]
 
 
+AUTH_USER = settings.AUTH_USER_MODEL  # Reel has a field called settings
+
+
+class Reel(models.Model):
+    """The reel of a broadcast: the draft and the finished file.
+
+    The number belongs to the license, the reel only hangs on it. See
+    ``tools.services.reels``.
+    """
+
+    RENDERING, FAILED = 'rendering', 'failed'
+
+    license = models.OneToOneField(
+        'licenses.License', on_delete=models.CASCADE, related_name='reel', verbose_name=_('License'))
+    # The draft; ``revision`` refuses a page that did not see the last change.
+    settings = models.JSONField(default=dict, blank=True)
+    revision = models.PositiveIntegerField(default=0)
+    edited_by = models.ForeignKey(
+        AUTH_USER, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    edited_at = models.DateTimeField(null=True, blank=True)
+    # Suggested hooks; the token is set while they are being generated.
+    hooks = models.JSONField(default=list, blank=True)
+    hooks_type = models.CharField(max_length=20, blank=True, default='')
+    hooks_token = models.CharField(max_length=32, blank=True, default='')
+    hooks_started_at = models.DateTimeField(null=True, blank=True)
+    hooks_error = models.TextField(blank=True, default='')
+    # Making the reel; the job holds the settings it was started with.
+    render_state = models.CharField(max_length=10, blank=True, default='', db_index=True)
+    render_token = models.CharField(max_length=32, blank=True, default='')
+    render_job = models.JSONField(default=dict, blank=True)
+    render_by = models.ForeignKey(
+        AUTH_USER, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    render_started_at = models.DateTimeField(null=True, blank=True)
+    render_error = models.TextField(blank=True, default='')
+    # The finished reel. Settings are missing for reels made before 4.111.0.
+    filename = models.CharField(max_length=255, blank=True, default='', db_index=True)
+    rendered_settings = models.JSONField(null=True, blank=True)
+    rendered_at = models.DateTimeField(null=True, blank=True)
+    rendered_by = models.ForeignKey(
+        AUTH_USER, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    cover_ms = models.PositiveIntegerField(default=0)
+    # The version before: file name, settings, when and by whom.
+    previous = models.JSONField(default=dict, blank=True)
+    previous_until = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        """Django Meta options."""
+
+        verbose_name = _('Reel')
+        verbose_name_plural = _('Reels')
+
+    def __str__(self) -> str:
+        """The broadcast it belongs to."""
+        return f'Reel {self.license.number}'
+
+
 class ReelPost(models.Model):
     """A rendered reel waiting to be, or already, published on Instagram."""
 

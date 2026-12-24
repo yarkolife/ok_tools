@@ -3382,3 +3382,12 @@ msgstr "Aufrufe bisher"
 #, python-format
 msgid "As of %(day)s, updated every night."
 msgstr "Stand %(day)s, wird jede Nacht aktualisiert."
+
+msgid "Reel (being made)"
+msgstr "Reel (in Arbeit)"
+
+msgid "Reel (finished)"
+msgstr "Reel (fertig)"
+
+msgid "Reel (draft)"
+msgstr "Reel (Entwurf)"

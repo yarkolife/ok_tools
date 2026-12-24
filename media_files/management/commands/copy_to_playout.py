@@ -114,6 +114,7 @@ class Command(BaseCommand):
                 video = VideoFile.objects.filter(
                     number=number,
                     is_available=True,
+                    is_preview=False,
                 ).exclude(
                     storage_location=destination
                 ).first()
@@ -129,7 +130,8 @@ class Command(BaseCommand):
                 existing = VideoFile.objects.filter(
                     number=number,
                     storage_location=destination,
-                    is_available=True
+                    is_available=True,
+                    is_preview=False,
                 ).first()
                 
                 if existing and skip_existing:

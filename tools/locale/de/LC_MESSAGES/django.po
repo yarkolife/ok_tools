@@ -5417,3 +5417,246 @@ msgstr "Hier ist ein Text schwer zu lesen"
 
 msgid "There is no free place for this text. Make it smaller or move another one."
 msgstr "Für diesen Text ist kein Platz frei. Bitte kleiner machen oder einen anderen Text verschieben."
+
+msgid "{name} has changed this reel in the meantime. Please reload the page."
+msgstr "{name} hat dieses Reel inzwischen geändert. Bitte die Seite neu laden."
+
+msgid "The server did not answer any more. Please try again."
+msgstr "Der Server hat nicht mehr geantwortet. Bitte noch einmal versuchen."
+
+msgid "Hooks for this reel are already being generated."
+msgstr "Für dieses Reel werden schon Hooks gesucht."
+
+msgid "There is no video for this broadcast yet."
+msgstr "Zu dieser Sendung gibt es noch kein Video."
+
+msgid "Please choose a hook first."
+msgstr "Bitte zuerst einen Hook wählen."
+
+msgid "Please fill in both lines of the hook."
+msgstr "Bitte beide Zeilen des Hooks ausfüllen."
+
+msgid "The reel is being published right now. Please try again in a few minutes."
+msgstr "Das Reel wird gerade veröffentlicht. Bitte in ein paar Minuten noch einmal versuchen."
+
+msgid "This reel is already being made."
+msgstr "Dieses Reel wird schon erstellt."
+
+msgid "No hooks were found. Please try again."
+msgstr "Es wurden keine Hooks gefunden. Bitte noch einmal versuchen."
+
+msgid "Please enter the start second."
+msgstr "Bitte die Startsekunde eintragen."
+
+msgid "The start lies behind the end of the video."
+msgstr "Der Start liegt hinter dem Ende des Videos."
+
+msgid "The finished file was not found in the folder of the reels."
+msgstr "Die fertige Datei wurde im Reel-Ordner nicht gefunden."
+
+msgid "The previous version does not exist any more."
+msgstr "Die vorige Version gibt es nicht mehr."
+
+msgid "The reel could not be started. Please try again."
+msgstr "Das Reel konnte nicht gestartet werden. Bitte noch einmal versuchen."
+
+msgid "Find a broadcast"
+msgstr "Sendung suchen"
+
+msgid "License number or title of the broadcast"
+msgstr "Lizenznummer oder Titel der Sendung"
+
+msgid "Show all"
+msgstr "Alle zeigen"
+
+msgid "Broadcasts found"
+msgstr "Gefundene Sendungen"
+
+msgid "There is no broadcast with this number or title."
+msgstr "Es gibt keine Sendung mit dieser Nummer oder diesem Titel."
+
+msgid "In work"
+msgstr "In Arbeit"
+
+msgid "Reel missing"
+msgstr "Reel fehlt"
+
+msgid "Coming broadcasts that should get a reel."
+msgstr "Kommende Sendungen, die ein Reel bekommen sollen."
+
+msgid "Drafts"
+msgstr "Entwürfe"
+
+msgid "Finished"
+msgstr "Fertig"
+
+msgid "Newer"
+msgstr "Neuere"
+
+msgid "Older"
+msgstr "Ältere"
+
+msgid "There are no reels yet. Search for a broadcast to make the first one."
+msgstr "Es gibt noch keine Reels. Für das erste eine Sendung suchen."
+
+msgid "Not finished:"
+msgstr "Nicht fertig geworden:"
+
+msgid "not in the plan"
+msgstr "nicht im Sendeplan"
+
+msgid "No reel yet"
+msgstr "Noch kein Reel"
+
+msgid "Watch"
+msgstr "Ansehen"
+
+msgid "Make a reel"
+msgstr "Reel erstellen"
+
+msgid "All reels"
+msgstr "Alle Reels"
+
+msgid "Open the license"
+msgstr "Freistellung öffnen"
+
+msgid "Finished reel"
+msgstr "Fertiges Reel"
+
+msgid "Settings not saved: this reel was made before Reel Studio kept them. Fill in the page to make it again."
+msgstr "Einstellungen nicht gespeichert: Dieses Reel ist entstanden, bevor das Reel-Studio sie aufbewahrt hat. Zum Neu-Erstellen die Seite ausfüllen."
+
+msgid "The settings below have been changed since. The reel stays as it is until you make it again."
+msgstr "Die Einstellungen unten wurden seitdem geändert. Das Reel bleibt, wie es ist, bis Sie es neu erstellen."
+
+msgid "Discard the changes"
+msgstr "Änderungen verwerfen"
+
+msgid "Post:"
+msgstr "Post:"
+
+msgid "The text of the post was written by hand and does not contain the hook of this reel. Please check it."
+msgstr "Der Text des Posts wurde von Hand geschrieben und enthält den Hook dieses Reels nicht. Bitte prüfen."
+
+msgid "Previous version"
+msgstr "Vorige Version"
+
+msgid "Bring back this version"
+msgstr "Diese Version zurückholen"
+
+msgid "Texts of the broadcast"
+msgstr "Texte zur Sendung"
+
+msgid "The texts come from the license and the plan. Changes here apply only to the reel."
+msgstr "Die Texte kommen aus der Freistellung und dem Sendeplan. Änderungen hier gelten nur für das Reel."
+
+msgid "Changed for the reel"
+msgstr "Für das Reel geändert"
+
+msgid "Back to the license"
+msgstr "Wieder aus der Freistellung"
+
+msgid "Location (helps with the hooks)"
+msgstr "Ort (hilft bei den Hooks)"
+
+msgid "Part of the video"
+msgstr "Ausschnitt"
+
+msgid "The browser cannot show this format. Please enter the start by hand."
+msgstr "Der Browser kann dieses Format nicht zeigen. Bitte den Start von Hand eintragen."
+
+msgid "Start the reel here"
+msgstr "Reel hier beginnen"
+
+msgid "Start of the reel"
+msgstr "Beginn des Reels"
+
+msgid "Middle of the video"
+msgstr "Mitte des Videos"
+
+msgid "At this second"
+msgstr "Ab dieser Sekunde"
+
+msgid "Beginning of the video"
+msgstr "Anfang des Videos"
+
+msgid "Start second"
+msgstr "Startsekunde"
+
+msgid "Use a file that is not in the list"
+msgstr "Eine Datei verwenden, die nicht in der Liste steht"
+
+msgid "Hook"
+msgstr "Hook"
+
+msgid "Hook type"
+msgstr "Hook-Typ"
+
+msgid "Suggest hooks"
+msgstr "Hooks vorschlagen"
+
+msgid "Choose a suggestion and change it here, or write your own."
+msgstr "Einen Vorschlag wählen und hier ändern oder einen eigenen Hook schreiben."
+
+msgid "End of the reel"
+msgstr "Ende des Reels"
+
+msgid "Closing text"
+msgstr "Schlusstext"
+
+msgid "This reel has already been published. Making it again does not change the published post."
+msgstr "Dieses Reel ist schon veröffentlicht. Neu erstellen ändert den veröffentlichten Post nicht."
+
+msgid "Delete the draft"
+msgstr "Entwurf löschen"
+
+msgid "Saving…"
+msgstr "Wird gespeichert…"
+
+msgid "Reload the page"
+msgstr "Seite neu laden"
+
+msgid "The server does not answer. Please try again."
+msgstr "Der Server antwortet nicht. Bitte noch einmal versuchen."
+
+msgid "Made on {at}"
+msgstr "Erstellt am {at}"
+
+msgid "Made on {at} by {name}"
+msgstr "Erstellt am {at} von {name}"
+
+msgid "is kept until {date}"
+msgstr "wird bis {date} aufbewahrt"
+
+msgid "Make the reel"
+msgstr "Reel erstellen"
+
+msgid "Make it again with these settings"
+msgstr "Mit diesen Einstellungen neu erstellen"
+
+msgid "The reel is being made, about 2 to 3 minutes. You can close this page."
+msgstr "Das Reel wird erstellt, etwa 2 bis 3 Minuten. Sie können die Seite schließen."
+
+msgid "The reel could not be made:"
+msgstr "Das Reel konnte nicht erstellt werden:"
+
+msgid "The finished reel has not been changed."
+msgstr "Das fertige Reel ist unverändert."
+
+msgid "Looking for hooks, about a minute. You can close this page."
+msgstr "Hooks werden gesucht, etwa eine Minute. Sie können die Seite schließen."
+
+msgid "Suggestions for: {type}"
+msgstr "Vorschläge für: {type}"
+
+msgid "Bring back the previous version? The current one is kept in its place."
+msgstr "Vorige Version zurückholen? Die jetzige wird an ihrer Stelle aufbewahrt."
+
+msgid "Discard the changes and go back to the settings of the finished reel?"
+msgstr "Änderungen verwerfen und zu den Einstellungen des fertigen Reels zurückkehren?"
+
+msgid "Delete this draft with its hooks?"
+msgstr "Diesen Entwurf mit seinen Hooks löschen?"
+
+msgid "Reels"
+msgstr "Reels"

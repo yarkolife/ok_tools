@@ -62,7 +62,7 @@ def get_license_by_number(request, number):
         # Try to find VideoFile by number (fallback if relationship is not set)
         try:
             from media_files.models import VideoFile
-            video_file = VideoFile.objects.filter(number=number).first()
+            video_file = VideoFile.objects.filter(number=number, is_preview=False).first()
             if video_file and video_file.duration:
                 duration_seconds = int(video_file.duration.total_seconds())
         except ImportError:

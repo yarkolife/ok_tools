@@ -507,7 +507,8 @@ class License(ExportModelOperationsMixin('license'), models.Model):
             from media_files.models import VideoFile
             return VideoFile.objects.filter(
                 number=self.number,
-                is_available=True
+                is_available=True,
+                is_preview=False,  # a reel is no video of the broadcast
             ).order_by('-created_at').first()
         except Exception:
             return None

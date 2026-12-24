@@ -411,7 +411,7 @@ class MediaFilesByNumberView(APIView):
 
         qs = (
             VideoFile.objects
-            .filter(number=number, is_available=True)
+            .filter(number=number, is_available=True, is_preview=False)
             .select_related('storage_location')
         )
         versions = list(qs)
@@ -491,7 +491,7 @@ class VideoRenderSearchView(APIView):
 
         qs = (
             VideoFile.objects
-            .filter(number=number, is_available=True)
+            .filter(number=number, is_available=True, is_preview=False)
             .select_related("storage_location")
             .order_by("-created_at")
         )
@@ -1113,48 +1113,6 @@ def _require_reel_configured():
         raise Http404(_("Reel Studio is not enabled"))
 
 
-def _reel_task_status(task_id: str) -> dict:
-    """Map a Celery task state to the JSON the frontend polls for."""
-    from celery.result import AsyncResult
-    res = AsyncResult(task_id)
-    if res.successful():
-        return {"task_id": task_id, "state": "done", "result": res.result}
-    if res.failed():
-        return {"task_id": task_id, "state": "error", "error": str(res.info)}
-    return {"task_id": task_id, "state": "running"}
-
-
-class ReelHooksView(APIView):
-    """POST /api/reels/hooks/ -> {task_id}. Then poll the task (result = candidates)."""
-
-    permission_classes = [IsAdminUser]
-    throttle_classes = [UserRateThrottle]
-
-    def dispatch(self, request, *args, **kwargs):
-        check_tools_enabled()
-        _require_reel_configured()
-        return super().dispatch(request, *args, **kwargs)
-
-    def post(self, request):
-        from .services.okmq_reel import HOOK_TYPES
-        from .tasks import okmq_generate_hooks_task
-
-        _require_staff(request)
-        body = request.data or {}
-        if not body.get("title") or body.get("hook_type") not in HOOK_TYPES:
-            return Response(
-                {"error": _("title and a valid hook_type are required")},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        task = okmq_generate_hooks_task.delay(
-            title=body["title"], hook_type=body["hook_type"],
-            description=body.get("description"), category=body.get("category"),
-            location=body.get("location"), date=body.get("date"),
-            n=int(body.get("n", 5)),
-        )
-        return Response({"task_id": task.id, "state": "running"}, status=status.HTTP_202_ACCEPTED)
-
-
 class ReelCtaView(APIView):
     """GET /api/reels/cta/?hook_type=naehe -> curated CTA texts (synchronous, fast)."""
 
@@ -1175,64 +1133,3 @@ class ReelCtaView(APIView):
         except okmq_reel.OkmqError as e:
             return Response({"error": str(e)}, status=status.HTTP_502_BAD_GATEWAY)
         return Response(data, status=status.HTTP_200_OK)
-
-
-class ReelRenderView(APIView):
-    """POST /api/reels/render/ -> {task_id} (async reel render)."""
-
-    permission_classes = [IsAdminUser]
-    throttle_classes = [UserRateThrottle]
-
-    def dispatch(self, request, *args, **kwargs):
-        check_tools_enabled()
-        _require_reel_configured()
-        return super().dispatch(request, *args, **kwargs)
-
-    def post(self, request):
-        from .services.okmq_reel import HOOK_TYPES
-        from .tasks import okmq_render_reel_task
-
-        _require_staff(request)
-        body = request.data or {}
-        required = ("video", "hook", "hook_type", "output_name")
-        if any(not body.get(k) for k in required):
-            return Response(
-                {"error": _("required: %(fields)s") % {"fields": ", ".join(required)}},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        if body["hook_type"] not in HOOK_TYPES:
-            return Response(
-                {"error": _("invalid hook_type")},
-                status=status.HTTP_400_BAD_REQUEST,
-            )
-        payload = {
-            "video": body["video"],
-            "hook": body["hook"],                       # {"zeile1","zeile2"}
-            "hook_type": body["hook_type"],
-            "output_name": body["output_name"],
-            "autor": body.get("autor"),
-            "titel": body.get("titel"),                 # shown title (beitrag.titel)
-            "sendung": body.get("sendung"),             # optional kicker
-            "start_from_seconds": body.get("start_from_seconds"),
-            "cta": body.get("cta"),                     # omit -> server default per type
-            "mediathek": body.get("mediathek"),
-            "sendetermin": body.get("sendetermin"),     # {"tag","uhrzeit"}
-        }
-        task = okmq_render_reel_task.delay(payload=payload)
-        return Response({"task_id": task.id, "state": "running"}, status=status.HTTP_202_ACCEPTED)
-
-
-class ReelTaskStatusView(APIView):
-    """GET /api/reels/tasks/<task_id>/ -> polling for hook OR reel task."""
-
-    permission_classes = [IsAdminUser]
-    throttle_classes = [UserRateThrottle]
-
-    def dispatch(self, request, *args, **kwargs):
-        check_tools_enabled()
-        _require_reel_configured()
-        return super().dispatch(request, *args, **kwargs)
-
-    def get(self, request, task_id):
-        _require_staff(request)
-        return Response(_reel_task_status(task_id), status=status.HTTP_200_OK)

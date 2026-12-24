@@ -1,0 +1,40 @@
+/* Reel Studio; the basics come from slideshow_editor.css. */
+.reel, .reels { max-width: 1100px; }
+.reel select, .reel textarea { padding: 7px 10px; border: 1px solid var(--ok-line-2, #ced4da); border-radius: 6px; font: inherit;
+  font-size: 14px; background: var(--ok-surface, #fff); color: var(--ok-ink, #333); box-sizing: border-box; }
+.reel select { height: 38px; padding-right: 30px; max-width: 100%; }
+.reel-fields { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px 20px; margin-top: 12px; }
+.reel-field.is-wide { grid-column: 1 / -1; }
+.reel-field label, .reels form label { display: block; margin-bottom: 5px; font-size: 13px; font-weight: 600; }
+.reel-field input, .reel-field textarea, .reel-field select { width: 100%; max-width: none; }
+.reel-own { margin-top: 4px; font-size: 12px; color: var(--ok-warning-ink, #8a4b00); }
+.reel-own button { padding: 0; border: 0; background: none; color: var(--ok-brand, #007cba); font: inherit; text-decoration: underline;
+  cursor: pointer; }
+.reel-player { display: block; width: 100%; max-width: 640px; margin: 12px 0; border-radius: 6px; background: #000; }
+.reel-start { margin: 14px 0; }
+.reel-start input { width: 110px; }
+.reel details { margin-top: 10px; }
+.reel summary { cursor: pointer; font-size: 13px; margin-bottom: 8px; }
+.reel-hooks { display: grid; gap: 8px; margin: 14px 0; }
+.reel-hooks button { padding: 10px 14px; border: 1px solid var(--ok-line-2, #ced4da); border-radius: 8px; font: inherit; text-align: left;
+  background: var(--ok-surface, #fff); color: var(--ok-ink, #333); cursor: pointer; }
+.reel-hooks button:hover { background: var(--ok-surface-2, #f1f3f5); }
+.reel-hooks button[aria-pressed=true] { border-color: var(--ok-brand, #007cba); box-shadow: inset 0 0 0 1px var(--ok-brand, #007cba);
+  background: var(--ok-brand-soft, #eef6f8); }
+.reel-hooks b, .reel-hooks span { display: block; }
+.reel-badge { margin-top: 14px; }
+.reel-done { display: flex; flex-wrap: wrap; gap: 24px; }
+.reel-done > video { width: 220px; aspect-ratio: 9 / 16; border-radius: 6px; background: #000; }
+.reel-done > div { flex: 1; min-width: 240px; }
+.reel-done p { margin: 0 0 10px; }
+.reel-part { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--ok-line, #dee2e6); }
+.reels-row { display: grid; grid-template-columns: minmax(0, 1fr) 150px 190px auto; gap: 6px 16px; align-items: center; padding: 10px 0;
+  border-top: 1px solid var(--ok-line, #dee2e6); font-size: 14px; }
+.reels-row:first-child { border-top: 0; }
+.reels-when, .reels-who { color: var(--ok-ink-3, #666); font-size: 13px; }
+.reels-who b { display: block; color: var(--ok-ink, #333); }
+.reels-do { display: flex; gap: 8px; justify-content: flex-end; }
+.reels-hook { margin-top: 3px; font-style: italic; color: var(--ok-ink-3, #666); }
+.reels-error { margin-top: 3px; color: var(--ok-danger-ink, #b02a37); font-size: 13px; }
+.reels-pages { margin-top: 14px; }
+@media (max-width: 800px) { .reels-row { grid-template-columns: minmax(0, 1fr); } .reels-do { justify-content: flex-start; } }

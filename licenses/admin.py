@@ -1006,7 +1006,7 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
                         '<br><a href="{}" class="ok-btn">'
                         '<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: text-bottom;"><rect x="6" y="2" width="12" height="20" rx="2"></rect><circle cx="12" cy="12" r="3"></circle></svg> {}</a>',
                         self._reel_studio_url(obj),
-                        _('Reel erstellen')
+                        reel_prefill.button_label(obj)
                     )
                 
                 return format_html(
@@ -1314,27 +1314,8 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
             actions.pop('create_reel_action', None)
         return actions
 
-    # The prefill itself lives in ``licenses.reel_prefill``: the notification
-    # about a planned own production without a reel links to the same form,
-    # and two implementations would drift into two different links.
-
-    @staticmethod
-    def _reel_plan_info(license_obj):
-        """Return the broadcast plan entry as (date|None, "HH:MM")."""
-        return reel_prefill.plan_info(license_obj)
-
-    @classmethod
-    def _reel_sendetermin(cls, license_obj):
-        """German broadcast day+date and time, e.g. ('Samstag, 27.06.', '18:00')."""
-        return reel_prefill.sendetermin(license_obj)
-
-    @staticmethod
-    def _reel_video_file(license_obj):
-        """Pick the best video file for a reel: prefer playout, then archive."""
-        return reel_prefill.video_file(license_obj)
-
     def _reel_studio_url(self, license_obj):
-        """Build the Reel Studio URL prefilled from a license, or '' if unavailable."""
+        """The page of the reel of a license, or '' if unavailable."""
         return reel_prefill.studio_url(license_obj)
 
     @admin.action(description=_('Reel im Reel-Studio erstellen'))

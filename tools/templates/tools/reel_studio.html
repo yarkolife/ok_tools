@@ -1,417 +1,173 @@
 {% extends "admin/base_site.html" %}
-{% load static %}
-{% load i18n %}
+{% load i18n ok_static %}
 
-{% comment %}
-OKMQ Reel Studio -- operator form. Talks to the tools API views:
-  POST tools:api_reel_hooks  -> task_id (hook candidates)
-  GET  tools:api_reel_cta    -> CTA options
-  POST tools:api_reel_render -> task_id (reel render)
-  GET  tools:api_reel_task   -> polling
-Flow: metadata -> generate hooks -> pick hook -> (pick CTA) -> render reel.
-{% endcomment %}
-
-{% block title %}{% trans 'Reel Studio' %} - {{ block.super }}{% endblock %}
+{% block title %}{{ license.number }} - {% trans 'Reel Studio' %} - {{ block.super }}{% endblock %}
 {% block content_title %}{% if ADMIN_UNFOLD_ENABLED %}{% trans 'Reel Studio' %}{% else %}{{ block.super }}{% endif %}{% endblock %}
 
 {% block breadcrumbs %}
 <div class="breadcrumbs">
     <a href="{% url 'admin:index' %}">{% trans 'Home' %}</a>
     &rsaquo; <a href="{% url 'tools:index' %}">{% trans 'Tools' %}</a>
-    &rsaquo; {% trans 'Reel Studio' %}
+    &rsaquo; <a href="{% url 'tools:reel_studio' %}">{% trans 'Reel Studio' %}</a>
+    &rsaquo; {{ license.number }}
 </div>
 {% endblock %}
 
 {% block extrastyle %}
 {{ block.super }}
-<style>
-  .rs-wrap { --rs-teal: var(--ok-brand, #064d61); --rs-teal2: var(--ok-brand-strong, #0a6178); }
-  .rs-wrap { max-width: 880px; padding: 16px; }
-  .rs-wrap fieldset.module { border:1px solid var(--ok-line-2, #cdd8dc); border-radius:10px; margin:0 0 18px; padding:16px 18px; }
-  .rs-wrap legend { color: var(--rs-teal); font-weight:700; padding:0 6px; font-size:15px; }
-  .rs-wrap label { display:block; font-weight:600; margin:10px 0 4px; font-size:13px; }
-  .rs-wrap input, .rs-wrap select, .rs-wrap textarea {
-      width:100%; padding:9px 11px; border:1px solid var(--ok-line-2, #b9c6cc); border-radius:8px; font-size:14px; box-sizing:border-box; }
-  .rs-wrap select {
-      height:auto; min-height:42px; line-height:1.4; padding-right:32px;
-      background-color:var(--ok-surface, #fff); }
-  .rs-wrap select option { padding:6px 4px; font-size:14px; line-height:1.6; }
-  .rs-row { display:flex; gap:14px; flex-wrap:wrap; } .rs-row > div { flex:1; min-width:180px; }
-  .rs-wrap button { background:var(--rs-teal); color:#fff; border:0; border-radius:8px; padding:11px 18px; font-weight:700; cursor:pointer; }
-  .rs-wrap button:disabled { opacity:.5; cursor:default; }
-  .rs-wrap button.sec { background:var(--ok-surface, #fff); color:var(--rs-teal); border:2px solid var(--rs-teal); }
-  .rs-cand { border:1px solid var(--ok-line-2, #cdd8dc); border-radius:8px; padding:10px 12px; margin:8px 0; cursor:pointer; display:flex; gap:10px; align-items:flex-start; }
-  .rs-cand.sel { border-color:var(--rs-teal); background:var(--ok-brand-soft, #eef6f8); }
-  .rs-cand b { display:block; } .rs-cand small { color:var(--ok-ink-3, #5a6b71); }
-  .rs-custom-hook { border:1px dashed var(--ok-line-2, #9bb0b8); border-radius:8px; padding:12px; margin-top:12px; background:var(--ok-surface-2, #fbfdfe); display:none; }
-  .rs-custom-hook.sel { border-style:solid; border-color:var(--rs-teal); background:var(--ok-brand-soft, #eef6f8); }
-  .rs-status { padding:10px 12px; border-radius:8px; background:var(--ok-brand-soft, #eef6f8); margin-top:10px; font-size:14px; }
-  .rs-status.err { background:var(--ok-danger-soft, #fdecec); color:var(--ok-danger-ink, #9b2222); }
-  .rs-status.ok { background:var(--ok-success-soft, #e9f7ee); color:var(--ok-success-ink, #1c6b38); }
-  .rs-muted { color:var(--ok-ink-3, #5a6b71); font-size:13px; }
-</style>
+<link rel="stylesheet" href="{% static_v 'tools/slideshow_editor.css' %}">
+<link rel="stylesheet" href="{% static_v 'tools/reel_studio.css' %}">
 {% endblock %}
 
 {% block content %}
-<div class="rs-wrap">
-<h1>{% trans 'Reel Studio' %}</h1>
-{% csrf_token %}
-
-<fieldset class="module">
-  <legend>1 · {% trans 'Contribution' %}</legend>
-  <label>{% trans 'Video (path from share root or URL)' %} *</label>
-  <input id="video" value="{{ prefill.video }}" placeholder="playout/000_Sendungen/2026_KW_24/18587_Beitrag.mp4">
-  <div class="rs-row" style="margin-top:10px;">
-    <div style="min-width: 240px; max-width: 360px;">
-      <label for="mediaNumber">{% trans 'Media number' %}</label>
-      <div style="display:flex; gap:10px; align-items:center;">
-        <input id="mediaNumber" type="text" inputmode="numeric" placeholder="17150" style="width:130px; flex:0 0 130px;">
-        <button type="button" class="sec" onclick="searchMediaByNumber()" style="padding:9px 14px;">{% trans 'Search' %}</button>
-      </div>
-      <div class="rs-muted" style="margin-top:6px;">{% trans 'Find an existing video file by number (from Media Files).' %}</div>
-      <div id="mediaSearchResults" style="margin-top:10px; display:none;"></div>
+<div class="editor reel" id="reel">
+    {% csrf_token %}
+    <div class="editor-bar">
+        <a class="editor-button" href="{% url 'tools:reel_studio' %}">‹ {% trans 'All reels' %}</a>
+        <span><b>{{ license.number }}</b> {{ license.title }}</span>
+        <a class="editor-hint" href="{% url 'admin:licenses_license_change' license.pk %}">{% trans 'Open the license' %}</a>
+        <span class="editor-saved" id="saved" role="status"></span>
     </div>
-  </div>
+    <p class="editor-note is-error" id="problem" role="alert" hidden></p>
 
-  {% if stream_url and browser_compatible %}
-  <div class="rs-player">
-    <video id="rs-video" src="{{ stream_url }}" controls preload="metadata"
-           style="max-width:640px;width:100%;border:1px solid var(--ok-line-2, #ccc);border-radius:6px;background:#000;margin-top:10px;"></video>
-    <div style="margin-top:8px;">
-      {% trans 'Current position' %}: <strong id="rs-tc-label">0:00</strong>{% if video_duration %} / {{ video_duration }} s{% endif %}
-      <button type="button" id="rs-use-time" class="sec" style="margin-left:12px;padding:6px 12px;">
-        {% trans 'Use this second as start' %}</button>
-    </div>
-  </div>
-  {% elif stream_url %}
-  <p class="rs-muted" style="margin-top:8px;">
-    {% trans 'Preview not available (codec not browser-compatible). Enter the start second manually.' %}</p>
-  {% endif %}
-
-  <div class="rs-row">
-    <div><label>{% trans 'Author' %}</label><input id="autor" value="{{ prefill.autor }}" placeholder="Klaus Treuter"></div>
-    <div><label>{% trans 'Show (kicker, optional)' %}</label><input id="sendung" value="{{ prefill.sendung }}" placeholder="Merseburg Report"></div>
-  </div>
-  <div class="rs-row">
-    <div><label>{% trans 'Output filename' %} *</label><input id="output_name" value="{{ prefill.output_name }}" placeholder="18590_Reel_260629"></div>
-  </div>
-  <div class="rs-row">
-    <div><label>{% trans 'TV day' %}</label><input id="se_tag" value="{{ prefill.se_tag }}" placeholder="Montag"></div>
-    <div><label>{% trans 'TV time' %}</label><input id="se_uhr" value="{{ prefill.se_uhr }}" placeholder="18:00"></div>
-  </div>
-  <div class="rs-row">
-    <div>
-      <label>{% trans 'Start mode' %}</label>
-      <select id="startmode">
-        <option value="auto">{% trans 'Auto (middle of video)' %}</option>
-        <option value="manual">{% trans 'Manual (second)' %}</option>
-        <option value="zero">{% trans 'From start' %}</option>
-      </select>
-    </div>
-    <div><label>{% trans 'Video duration (s) – for Auto' %}</label><input id="dauer" type="number" value="{{ prefill.dauer }}" placeholder="620"></div>
-    <div><label>{% trans 'Start second – for Manual' %}</label><input id="startsec" type="number" placeholder="312"></div>
-  </div>
-</fieldset>
-
-<fieldset class="module">
-  <legend>2 · {% trans 'Hook (AI)' %}</legend>
-  <div class="rs-row">
-    <div><label>{% trans 'Title' %} *</label><input id="title" value="{{ prefill.title }}" placeholder="Festumzug Merseburg 2026"></div>
-    <div><label>{% trans 'Location' %}</label><input id="location" value="{{ prefill.location }}" placeholder="Merseburg"></div>
-  </div>
-  <label>{% trans 'Description' %}</label>
-  <textarea id="description" rows="2" placeholder="Der Festumzug zum Schlossfest …">{{ prefill.description }}</textarea>
-  <div class="rs-row">
-    <div>
-      <label>{% trans 'Hook type (= scenario)' %} *</label>
-      <select id="hook_type">
-        <option value="frage">Frage</option>
-        <option value="intrige">Intrige</option>
-        <option value="kontrast">Kontrast</option>
-        <option value="naehe">Lokale Nähe</option>
-        <option value="emotion">Emotion</option>
-        <option value="sachlich">Sachlich (redaktionell)</option>
-      </select>
-    </div>
-    <div><label>{% trans 'Number of variants' %}</label><input id="n" type="number" value="5" min="1" max="8"></div>
-  </div>
-  <p><button id="btnHooks" class="sec" type="button">{% trans 'Generate hooks' %}</button>
-     <span class="rs-muted">({% trans 'takes ~30–60 s' %})</span></p>
-  <div id="hookStatus"></div>
-  <div id="cands"></div>
-  <div id="customHookBuilder" class="rs-custom-hook">
-    <label>{% trans 'Custom hook variant' %}</label>
-    <div class="rs-row">
-      <div><input id="custom_hook_zeile1" placeholder="{% trans 'First hook line' %}"></div>
-      <div><input id="custom_hook_zeile2" placeholder="{% trans 'Second hook line' %}"></div>
-    </div>
-    <div class="rs-muted" style="margin-top:8px;">
-      {% trans 'Copy parts from generated hooks, edit them here, and the custom variant will be used for rendering.' %}
-    </div>
-  </div>
-</fieldset>
-
-<fieldset class="module">
-  <legend>3 · {% trans 'Closing CTA' %}</legend>
-  <label>{% trans 'CTA text' %}</label>
-  <select id="cta"><option value="">{% trans 'Automatic (matching hook type)' %}</option></select>
-  <label style="margin-top:12px;"><input type="checkbox" id="med_on" style="width:auto" checked>
-    {% trans 'Show mediathek badge' %}</label>
-</fieldset>
-
-<p><button id="btnRender" type="button" disabled>{% trans 'Render reel' %}</button></p>
-<div id="renderStatus"></div>
-</div>
-
-<script>
-const RS = {
-  hooks:  "{% url 'tools:api_reel_hooks' %}",
-  cta:    "{% url 'tools:api_reel_cta' %}",
-  render: "{% url 'tools:api_reel_render' %}",
-  task:   (id) => "{% url 'tools:api_reel_task' 'TASK_ID' %}".replace('TASK_ID', id),
-  output: (name) => "{% url 'tools:reel_output_stream' 'FILENAME' %}".replace('FILENAME', encodeURIComponent(name)),
-  licensePrefill: (number) => "{% url 'tools:api_reel_license_prefill' 0 %}".replace('/0/', `/${encodeURIComponent(number)}/`),
-  medZ1:  "{{ reel_mediathek_zeile1|default:''|escapejs }}",
-  medZ2:  "{{ reel_mediathek_zeile2|default:''|escapejs }}",
-};
-const $ = id => document.getElementById(id);
-const CSRF = document.querySelector('[name=csrfmiddlewaretoken]').value;
-let selectedHook = null;
-let selectedHookSource = null;
-
-// Inline video player: track current time, let the operator capture it as the start second.
-(function(){
-  const video = $('rs-video');
-  if(!video) return;
-  const label = $('rs-tc-label');
-  const btn = $('rs-use-time');
-  const fmt = t => { t=Math.floor(t||0); return Math.floor(t/60)+':'+String(t%60).padStart(2,'0'); };
-  video.addEventListener('timeupdate', () => { if(label) label.textContent = fmt(video.currentTime); });
-  if(btn) btn.addEventListener('click', () => {
-    const sec = Math.max(0, video.currentTime || 0);
-    $('startsec').value = sec.toFixed(2);
-    $('startmode').value = 'manual';
-    if(label) label.textContent = fmt(sec);
-  });
-})();
-
-async function api(url, opts={}){
-  opts.headers = Object.assign({'Content-Type':'application/json','X-CSRFToken':CSRF}, opts.headers||{});
-  const r = await fetch(url, opts);
-  const data = await r.json().catch(()=>({}));
-  if(!r.ok) throw new Error(data.error || ('HTTP '+r.status));
-  return data;
-}
-async function pollTask(taskId){
-  while(true){
-    const s = await api(RS.task(taskId));
-    if(s.state==='done')  return s.result;
-    if(s.state==='error') throw new Error(s.error||'Fehler');
-    await new Promise(r=>setTimeout(r,3000));
-  }
-}
-function setStatus(el, msg, cls=''){ el.innerHTML = msg ? `<div class="rs-status ${cls}">${msg}</div>` : ''; }
-
-function setSelectedHook(hook, source, selectedEl=null){
-  selectedHook = hook;
-  selectedHookSource = source;
-  document.querySelectorAll('.rs-cand').forEach(x=>x.classList.remove('sel'));
-  const customBuilder = $('customHookBuilder');
-  if(customBuilder) customBuilder.classList.toggle('sel', source === 'custom');
-  if(selectedEl) selectedEl.classList.add('sel');
-  $('btnRender').disabled = !selectedHook;
-}
-
-function escapeHtml(value){
-  return String(value ?? '').replace(/[&<>"']/g, ch => ({
-    '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
-  }[ch]));
-}
-
-function reelStudioSelectUrl(videoId){
-  const params = new URLSearchParams();
-  params.set('video_id', videoId);
-  ['title', 'output_name', 'autor', 'sendung', 'location', 'description', 'dauer', 'se_tag', 'se_uhr'].forEach(id => {
-    const value = ($(id)?.value || '').trim();
-    if(value) params.set(id, value);
-  });
-  return `{% url 'tools:reel_studio' %}?${params.toString()}`;
-}
-
-function applyLicensePrefill(prefill){
-  if(!prefill) return;
-  ['video', 'title', 'output_name', 'autor', 'sendung', 'description', 'dauer', 'se_tag', 'se_uhr'].forEach(id => {
-    const el = $(id);
-    const value = prefill[id];
-    if(el && value !== undefined && value !== null && String(value).trim() !== ''){
-      el.value = value;
-    }
-  });
-}
-
-async function searchMediaByNumber(){
-  const n = ($('mediaNumber').value || '').trim();
-  const out = $('mediaSearchResults');
-  if(!n || !/^[0-9]+$/.test(n)){
-    out.style.display = 'block';
-    out.innerHTML = '<div class="rs-muted">{% trans "Please enter a valid number." %}</div>';
-    return;
-  }
-  out.style.display = 'block';
-  out.innerHTML = '<div class="rs-muted">{% trans "Searching..." %}</div>';
-  let licensePrefill = null;
-  try{
-    const prefillResp = await fetch(RS.licensePrefill(n), {
-      headers: {'Accept':'application/json'}
-    });
-    const prefillData = await prefillResp.json().catch(()=>({}));
-    if(prefillResp.ok){
-      licensePrefill = prefillData;
-      applyLicensePrefill(prefillData.prefill);
-    }
-  }catch(e){
-    licensePrefill = null;
-  }
-  try{
-    const resp = await fetch(`/tools/api/video-render/search/?number=${encodeURIComponent(n)}`, {
-      headers: {'Accept':'application/json'}
-    });
-    const data = await resp.json();
-    if(!resp.ok) throw new Error(data.error || ('HTTP '+resp.status));
-    const items = data.results || [];
-    if(!items.length){
-      out.innerHTML = licensePrefill
-        ? '<div class="rs-muted">{% trans "License data loaded, but no videos found." %}</div>'
-        : '<div class="rs-muted">{% trans "No videos found." %}</div>';
-      return;
-    }
-    out.innerHTML = items.map(v => {
-      const selectUrl = reelStudioSelectUrl(v.id);
-      return `
-        <div style="padding:10px; border:1px solid var(--ok-line-2, #cdd8dc); border-radius:8px; margin-bottom:10px; background:var(--ok-surface, #fff);">
-          <div style="font-weight:700;">#${escapeHtml(v.number)} — ${escapeHtml(v.filename)}</div>
-          <div class="rs-muted">${escapeHtml(v.storage_location || '')}</div>
-          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
-            <a class="button" href="${selectUrl}">{% trans "Select" %}</a>
-            <a class="button" href="${escapeHtml(v.admin_url)}" target="_blank">{% trans "Admin" %}</a>
-          </div>
+    <section class="section" id="doneBox" hidden>
+        <h2>{% trans 'Finished reel' %}</h2>
+        <div class="reel-done">
+            <video id="doneVideo" controls preload="metadata" playsinline></video>
+            <div>
+                <p id="doneInfo"></p>
+                <p id="doneHook" class="reels-hook"></p>
+                <p id="doneUnknown" class="editor-hint" hidden>{% trans 'Settings not saved: this reel was made before Reel Studio kept them. Fill in the page to make it again.' %}</p>
+                <p id="doneChanged" class="editor-hint" hidden>{% trans 'The settings below have been changed since. The reel stays as it is until you make it again.' %}</p>
+                <div class="editor-row">
+                    <a class="editor-button" id="doneDownload">{% trans 'Download' %}</a>
+                    <button type="button" class="editor-button" id="discard" hidden>{% trans 'Discard the changes' %}</button>
+                </div>
+                <div id="postBox" class="reel-part" hidden>
+                    {% trans 'Post:' %} <a id="postLink"></a>
+                    <p id="postNoHook" class="editor-hint" hidden>{% trans 'The text of the post was written by hand and does not contain the hook of this reel. Please check it.' %}</p>
+                </div>
+                <div id="previousBox" class="reel-part" hidden>
+                    <b>{% trans 'Previous version' %}</b>
+                    <p id="previousInfo" class="editor-hint"></p>
+                    <div class="editor-row">
+                        <a class="editor-button" id="previousWatch" target="_blank" rel="noopener">{% trans 'Watch' %}</a>
+                        <button type="button" class="editor-button" id="restore">{% trans 'Bring back this version' %}</button>
+                    </div>
+                </div>
+            </div>
         </div>
-      `;
-    }).join('');
-  }catch(e){
-    out.innerHTML = `<div class="rs-muted">{% trans "Error:" %} ${escapeHtml(e.message)}</div>`;
-  }
-}
+    </section>
 
-// Load CTA options per hook type
-async function loadCta(){
-  const sel = $('cta'); const cur = sel.value;
-  try{
-    const data = await api(`${RS.cta}?hook_type=${$('hook_type').value}`);
-    sel.innerHTML = '<option value="">{% trans "Automatic (matching hook type)" %}</option>';
-    (data.options||[]).forEach((o,i)=>{
-      const opt = document.createElement('option');
-      opt.value = i; opt.dataset.z1 = o.zeile1; opt.dataset.z2 = o.zeile2;
-      opt.textContent = `${o.zeile1} — ${o.zeile2}`;
-      sel.appendChild(opt);
-    });
-    sel.value = cur;
-  }catch(e){ /* still optional */ }
-}
-$('hook_type').addEventListener('change', loadCta);
-loadCta();
+    <section class="section">
+        <h2>1 · {% trans 'Texts of the broadcast' %}</h2>
+        <p class="editor-hint">{% trans 'The texts come from the license and the plan. Changes here apply only to the reel.' %}</p>
+        <div class="reel-fields">
+            {% for key, label in fields %}
+            <div class="reel-field{% if key == 'description' %} is-wide{% endif %}">
+                <label for="text_{{ key }}">{{ label }}</label>
+                {% if key == 'description' %}<textarea id="text_{{ key }}" data-text="{{ key }}" rows="3"></textarea>
+                {% else %}<input type="text" id="text_{{ key }}" data-text="{{ key }}" autocomplete="off">{% endif %}
+                <div class="reel-own" data-own="{{ key }}" hidden>{% trans 'Changed for the reel' %} ·
+                    <button type="button" data-back="{{ key }}">{% trans 'Back to the license' %}</button></div>
+            </div>
+            {% endfor %}
+            <div class="reel-field">
+                <label for="location">{% trans 'Location (helps with the hooks)' %}</label>
+                <input type="text" id="location" autocomplete="off">
+            </div>
+        </div>
+    </section>
 
-function syncCustomHook(){
-  const zeile1 = ($('custom_hook_zeile1').value || '').trim();
-  const zeile2 = ($('custom_hook_zeile2').value || '').trim();
-  if(zeile1 && zeile2){
-    setSelectedHook({zeile1, zeile2}, 'custom');
-  }
-}
+    <section class="section">
+        <h2>2 · {% trans 'Part of the video' %}</h2>
+        <p id="noVideo" class="editor-note" hidden>{% trans 'There is no video for this broadcast yet.' %}</p>
+        <div id="videoBox">
+            <div class="reel-field"><label for="video">{% trans 'Video' %}</label><select id="video"></select></div>
+            <video id="player" class="reel-player" controls preload="metadata" playsinline hidden></video>
+            <p id="noPlayer" class="editor-hint" hidden>{% trans 'The browser cannot show this format. Please enter the start by hand.' %}</p>
+            <button type="button" class="editor-button" id="useTime" hidden>{% trans 'Start the reel here' %}</button>
+        </div>
+        <div class="editor-row reel-start">
+            <label for="startMode">{% trans 'Start of the reel' %}</label>
+            <select id="startMode">
+                <option value="auto">{% trans 'Middle of the video' %}</option>
+                <option value="manual">{% trans 'At this second' %}</option>
+                <option value="zero">{% trans 'Beginning of the video' %}</option>
+            </select>
+            <input type="number" id="startSecond" min="0" step="0.1" aria-label="{% trans 'Start second' %}">
+        </div>
+        <details id="pathBox">
+            <summary>{% trans 'Use a file that is not in the list' %}</summary>
+            <div class="reel-field"><label for="path">{% trans 'Video (path from share root or URL)' %}</label>
+                <input type="text" id="path" autocomplete="off" placeholder="playout/000_Sendungen/2026_KW_24/18587_Beitrag.mp4"></div>
+        </details>
+    </section>
 
-$('custom_hook_zeile1').addEventListener('input', syncCustomHook);
-$('custom_hook_zeile2').addEventListener('input', syncCustomHook);
+    <section class="section">
+        <h2>3 · {% trans 'Hook' %}</h2>
+        <div class="editor-row">
+            <label for="hookType">{% trans 'Hook type' %}</label>
+            <select id="hookType">{% for key, label in hook_types %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>
+            <button type="button" class="editor-button" id="makeHooks">{% trans 'Suggest hooks' %}</button>
+            <span class="editor-hint" id="hooksStatus" role="status"></span>
+        </div>
+        <div id="hooks" class="reel-hooks"></div>
+        <div class="reel-fields">
+            <div class="reel-field"><label for="hook1">{% trans 'First hook line' %}</label><input type="text" id="hook1" maxlength="200" autocomplete="off"></div>
+            <div class="reel-field"><label for="hook2">{% trans 'Second hook line' %}</label><input type="text" id="hook2" maxlength="200" autocomplete="off"></div>
+        </div>
+        <p class="editor-hint">{% trans 'Choose a suggestion and change it here, or write your own.' %}</p>
+    </section>
 
-// Generate hooks
-$('btnHooks').addEventListener('click', async () => {
-  if(!$('title').value){ setStatus($('hookStatus'),'{% trans "Title required" %}','err'); return; }
-  $('btnHooks').disabled = true; $('cands').innerHTML=''; selectedHook=null; selectedHookSource=null; $('btnRender').disabled=true;
-  $('customHookBuilder').style.display = 'none';
-  $('customHookBuilder').classList.remove('sel');
-  $('custom_hook_zeile1').value = '';
-  $('custom_hook_zeile2').value = '';
-  setStatus($('hookStatus'),'{% trans "Generating hooks …" %}');
-  try{
-    const {task_id} = await api(RS.hooks, {method:'POST', body: JSON.stringify({
-      title:$('title').value, hook_type:$('hook_type').value, location:$('location').value||null,
-      description:$('description').value||null, n:parseInt($('n').value||'5',10)
-    })});
-    const cands = await pollTask(task_id);
-    setStatus($('hookStatus'), `${cands.length} {% trans "variants — choose one:" %}`, 'ok');
-    $('customHookBuilder').style.display = 'block';
-    cands.forEach(c => {
-      const div = document.createElement('div'); div.className='rs-cand';
-      div.innerHTML = `<input type="radio" name="hook" style="width:auto"><span><b></b><small></small></span>`;
-      div.querySelector('b').textContent = c.zeile1;
-      div.querySelector('small').textContent = c.zeile2;
-      div.onclick = () => {
-        div.querySelector('input').checked=true;
-        setSelectedHook({zeile1:c.zeile1, zeile2:c.zeile2}, 'generated', div);
-      };
-      $('cands').appendChild(div);
-    });
-  }catch(e){ setStatus($('hookStatus'), '{% trans "Error" %}: '+e.message, 'err'); }
-  finally{ $('btnHooks').disabled=false; }
-});
+    <section class="section">
+        <h2>4 · {% trans 'End of the reel' %}</h2>
+        <div class="reel-field"><label for="cta">{% trans 'Closing text' %}</label>
+            <select id="cta"><option value="">{% trans 'Automatic (matching hook type)' %}</option></select></div>
+        <label class="editor-label reel-badge"><input type="checkbox" id="badge"> {% trans 'Show mediathek badge' %}</label>
+    </section>
 
-// Render reel
-function showRenderResult(res){
-  const file = (res && res.file) || '';
-  const el = $('renderStatus');
-  if(!file){ setStatus(el, '{% trans "Done" %}', 'ok'); return; }
-  const url = RS.output(file);
-  el.innerHTML =
-    `<div class="rs-status ok">{% trans "Done" %}: <b></b>`
-    + `<div style="margin-top:8px;">`
-    + `<a href="${url}" target="_blank" class="button">{% trans "View" %}</a> `
-    + `<a href="${url}?download=1" class="button">{% trans "Download" %}</a>`
-    + `</div>`
-    + `<video src="${url}" controls preload="metadata" `
-    + `style="max-width:360px;width:100%;margin-top:10px;border-radius:6px;background:#000;"></video>`
-    + `</div>`;
-  el.querySelector('b').textContent = file;
-}
-
-$('btnRender').addEventListener('click', async () => {
-  if(!selectedHook){ return; }
-  if(!$('video').value || !$('output_name').value){
-    setStatus($('renderStatus'),'{% trans "Video and output filename required" %}','err'); return; }
-
-  let startFrom = null;
-  const mode = $('startmode').value;
-  if(mode==='manual') startFrom = parseFloat($('startsec').value||'0');
-  else if(mode==='auto' && $('dauer').value) startFrom = Math.max(0, parseFloat($('dauer').value)/2 - 7.5);
-  else if(mode==='zero') startFrom = 0;
-
-  const ctaOpt = $('cta').selectedOptions[0];
-  const cta = ctaOpt && ctaOpt.value!=='' ? {zeile1:ctaOpt.dataset.z1, zeile2:ctaOpt.dataset.z2} : null;
-
-  const body = {
-    video:$('video').value, hook:selectedHook, hook_type:$('hook_type').value,
-    output_name:$('output_name').value, autor:$('autor').value||null,
-    titel:$('title').value||null, sendung:$('sendung').value||null,
-    start_from_seconds:startFrom, cta:cta,
-    mediathek: $('med_on').checked ? {zeile1:RS.medZ1, zeile2:RS.medZ2} : null,
-    sendetermin: ($('se_tag').value && $('se_uhr').value) ? {tag:$('se_tag').value, uhrzeit:$('se_uhr').value} : null
-  };
-  $('btnRender').disabled=true;
-  setStatus($('renderStatus'),'{% trans "Reel is rendering … (~90–150 s)" %}');
-  try{
-    const {task_id} = await api(RS.render, {method:'POST', body: JSON.stringify(body)});
-    const res = await pollTask(task_id);
-    showRenderResult(res);
-  }catch(e){ setStatus($('renderStatus'), '{% trans "Error" %}: '+e.message, 'err'); }
-  finally{ $('btnRender').disabled=false; }
-});
+    <section class="section">
+        <p id="published" class="editor-note" hidden>{% trans 'This reel has already been published. Making it again does not change the published post.' %}</p>
+        <p id="renderError" class="editor-note is-error" hidden></p>
+        <div class="editor-row">
+            <button type="button" class="editor-button is-primary" id="render"></button>
+            <button type="button" class="editor-button is-danger" id="remove" hidden>{% trans 'Delete the draft' %}</button>
+            <span class="editor-hint" id="renderStatus" role="status"></span>
+        </div>
+    </section>
+</div>
+{{ state|json_script:"reelStart" }}
+<script>
+window.reelWords = {
+    saving: "{% filter escapejs %}{% trans 'Saving…' %}{% endfilter %}",
+    saved: "{% filter escapejs %}{% trans 'Saved at {time}' %}{% endfilter %}",
+    unsaved: "{% filter escapejs %}{% trans 'Not saved, trying again' %}{% endfilter %}",
+    reload: "{% filter escapejs %}{% trans 'Reload the page' %}{% endfilter %}",
+    offline: "{% filter escapejs %}{% trans 'The server does not answer. Please try again.' %}{% endfilter %}",
+    made: "{% filter escapejs %}{% trans 'Made on {at}' %}{% endfilter %}",
+    madeBy: "{% filter escapejs %}{% trans 'Made on {at} by {name}' %}{% endfilter %}",
+    until: "{% filter escapejs %}{% trans 'is kept until {date}' %}{% endfilter %}",
+    make: "{% filter escapejs %}{% trans 'Make the reel' %}{% endfilter %}",
+    again: "{% filter escapejs %}{% trans 'Make it again with these settings' %}{% endfilter %}",
+    working: "{% filter escapejs %}{% trans 'The reel is being made, about 2 to 3 minutes. You can close this page.' %}{% endfilter %}",
+    failed: "{% filter escapejs %}{% trans 'The reel could not be made:' %}{% endfilter %}",
+    kept: "{% filter escapejs %}{% trans 'The finished reel has not been changed.' %}{% endfilter %}",
+    hooksWorking: "{% filter escapejs %}{% trans 'Looking for hooks, about a minute. You can close this page.' %}{% endfilter %}",
+    hooksFor: "{% filter escapejs %}{% trans 'Suggestions for: {type}' %}{% endfilter %}",
+    sureRestore: "{% filter escapejs %}{% trans 'Bring back the previous version? The current one is kept in its place.' %}{% endfilter %}",
+    sureDiscard: "{% filter escapejs %}{% trans 'Discard the changes and go back to the settings of the finished reel?' %}{% endfilter %}",
+    sureRemove: "{% filter escapejs %}{% trans 'Delete this draft with its hooks?' %}{% endfilter %}",
+};
+window.reelUrls = {
+    state: "{% url 'tools:api_reel' license.number %}",
+    hooks: "{% url 'tools:api_reel_hooks' license.number %}",
+    render: "{% url 'tools:api_reel_render' license.number %}",
+    restore: "{% url 'tools:api_reel_restore' license.number %}",
+    discard: "{% url 'tools:api_reel_discard' license.number %}",
+    cta: "{% url 'tools:api_reel_cta' %}",
+    list: "{% url 'tools:reel_studio' %}",
+};
 </script>
+<script src="{% static_v 'tools/reel_studio.js' %}"></script>
 {% endblock %}

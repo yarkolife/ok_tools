@@ -4,6 +4,7 @@ from . import api
 from . import editor_api
 from . import library_api
 from . import reel_post_views
+from . import reels_api
 from . import title_sets_api
 from . import titles_api
 from . import views
@@ -30,7 +31,8 @@ urlpatterns = [
     path('audio-normalize/<int:job_id>/', views.AudioNormalizeJobDetailView.as_view(), name='audio_normalize_job_detail'),
 
     # Reel studio tool (external OKMQ reel renderer)
-    path('reel-studio/', views.ReelStudioView.as_view(), name='reel_studio'),
+    path('reel-studio/', reels_api.ReelListView.as_view(), name='reel_studio'),
+    path('reel-studio/<int:number>/', reels_api.ReelEditView.as_view(), name='reel_edit'),
     path('reel-studio/output/<str:filename>/', views.reel_output_stream, name='reel_output_stream'),
     path('reel-studio/public-output/<str:filename>/', views.reel_public_output_stream, name='reel_public_output_stream'),
     path('reel-posts/freigeben/<str:token>/', reel_post_views.reel_post_approve, name='reel_post_approve'),
@@ -106,11 +108,12 @@ urlpatterns = [
     path('api/audio-normalize/<int:job_id>/', api.DeleteAudioJobView.as_view(), name='api_audio_delete'),
 
     # Reel studio API
-    path('api/reel-studio/license/<int:number>/', views.reel_license_prefill, name='api_reel_license_prefill'),
-    path('api/reels/hooks/', api.ReelHooksView.as_view(), name='api_reel_hooks'),
+    path('api/reel-studio/<int:number>/', reels_api.ReelStateView.as_view(), name='api_reel'),
+    path('api/reel-studio/<int:number>/hooks/', reels_api.ReelActionView.as_view(action='hooks'), name='api_reel_hooks'),
+    path('api/reel-studio/<int:number>/render/', reels_api.ReelActionView.as_view(action='render'), name='api_reel_render'),
+    path('api/reel-studio/<int:number>/restore/', reels_api.ReelActionView.as_view(action='restore'), name='api_reel_restore'),
+    path('api/reel-studio/<int:number>/discard/', reels_api.ReelActionView.as_view(action='discard'), name='api_reel_discard'),
     path('api/reels/cta/', api.ReelCtaView.as_view(), name='api_reel_cta'),
-    path('api/reels/render/', api.ReelRenderView.as_view(), name='api_reel_render'),
-    path('api/reels/tasks/<str:task_id>/', api.ReelTaskStatusView.as_view(), name='api_reel_task'),
 
     # Video render API
     path('api/video-render/search/', api.VideoRenderSearchView.as_view(), name='api_video_render_search'),

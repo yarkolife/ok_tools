@@ -171,7 +171,8 @@ def enrich_plan_items(items: list[dict]) -> list[dict]:
         try:
             from media_files.models import VideoFile
 
-            video_files = VideoFile.objects.filter(number__in=license_numbers).select_related("license")
+            video_files = VideoFile.objects.filter(
+                number__in=license_numbers, is_preview=False).select_related("license")
             video_files_dict = {vf.number: vf for vf in video_files if vf.duration}
         except ImportError:
             pass

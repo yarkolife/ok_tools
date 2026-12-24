@@ -1,0 +1,62 @@
+{% extends "admin/base_site.html" %}
+{% load i18n ok_static %}
+
+{% block title %}{% trans 'Reel Studio' %} - {{ block.super }}{% endblock %}
+{% block content_title %}{% if ADMIN_UNFOLD_ENABLED %}{% trans 'Reel Studio' %}{% else %}{{ block.super }}{% endif %}{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">{% trans 'Home' %}</a>
+    &rsaquo; <a href="{% url 'tools:index' %}">{% trans 'Tools' %}</a>
+    &rsaquo; {% trans 'Reel Studio' %}
+</div>
+{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static_v 'tools/slideshow_editor.css' %}">
+<link rel="stylesheet" href="{% static_v 'tools/reel_studio.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="editor reels"{% if work %} data-busy{% endif %}>
+    <form class="section" method="get">
+        <h2>{% trans 'Find a broadcast' %}</h2>
+        <label for="q">{% trans 'License number or title of the broadcast' %}</label>
+        <div class="editor-row">
+            <input id="q" name="q" type="text" value="{{ query }}" placeholder="17150" autocomplete="off">
+            <button type="submit" class="editor-button is-primary">{% trans 'Search' %}</button>
+            {% if query %}<a class="editor-button" href="{% url 'tools:reel_studio' %}">{% trans 'Show all' %}</a>{% endif %}
+        </div>
+    </form>
+    {% if query %}
+    <section class="section">
+        <h2>{% trans 'Broadcasts found' %}</h2>
+        {% if found %}{% include 'tools/reel_rows.html' with rows=found show_state=True %}
+        {% else %}<p class="editor-hint">{% trans 'There is no broadcast with this number or title.' %}</p>{% endif %}
+    </section>
+    {% else %}
+    {% if work %}<section class="section"><h2>{% trans 'In work' %}</h2>{% include 'tools/reel_rows.html' with rows=work %}</section>{% endif %}
+    {% if missing %}<section class="section">
+        <h2>{% trans 'Reel missing' %}</h2>
+        <p class="editor-hint">{% trans 'Coming broadcasts that should get a reel.' %}</p>
+        {% include 'tools/reel_rows.html' with rows=missing %}</section>{% endif %}
+    {% if drafts %}<section class="section"><h2>{% trans 'Drafts' %}</h2>{% include 'tools/reel_rows.html' with rows=drafts %}</section>{% endif %}
+    {% if done %}<section class="section">
+        <h2>{% trans 'Finished' %}</h2>
+        {% include 'tools/reel_rows.html' with rows=done %}
+        {% if page.has_other_pages %}<div class="editor-row reels-pages">
+            {% if page.has_previous %}<a class="editor-button" href="?page={{ page.previous_page_number }}">{% trans 'Newer' %}</a>{% endif %}
+            <span class="editor-hint">{{ page.number }} / {{ page.paginator.num_pages }}</span>
+            {% if page.has_next %}<a class="editor-button" href="?page={{ page.next_page_number }}">{% trans 'Older' %}</a>{% endif %}
+        </div>{% endif %}</section>{% endif %}
+    {% if empty %}<p class="section">{% trans 'There are no reels yet. Search for a broadcast to make the first one.' %}</p>{% endif %}
+    {% endif %}
+</div>
+<script>
+if (document.querySelector('.reels[data-busy]')) {
+    // Not while somebody is typing a number.
+    setInterval(() => { if (!document.hidden && !document.getElementById('q').value) location.reload(); }, 15000);
+}
+</script>
+{% endblock %}

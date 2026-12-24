@@ -481,7 +481,7 @@ URL und API-Schlüssel eingetragen sind.
 | Feld | Wirkung |
 |---|---|
 | Reel-Render-URL, API-Schlüssel, Timeout | Adresse und Schlüssel des Renderers. Timeout großzügig lassen (360 s). |
-| Ausgabedateinamen-Muster | Vorschlag für den Dateinamen, mit `{number}` und `{date}`. |
+| Ausgabedateinamen-Muster | Dateiname neuer Reels, mit `{number}` und `{date}`. |
 | Mediathek-Zeile 1 und 2 | Standardtext der Mediathek-Plakette im Reel. |
 | Ausgabespeicher, Unterverzeichnis | Wohin fertige Reels geschrieben werden. |
 | Tägliche Reel-Erinnerung, Empfänger, Uhrzeit | Morgens eine E-Mail mit den Reels des Tages. Zur selben Uhrzeit werden freigegebene Reels veröffentlicht. |

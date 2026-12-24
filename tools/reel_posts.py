@@ -297,25 +297,18 @@ def create_draft(filename: str, number=None, cover_ms=None, hook=None) -> ReelPo
             license_obj = License.objects.select_related('profile').filter(number=number).first()
         except Exception:
             license_obj = None
-    day = reel_date_from_filename(filename)
+    day = _broadcast_day(filename, license_obj)
     entry = _plan_entry(number, day)
     scheduled_at = None
     if day:
         # Posted in the morning of the broadcast day, together with the reminder mail.
         scheduled_at = timezone.make_aware(datetime.combine(day, config.reel_reminder_time))
 
-    values = caption_values(license_obj, day, entry, hook=hook,
-                            fixed_hashtags=config.instagram_fixed_hashtags)
-    # Link, broadcast day and time stay placeholders until the post is published.
-    for key in LATE_PLACEHOLDERS:
-        values.pop(key)
-
     post, _created = ReelPost.objects.get_or_create(
         filename=filename,
         defaults={
             'license': license_obj,
-            'caption': fit_caption(config.instagram_caption_template, values,
-                                   ReelPost.CAPTION_MAX_LENGTH - LATE_RESERVE),
+            'caption': _draft_caption(license_obj, day, entry, hook or _stored_hook(filename)),
             'collaborators': ', '.join(collaborators_for(license_obj)),
             'share_to_feed': config.instagram_share_to_feed,
             'thumb_offset_ms': cover_ms or 0,
@@ -323,6 +316,70 @@ def create_draft(filename: str, number=None, cover_ms=None, hook=None) -> ReelPo
         },
     )
     return post
+
+
+def _draft_caption(license_obj, day, entry: dict, hook) -> str:
+    """The caption before anybody edits it.
+
+    Link, broadcast day and time stay placeholders until the post is published.
+    """
+    config = ToolsConfig.get_config()
+    values = caption_values(license_obj, day, entry, hook=hook, fixed_hashtags=config.instagram_fixed_hashtags)
+    for key in LATE_PLACEHOLDERS:
+        values.pop(key)
+    return fit_caption(config.instagram_caption_template, values, ReelPost.CAPTION_MAX_LENGTH - LATE_RESERVE)
+
+
+def _broadcast_day(filename: str, license_obj, made: date | None = None) -> date | None:
+    """The day of the broadcast, also after it was moved in the plan."""
+    from .services.reels import day_of_file
+    return day_of_file(filename, license_obj, made or timezone.localdate())
+
+
+def _stored_hook(filename: str):
+    from .models import Reel
+    reel = Reel.objects.filter(filename=Path(str(filename)).name).first()
+    return (reel.rendered_settings or {}).get('hook') if reel else None
+
+
+def renew_post(reel, old_hook=None) -> ReelPost | None:
+    """Bring the post of a reel that was made (again) up to date.
+
+    A published post stays as it is. Only the hook is exchanged in the
+    caption: everything else may have been written by hand. An approval was
+    given for the old video, so it is needed again.
+    """
+    hook = (reel.rendered_settings or {}).get('hook')
+    post = ReelPost.objects.filter(filename=reel.filename).first()
+    if post is None:
+        return create_draft(reel.filename, reel.license.number, cover_ms=reel.cover_ms, hook=hook)
+    with transaction.atomic():
+        post = ReelPost.objects.select_for_update().get(pk=post.pk)
+        if post.status in (ReelPost.STATUS_PUBLISHED, ReelPost.STATUS_PUBLISHING):
+            return post
+        old, new = hook_text(old_hook), hook_text(hook)
+        if old and new and old in post.caption:
+            post.caption = post.caption.replace(old, new, 1)
+        elif new and new not in post.caption:
+            # The scan of the folder may have been faster than the renderer's answer.
+            day = _broadcast_day(post.filename, reel.license)
+            texts = (reel.license, day, _plan_entry(reel.license.number, day))
+            if post.caption == _draft_caption(*texts, None):
+                post.caption = _draft_caption(*texts, hook)
+        post.thumb_offset_ms = _cover_ms(reel.cover_ms) or post.thumb_offset_ms
+        # A container at Instagram already holds the old video.
+        post.container_id, post.container_created_at = '', None
+        post.status, post.error_message = ReelPost.STATUS_DRAFT, ''
+        post.approved_by, post.approved_at = None, None
+        post.save()
+    return post
+
+
+def hook_is_missing(post: ReelPost, hook) -> bool:
+    """Whether an open post was rewritten by hand and lacks the hook of its reel."""
+    text = hook_text(hook)
+    return bool(text and post.status != ReelPost.STATUS_PUBLISHED and text not in post.caption
+                and '{hook}' in (ToolsConfig.get_config().instagram_caption_template or ''))
 
 
 def _cover_ms(value) -> int:
@@ -431,7 +488,7 @@ def mediathek_url(license_obj) -> str:
 
 def broadcast_values(post: ReelPost) -> dict:
     """``{sendetermin}`` and ``{uhrzeit}`` from the plan as it is now."""
-    day = reel_date_from_filename(post.filename)
+    day = _broadcast_day(post.filename, post.license, timezone.localdate(post.created_at))
     values = caption_values(post.license, day, _plan_entry(post.number, day))
     return {'sendetermin': values['sendetermin'], 'uhrzeit': values['uhrzeit']}
 
@@ -851,13 +908,14 @@ def manual_post_info(filename: str, license_obj, plan_entry: dict) -> dict | Non
     download the reel and publish it themselves (e.g. with the Meta Business
     Suite planner), so the mail carries the finished caption. Unlike a draft,
     every placeholder is filled at once: the mail is sent on the broadcast
-    day. The hook of the reel is not stored, so a ``{hook}`` line is left out.
+    day. Reels made before 4.111.0 have no stored hook, their ``{hook}`` line is
+    left out.
     """
     config = ToolsConfig.get_config()
     if not (config.instagram_caption_template or '').strip():
         return None
-    day = reel_date_from_filename(filename)
-    values = caption_values(license_obj, day, plan_entry or {},
+    day = _broadcast_day(filename, license_obj)
+    values = caption_values(license_obj, day, plan_entry or {}, hook=_stored_hook(filename),
                             fixed_hashtags=config.instagram_fixed_hashtags)
     caption = fit_caption(config.instagram_caption_template, values)
     if not caption:

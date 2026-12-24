@@ -1,0 +1,78 @@
+Das Reel-Studio macht aus einer Sendung ein kurzes Hochkant-Video (15 Sekunden)
+für Instagram, Facebook und die Mediathek. Zu jeder Sendung gehört genau **ein**
+Reel. Die Nummer ist die der Sendung: Wer sie sucht, findet die Sendung mit ihrem
+ganzen Video, und das Reel ist ein Teil davon.
+
+Sie öffnen es unter **Tools → Reel-Studio**, über den Knopf **Reel** bei einer
+Freistellung oder über die Benachrichtigung zu einer Sendung ohne Reel.
+
+## 1. Die Startseite {#startseite}
+
+![Startseite mit Suche, Entwürfen und fertigen Reels](bilder/k01-reel-studio-liste.jpg "Jede Zeile ist eine Sendung")
+
+Oben suchen Sie eine Sendung nach Nummer oder Titel. Darunter stehen die Gruppen:
+
+| Gruppe | Was darin steht |
+|---|---|
+| In Arbeit | Reels, die gerade erstellt werden |
+| Reel fehlt | Kommende Sendungen, die ein Reel bekommen sollen, nach denselben Regeln wie die Benachrichtigung |
+| Entwürfe | Angefangene Reels, auch wenn das Erstellen nicht geklappt hat |
+| Fertig | Fertige Reels, das neueste zuerst |
+
+## 2. Ein Reel erstellen {#erstellen}
+
+![Seite eines Reels mit Texten, Ausschnitt und Hooks](bilder/k02-reel-studio-seite.jpg "Alles wird von selbst gespeichert")
+
+1. **Texte zur Sendung.** Titel, Autor, Sendung, Beschreibung und Sendetermin
+   kommen aus der Freistellung und dem Sendeplan und ändern sich mit ihnen. Was
+   Sie hier ändern, gilt nur für das Reel und wird markiert. **Wieder aus der
+   Freistellung** nimmt die Änderung zurück.
+2. **Ausschnitt.** Ohne Auswahl beginnt das Reel in der Mitte des Videos. Oder
+   Sie spielen das Video bis zur passenden Stelle und klicken **Reel hier
+   beginnen**. Kann der Browser das Format nicht zeigen, tragen Sie die
+   Startsekunde ein.
+3. **Hook.** Das sind die zwei Zeilen am Anfang. Hook-Typ wählen, **Hooks
+   vorschlagen** klicken, einen Vorschlag anklicken und bei Bedarf in den Feldern
+   ändern. Sie können den Hook auch ganz selbst schreiben.
+4. **Ende des Reels.** Schlusstext und Mediathek-Plakette.
+5. **Reel erstellen.** Das dauert etwa 2 bis 3 Minuten.
+
+!!! tip "Sie müssen nicht warten"
+    Hooks und Reel entstehen auf dem Server. Sie können die Seite schließen und
+    später weitermachen. Oben rechts steht, wann zuletzt gespeichert wurde.
+
+Entwürfe sehen und bearbeiten alle Mitarbeitenden. Ändern zwei Personen dasselbe
+Reel gleichzeitig, bekommt die zweite eine Meldung; es wird nichts überschrieben.
+
+Steht dort **Zu dieser Sendung gibt es noch kein Video**, fehlt das ganze Video
+der Sendung. Ein Reel wird dafür nie ersatzweise verwendet, auch nicht im
+Sendeplan.
+
+## 3. Ein fertiges Reel ändern {#aendern}
+
+![Fertiges Reel mit Post und voriger Version](bilder/k03-reel-studio-fertig.jpg "Das alte Reel gilt, bis das neue fertig ist")
+
+Öffnen Sie das Reel, ändern Sie etwas und klicken Sie **Mit diesen Einstellungen
+neu erstellen**. Das bisherige Reel gilt weiter, bis das neue fertig ist. Geht
+etwas schief, bleibt alles, wie es war.
+
+- **Vorige Version:** Sie wird 30 Tage aufbewahrt. **Diese Version zurückholen**
+  tauscht beide; noch einmal klicken tauscht zurück.
+- **Änderungen verwerfen** stellt die Einstellungen des fertigen Reels wieder her.
+- **Einstellungen nicht gespeichert** steht bei Reels aus der Zeit vor Version
+  4.111.0. Zum Neu-Erstellen die Seite einmal ausfüllen.
+
+## 4. Post und Morgen-Mail {#post}
+
+Ist das Posten auf Instagram eingeschaltet, gehört zu jedem Reel ein Post:
+
+| Post | Beim Neu-Erstellen |
+|---|---|
+| Entwurf oder fehlgeschlagen | Hook im Text und Titelbild werden erneuert |
+| Freigegeben | ebenso, danach muss er wieder freigegeben werden |
+| Text von Hand ohne den Hook | Der Text bleibt; auf der Seite steht ein Hinweis |
+| Veröffentlicht | bleibt unverändert |
+
+Die Morgen-Mail mit den Reels des Tages richtet sich nach dem Sendeplan. Wird
+eine Sendung verschoben, kommt die Mail am neuen Tag. Der Text zum Kopieren
+beginnt mit dem Hook.

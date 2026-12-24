@@ -1,3 +1,22 @@
+2026-12-24 (Version 4.111.0)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: Migration
+
+* **tools: Reel Studio with drafts, a start page and the previous version**
+  * One reel per broadcast, attached to the license and not to a number in a file name. Links from the license, from the list action and from the notification *Reel fehlt* open the reel of this broadcast; the button at the license says how far it is.
+  * Texts, video, start, hook type, suggested and chosen hook, closing text and badge are saved by themselves about a second after a change, for all staff members. If two people change the same reel, the second one is told and nothing is overwritten. Texts follow the license and the plan until they are changed for the reel.
+  * Start page with search by number or title and the groups *In Arbeit*, *Reel fehlt*, *Entwürfe* and *Fertig*.
+  * Hooks and reels are made without the open page. A second click does not start a second reel; one lost in a restart counts as failed after 45 minutes and can be started again.
+  * *Mit diesen Einstellungen neu erstellen*: the finished reel stays in place until the new one is complete, a failure changes nothing. The version before is kept for 30 days and can be brought back. For this OK-Tools needs write access to the folder of the reels; without it the renderer overwrites the file as before.
+  * An unpublished post gets the new hook and cover frame; an approved one has to be approved again, a text rewritten by hand stays, with a note, and a published post does not change.
+  * The update attaches existing reels to their licenses. Their settings were never stored.
+* Fixed: the reel could stand in for the video of its broadcast when no full video was linked: in the plan (length), in the search of the tools, when copying to the playout and when linking videos to licenses.
+* Fixed: the morning mail with the reels of the day went by the date in the file name. It now follows the plan, also when a broadcast was moved.
+* Fixed: the text for posting by hand in the morning mail had no hook.
+* Manual: new chapter *Reel-Studio*.
+
 2026-12-24 (Version 4.110.0)
 ============================
 

@@ -84,7 +84,7 @@ class ReelSourceSelectionTests(TestCase):
         )
 
     def test_reel_source_ignores_reel_files(self):
-        from licenses.admin import LicenseAdmin
+        from tools.services.reels import full_videos
 
         number = 18480
         VideoFile.objects.create(
@@ -114,12 +114,12 @@ class ReelSourceSelectionTests(TestCase):
             width=1920,
             height=1080,
         )
-        license_obj = SimpleNamespace(number=number, get_video_file=lambda: None)
+        license_obj = SimpleNamespace(number=number)
 
-        self.assertEqual(LicenseAdmin._reel_video_file(license_obj), playout_full)
+        self.assertEqual(full_videos(license_obj)[0], playout_full)
 
     def test_reel_source_returns_none_for_reel_only_number(self):
-        from licenses.admin import LicenseAdmin
+        from tools.services.reels import full_videos
 
         number = 18481
         VideoFile.objects.create(
@@ -129,9 +129,9 @@ class ReelSourceSelectionTests(TestCase):
             file_path="18481_Reel_260627.mp4",
             is_available=True,
         )
-        license_obj = SimpleNamespace(number=number, get_video_file=lambda: None)
+        license_obj = SimpleNamespace(number=number)
 
-        self.assertIsNone(LicenseAdmin._reel_video_file(license_obj))
+        self.assertEqual(full_videos(license_obj), [])
 
 
 class ScanVideoStorageReelTests(TestCase):

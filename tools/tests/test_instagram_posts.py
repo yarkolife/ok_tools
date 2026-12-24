@@ -183,18 +183,6 @@ def test_broadcast_time_is_taken_from_the_plan_when_publishing(config, home_lice
 
 
 @pytest.mark.django_db
-def test_render_task_passes_the_hook_to_the_draft(config, home_license):
-    from tools.tasks import _create_reel_post_draft
-
-    _create_reel_post_draft({'file': f'/out/{FILENAME}', 'cover_ms': 1220},
-                            {'zeile1': 'Wer?', 'zeile2': ''})
-
-    post = ReelPost.objects.get(filename=FILENAME)
-    assert post.caption.startswith('Wer?\n\nHoMe live')
-    assert post.thumb_offset_ms == 1220
-
-
-@pytest.mark.django_db
 def test_draft_takes_the_cover_frame_from_the_renderer(config, home_license):
     post = reel_posts.create_draft(FILENAME, 19082, cover_ms='1220')
     assert post.thumb_offset_ms == 1220
@@ -205,8 +193,7 @@ def test_draft_from_the_folder_scan_gets_the_cover_later(config, home_license):
     post = reel_posts.create_draft(FILENAME, 19082)
     assert post.thumb_offset_ms == 0
 
-    from tools.tasks import _create_reel_post_draft
-    _create_reel_post_draft({'status': 'done', 'file': FILENAME, 'cover_ms': 1220})
+    reel_posts.create_draft(FILENAME, 19082, cover_ms=1220)
     post.refresh_from_db()
     assert post.thumb_offset_ms == 1220
 

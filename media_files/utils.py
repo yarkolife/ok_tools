@@ -2,6 +2,7 @@
 
 from datetime import datetime
 from datetime import timedelta
+from django.apps import apps
 from django.utils import timezone
 from media_files.codec_support import stream_undecodable
 from media_files.codec_support import UNDECODABLE
@@ -1197,11 +1198,18 @@ def numbers_with_reel(numbers) -> set:
         return set()
     from media_files.models import VideoFile
 
-    found = set()
+    found, attached = set(), {}
+    if apps.is_installed('tools'):
+        # A license may have got another number since its reel was made.
+        reels = apps.get_model('tools.Reel').objects.exclude(filename='')
+        found = set(reels.filter(license__number__in=numbers).values_list('license__number', flat=True))
+        attached = dict(reels.values_list('filename', 'license__number'))
     queryset = VideoFile.objects.filter(
         number__in=numbers, is_preview=True).values_list(
             'number', 'filename', 'file_path')
     for number, filename, file_path in queryset:
+        if attached.get(filename, number) != number:
+            continue
         if is_reel_filename(filename or '') or is_reel_filename(file_path or ''):
             found.add(number)
     return found
@@ -1255,8 +1263,6 @@ def get_target_encode_preset():
     The norm is whatever this channel transcodes to, so it is read from the
     configured preset instead of being hard-coded.
     """
-    from django.apps import apps
-
     if not apps.is_installed('tools'):
         return None
     from media_files.models import MediaFilesConfig
