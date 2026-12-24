@@ -8,13 +8,14 @@ from dataclasses import dataclass, field
 from pathlib import Path
 import logging
 
+from django.conf import settings
+
 logger = logging.getLogger('django')
 
 # Bundled assets shipped with the project (used as fallbacks).
 ASSETS_DIR = Path(__file__).resolve().parent.parent / 'video_presets' / 'assets'
 FONTS_DIR = ASSETS_DIR / 'fonts'
 
-DEFAULT_LOGO_PATH = ASSETS_DIR / 'logo.png'
 DEFAULT_TITLE_FONT = FONTS_DIR / 'Roboto-Bold.ttf'
 DEFAULT_BODY_FONT = FONTS_DIR / 'Roboto-Regular.ttf'
 
@@ -61,7 +62,7 @@ class CoverConfig:
     """Resolved cover-generation settings for the current installation."""
 
     enabled: bool = False
-    logo_path: str = str(DEFAULT_LOGO_PATH)
+    logo_path: str = ''  # empty: no logo is drawn
     title_font_path: str = str(DEFAULT_TITLE_FONT)
     body_font_path: str = str(DEFAULT_BODY_FONT)
     category_colors: dict = field(default_factory=dict)
@@ -105,6 +106,32 @@ def _first_existing(*candidates) -> str:
     return last
 
 
+def _resolve_logo_path(cfg) -> str:
+    """Return the logo of this installation, or '' when it has none.
+
+    Priority: uploaded cover logo -> manual path -> large logo of the
+    organisation -> the server's own logo (custom/img/logo.png). The logo
+    shipped with the project belongs to one channel and must never end up on
+    the covers of another one, so there is no bundled fallback.
+    """
+    candidates = [cfg.cover_logo.path if cfg.cover_logo else '',
+                  (cfg.cover_logo_path or '').strip()]
+    try:
+        from registration.models import OrganizationConfig
+        logo_large = OrganizationConfig.get_config().logo_large
+        # Pillow cannot draw SVG files.
+        if logo_large and not logo_large.name.lower().endswith('.svg'):
+            candidates.append(logo_large.path)
+    except Exception:
+        logger.warning('Could not read the organisation logo for covers.')
+    candidates.append(str(Path(settings.BRANDING_STATIC_DIR) / 'img' / 'logo.png'))
+
+    for candidate in candidates:
+        if candidate and Path(candidate).is_file():
+            return candidate
+    return ''
+
+
 def _resolve_output_dir(cfg) -> str:
     """Resolve the cover output directory.
 
@@ -137,10 +164,9 @@ def get_cover_config() -> CoverConfig:
     cfg = MediaFilesConfig.get_config()
     output_dir = _resolve_output_dir(cfg)
 
-    uploaded_logo = cfg.cover_logo.path if cfg.cover_logo else None
     return CoverConfig(
         enabled=bool(cfg.cover_enabled),
-        logo_path=_first_existing(uploaded_logo, cfg.cover_logo_path, DEFAULT_LOGO_PATH),
+        logo_path=_resolve_logo_path(cfg),
         title_font_path=_first_existing(cfg.cover_title_font_path, DEFAULT_TITLE_FONT),
         body_font_path=_first_existing(cfg.cover_body_font_path, DEFAULT_BODY_FONT),
         category_colors=dict(cfg.cover_category_colors or {}),

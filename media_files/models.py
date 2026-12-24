@@ -1005,8 +1005,8 @@ class MediaFilesConfig(models.Model):
         null=True,
         verbose_name=_('Cover-Logo'),
         help_text=_('Logo (PNG mit Transparenz), das auf die Cover gezeichnet '
-                    'wird — hier direkt hochladen. Leer lassen, um das '
-                    'mitgelieferte Standardlogo zu verwenden.')
+                    'wird — hier direkt hochladen. Leer: Logo der Organisation, '
+                    'sonst das Logo des Servers; ohne beides kein Logo.')
     )
     cover_logo_path = models.CharField(
         max_length=500,

@@ -13,6 +13,7 @@ Datenbank: Migration
   * If the video was replaced by one of another length, the chosen place stays with a note.
   * New Python package: `opencv-python-headless`; the model for the faces (0.2 MB) is part of OK-Tools.
 * Manual: chapter *Reel-Studio* extended.
+* Fixed: without an uploaded cover logo, generated covers carried the logo of OK Merseburg-Querfurt on every server, also in the exchange with other channels. Now the large logo of the organisation is used, then the logo of the server; without either the cover has no logo.
 
 2026-12-24 (Version 4.111.0)
 ============================
