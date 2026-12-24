@@ -12,6 +12,9 @@ from .models import VideoTitles
 from .services import titles
 from .services.title_clips import ClipMissing
 from .services.title_clips import clips_of
+from .services.title_frames import find_places
+from .services.title_frames import frames_of
+from .services.title_frames import hard_to_read
 from .title_sets_api import clip_list
 from .title_sets_api import set_list
 from .views import _media_files_available
@@ -224,7 +227,7 @@ class TitlesView(_Page):
             'many': many if len(many) > 1 else [],
             'manyUrl': reverse('tools:titles_many'),
             'editorUrl': reverse('tools:titles_editor', args=[0]),
-            'urls': {name: f'{base}{name}/' for name in ('draw', 'save', 'frame', 'strip', 'sample', 'render', 'state')},
+            'urls': {name: f'{base}{name}/' for name in ('draw', 'save', 'frame', 'strip', 'sample', 'render', 'state', 'place', 'readable')},
         }
         return super().get_context_data(
             **kwargs, license=job.license, source=job.source, problem=problem, start=start,
@@ -436,6 +439,50 @@ class SampleView(_TitlesAPIView):
                 logger.warning('Sample of the titles of %s failed: %s', self.job.license.number, error)
                 raise exceptions.ValidationError({'error': _('The sample could not be made.')})
             return HttpResponse(made.read_bytes(), content_type='video/mp4')
+
+
+class PlaceView(_TitlesAPIView):
+    """Calm places in the picture for one group; the page offers them, nothing moves by itself."""
+
+    def post(self, request, number):
+        """Look at the frames while the group with this line is shown."""
+        which, design = self.part(request.data.get('part')), self.design()
+        part = design[which]
+        index = next((index for index, group in enumerate(part['groups'])
+                      if request.data.get('line') in group['lines']), None)
+        if index is None:
+            raise Http404
+        path, seconds = self.file(which, design['clips'].get(which))
+        try:
+            frames = frames_of(path, self.job.encode, which, seconds)
+        except (OSError, subprocess.TimeoutExpired):
+            frames = []
+        if not frames:
+            return Response({'error': _('The video file cannot be read.')}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+        encode = self.job.encode
+        found = find_places(
+            part, index, {**self.job.texts, **design['texts']}, which, seconds, frames, (encode.width, encode.height))
+        if found is None:
+            raise exceptions.ValidationError({'error': _(
+                'There is no free place for this text. Make it smaller or move another one.')})
+        return Response(found)
+
+
+class ReadableView(_TitlesAPIView):
+    """Which texts are hard to read on their background."""
+
+    def post(self, request, number):
+        """All parts that show texts; one whose file cannot be read is left out."""
+        design, result = self.design(), {}
+        texts = {**self.job.texts, **design['texts']}
+        for which in titles.shown_parts(design):
+            try:
+                path, seconds = self.file(which, design['clips'].get(which))
+                frames = frames_of(path, self.job.encode, which, seconds)
+            except (OSError, subprocess.TimeoutExpired, exceptions.ValidationError):
+                continue
+            result[which] = hard_to_read(design[which], texts, which, seconds, frames)
+        return Response({'parts': result})
 
 
 class RenderView(_TitlesAPIView):

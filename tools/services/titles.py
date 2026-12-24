@@ -263,6 +263,7 @@ class Drawing:
     height: int
     bleed: int
     rows: list[tuple[str, float, float]]  # line, upper and lower edge
+    letters: Image.Image  # where the letters are, without shadow and outline
 
     def place(self, group: dict, size) -> tuple[int, int]:
         """Upper left corner of the group, always inside the frame.
@@ -381,7 +382,8 @@ def draw_group(group: dict, lines: dict, texts: dict, size) -> Drawing | None:
         if line_width:
             picture.paste(_rgba(group['accent']), (0, 0, round(line_width), full[1]))
     writing = Image.new('RGBA', full, (0, 0, 0, 0))
-    draw = ImageDraw.Draw(writing)
+    letters = Image.new('L', full)
+    draw, draw_letters = ImageDraw.Draw(writing), ImageDraw.Draw(letters)
     left = bleed + pad_x + line_width
     space = own_width - 2 * pad_x - line_width
     for (key, face, rows, _widest, pixels), (_key, top, _bottom) in zip(blocks, places):
@@ -390,14 +392,16 @@ def draw_group(group: dict, lines: dict, texts: dict, size) -> Drawing | None:
             baseline = bleed + top + number * pixels * 1.2 + (pixels * 1.2 + ascent - descent) / 2
             stroke = {'stroke_width': max(1, round(pixels * .07)), 'stroke_fill': 'black'} \
                 if style == 'outline' else {}
-            draw.text((left + space * group['ax'], baseline), row, font=face, fill=_rgba(lines[key]['color']),
-                      anchor={0: 'ls', .5: 'ms', 1: 'rs'}[group['ax']], **stroke)
+            where = {'xy': (left + space * group['ax'], baseline), 'text': row, 'font': face,
+                     'anchor': {0: 'ls', .5: 'ms', 1: 'rs'}[group['ax']]}
+            draw.text(fill=_rgba(lines[key]['color']), **where, **stroke)
+            draw_letters.text(fill=255, **where)
     if style == 'shadow':
         alpha = writing.getchannel('A').filter(ImageFilter.GaussianBlur(radius))
         shadow = Image.new('RGBA', full, (0, 0, 0, 0))
         shadow.putalpha(ImageChops.offset(alpha.point(lambda value: min(255, value * 3)), round(radius / 2)))
         picture = shadow
-    return Drawing(Image.alpha_composite(picture, writing), own_width, own_height, bleed, places)
+    return Drawing(Image.alpha_composite(picture, writing), own_width, own_height, bleed, places, letters)
 
 
 def draw_part(part: dict, texts: dict, size) -> list[Drawing | None]:

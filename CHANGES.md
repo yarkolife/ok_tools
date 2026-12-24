@@ -1,3 +1,15 @@
+2026-12-24 (Version 4.109.0)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: Migration
+
+* **tools: advice for the titles on a video**
+  * *Ruhige Stelle suchen* compares the pictures of the time a text is shown and offers up to three calm places as a green frame: inside the safe area, not on titles the author has already put into the video, not on other texts or the logo. The text moves only after *Hierhin verschieben*.
+  * A text that is hard to read on its background is named below the picture, and its part gets an exclamation mark. *Fläche hinzufügen* or *Fläche verstärken* puts a plate behind it that is known to help; without such a plate another colour or place is suggested. Everything can be undone.
+  * Creating several videos with a set does not check them; the editor does when a video is opened.
+* Manual: chapter *Texteinblendungen* extended.
+
 2026-12-24 (Version 4.108.0)
 ============================
 

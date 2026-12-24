@@ -50,6 +50,14 @@
 #logo { position: absolute; }
 .titles-area { position: absolute; border: 1px dashed rgba(255, 255, 255, .7); outline: 1px dashed rgba(0, 0, 0, .35);
   pointer-events: none; }
+.titles-ghost { position: absolute; z-index: 1; box-sizing: border-box; border: 3px dashed #1fe07a; border-radius: 4px;
+  background: rgba(31, 224, 122, .28); outline: 2px solid rgba(0, 0, 0, .6); pointer-events: none; }
+.titles-advice { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 6px 0 10px; }
+.titles-advice[hidden] { display: none; }
+.titles-advice span { flex: 1 1 220px; }
+.titles-side #findPlace { margin-top: 10px; }
+.titles-parts .is-hard::after { content: '!'; display: inline-block; width: 17px; margin-left: 7px; border-radius: 9px; background: #ffb300;
+  color: #222; font-size: 12px; font-weight: 700; line-height: 17px; text-align: center; }
 .titles-guide { position: absolute; background: #ff3fa4; pointer-events: none; z-index: 3; }
 .titles-guide.is-x { top: 0; bottom: 0; width: 1px; }
 .titles-guide.is-y { left: 0; right: 0; height: 1px; }

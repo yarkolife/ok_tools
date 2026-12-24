@@ -11,6 +11,7 @@
     const SAVE_AFTER = 1000;
     const RETRY_AFTER = 5000;
     const FRAME_AFTER = 120;
+    const READ_AFTER = 700;
     const POLL = 4000;
     const SNAP = 1;               // percent of the width
     const UNDO_STEPS = 100;
@@ -514,6 +515,8 @@
         which = name;
         measure();
         showClip();
+        closeOffer();
+        showHard();
         for (const button of document.querySelectorAll('[data-part]')) {
             button.setAttribute('aria-pressed', String(button.dataset.part === name));
         }
@@ -554,6 +557,7 @@
         last = state;
         byId('undo').disabled = false;
         plan(SAVE_AFTER);
+        advise();
     }
 
     function plan(after) {
@@ -602,6 +606,7 @@
         byId('undo').disabled = !history.length;
         plan(SAVE_AFTER);
         showAll();
+        advise();
     }
 
     /* The whole design is another one. */
@@ -609,6 +614,103 @@
         for (const name of PARTS) drawn[name] = { groups: [] };
         showPart(which);
     }
+
+    /* --- advice: nothing here moves or changes a text by itself --- */
+
+    let offered = null;   // places for the group of a line, and which one is shown
+    let asking = 0;
+
+    function closeOffer() {
+        asking++;
+        offered = null;
+        byId('findPlace').disabled = false;
+        byId('offer').hidden = byId('ghost').hidden = true;
+    }
+
+    function showOffer(text) {
+        const place = offered && offered.places[offered.shown];
+        byId('offer').hidden = false;
+        byId('ghost').hidden = !place;
+        byId('offerTake').hidden = !place;
+        byId('offerNext').hidden = !place || offered.places.length < 2;
+        byId('offerText').textContent = text || fill(words.offer, {
+            number: offered.shown + 1, count: offered.places.length }) + (offered.busy ? ' ' + words.offerBusy : '');
+        if (place) {
+            byId('ghost').style.cssText = 'left:' + place.left + '%;top:' + place.top + '%;width:' + offered.width
+                + '%;height:' + offered.height + '%';
+        }
+    }
+
+    async function findPlace() {
+        closeOffer();
+        const number = asking;
+        const line = chosen;
+        goTo(groupOf(line));
+        show();
+        byId('findPlace').disabled = true;
+        showOffer(words.looking);
+        try {
+            const answer = await (await request(info.urls.place, { design, part: which, line })).json();
+            if (number !== asking) return;
+            offered = answer.already ? null : Object.assign(answer, { line, shown: 0 });
+            showOffer(offered ? '' : words.already);
+        } catch (error) {
+            if (number === asking) showOffer(error.message);
+        }
+        if (number === asking) byId('findPlace').disabled = false;
+    }
+
+    function takeOffer() {
+        const { places, shown, line, width, height } = offered;
+        put(groupOf(line), { width, height }, places[shown].left, places[shown].top, false);
+        show();
+        commit();
+        closeOffer();
+    }
+
+    let hard = {};        // part -> groups that are hard to read
+    let readTimer;
+    let reading = 0;
+
+    function advise() {
+        closeOffer();
+        clearTimeout(readTimer);
+        const number = ++reading;
+        readTimer = setTimeout(async () => {
+            try {
+                const answer = await (await request(info.urls.readable, { design })).json();
+                if (number !== reading) return;
+                hard = answer.parts;
+                showHard();
+            } catch (error) { /* only advice; the next change asks again */ }
+        }, READ_AFTER);
+    }
+
+    function showHard() {
+        const found = (isUsed(which) && hard[which]) || [];
+        const first = found.find(item => item.remedy);
+        byId('hard').hidden = !found.length;
+        byId('hardText').textContent = fill(words.hard, {
+            lines: found.flatMap(item => item.lines).map(key => info.lines[key]).join(', ') }) + (first ? '' : ' ' + words.hardOther);
+        byId('hardFix').hidden = !first;
+        if (first) byId('hardFix').textContent = 'style' in first.remedy ? words.addPlate : words.strongerPlate;
+        for (const button of document.querySelectorAll('[data-part]')) {
+            const marked = isUsed(button.dataset.part) && (hard[button.dataset.part] || []).length > 0;
+            button.classList.toggle('is-hard', marked);
+            button.title = marked ? words.hardPart : '';
+        }
+    }
+
+    byId('findPlace').onclick = findPlace;
+    byId('offerTake').onclick = takeOffer;
+    byId('offerNext').onclick = () => { offered.shown = (offered.shown + 1) % offered.places.length; showOffer(); };
+    byId('offerClose').onclick = closeOffer;
+    byId('hardFix').onclick = () => {
+        for (const item of hard[which].filter(entry => entry.remedy)) Object.assign(groupOf(item.lines[0]), item.remedy);
+        hard[which] = [];
+        showHard();
+        changed();
+    };
 
     /* --- sample and video --- */
 
@@ -1043,4 +1145,5 @@
     showSets();
     showPart(PARTS.find(isUsed) || 'start');
     showJob(info.state);
+    if (info.seconds) advise();
 }());

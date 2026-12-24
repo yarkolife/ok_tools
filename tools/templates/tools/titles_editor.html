@@ -83,10 +83,21 @@
                 <div class="titles-dark" id="dark" hidden></div>
                 <img id="logo" alt="" hidden>
                 <div class="titles-area" id="area"></div>
+                <div class="titles-ghost" id="ghost" hidden></div>
                 <div class="titles-guide is-x" id="guideX" hidden></div>
                 <div class="titles-guide is-y" id="guideY" hidden></div>
             </div>
             <div class="titles-hint" id="hint" role="status"></div>
+            <div class="editor-note titles-advice" id="hard" role="status" hidden>
+                <span id="hardText"></span>
+                <button type="button" class="editor-button" id="hardFix"></button>
+            </div>
+            <div class="editor-note titles-advice" id="offer" role="status" hidden>
+                <span id="offerText"></span>
+                <button type="button" class="editor-button is-primary" id="offerTake">{% trans 'Move it here' %}</button>
+                <button type="button" class="editor-button" id="offerNext">{% trans 'Another place' %}</button>
+                <button type="button" class="editor-button" id="offerClose">{% trans 'Leave it' %}</button>
+            </div>
             <div id="tracks"></div>
             <div class="titles-track">
                 <span id="time"></span>
@@ -116,6 +127,7 @@
             <label>{% trans 'Appearance' %}<select data-group="effect"></select></label>
             <div class="titles-label">{% trans 'Position' %}</div>
             <div class="titles-nine" id="nine"></div>
+            <button type="button" class="editor-button" id="findPlace">{% trans 'Find a calm place' %}</button>
 
             <h2>{% trans 'Picture' %}</h2>
             <label class="editor-label"><input type="checkbox" id="blurBox"> {% trans 'Blur the video behind the text' %}</label>
@@ -174,6 +186,12 @@ window.titlesWords = {
     many: "{% trans '{count} videos selected' %}", adopted: "{% trans 'All videos have this look now. Check their pictures before creating them.' %}",
     started: "{% trans 'Videos being created: {count}' %}", confirmAll: "{% trans 'Create new versions of {count} videos?' %}",
     states: { running: "{% trans 'being created' %}", success: "{% trans 'version is ready' %}", failed: "{% trans 'failed' %}" },
+    looking: "{% trans 'Comparing the pictures …' %}", offer: "{% trans 'Suggestion {number} of {count}: the green frame.' %}",
+    offerBusy: "{% trans 'The picture is busy everywhere, this place is the calmest. A plate helps.' %}",
+    already: "{% trans 'The text already stands in a calm place.' %}",
+    hard: "{% trans 'Hard to read on this picture: {lines}.' %}", hardOther: "{% trans 'Choose another colour or place.' %}",
+    addPlate: "{% trans 'Add a plate' %}", strongerPlate: "{% trans 'Make the plate stronger' %}",
+    hardPart: "{% trans 'A text is hard to read here' %}",
     noFrame: "{% trans 'The picture cannot be loaded.' %}"
 };
 </script>

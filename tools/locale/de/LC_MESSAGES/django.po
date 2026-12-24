@@ -5375,3 +5375,45 @@ msgstr "Der gewählte Clip wurde gelöscht. Bitte wählen Sie einen anderen."
 
 msgid "The file of the clip \"{name}\" is missing."
 msgstr "Die Datei des Clips „{name}“ fehlt."
+
+msgid "Move it here"
+msgstr "Hierhin verschieben"
+
+msgid "Another place"
+msgstr "Andere Stelle"
+
+msgid "Leave it"
+msgstr "So lassen"
+
+msgid "Find a calm place"
+msgstr "Ruhige Stelle suchen"
+
+msgid "Comparing the pictures …"
+msgstr "Bilder werden verglichen …"
+
+msgid "Suggestion {number} of {count}: the green frame."
+msgstr "Vorschlag {number} von {count}: der grüne Rahmen."
+
+msgid "The picture is busy everywhere, this place is the calmest. A plate helps."
+msgstr "Das Bild ist überall unruhig, hier am wenigsten. Eine Fläche hilft."
+
+msgid "The text already stands in a calm place."
+msgstr "Der Text steht schon an einer ruhigen Stelle."
+
+msgid "Hard to read on this picture: {lines}."
+msgstr "Vor diesem Bild schwer zu lesen: {lines}."
+
+msgid "Choose another colour or place."
+msgstr "Bitte eine andere Farbe oder Stelle wählen."
+
+msgid "Add a plate"
+msgstr "Fläche hinzufügen"
+
+msgid "Make the plate stronger"
+msgstr "Fläche verstärken"
+
+msgid "A text is hard to read here"
+msgstr "Hier ist ein Text schwer zu lesen"
+
+msgid "There is no free place for this text. Make it smaller or move another one."
+msgstr "Für diesen Text ist kein Platz frei. Bitte kleiner machen oder einen anderen Text verschieben."

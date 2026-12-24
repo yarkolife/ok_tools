@@ -39,6 +39,22 @@ Das Video braucht eine Freistellung, denn von dort kommen die Texte.
 - Unruhiges Bild? Eine **Fläche** mit mehr Deckkraft oder *Video hinter dem
   Text unscharf* hilft.
 
+### Ruhige Stelle suchen {#stelle}
+
+![Grüner Rahmen auf dem Bild als Vorschlag, darunter die Knöpfe „Hierhin verschieben“, „Andere Stelle“ und „So lassen“](bilder/h05-texteinblendungen-stelle.jpg "Im Video steht unten links schon ein Titel, der Vorschlag liegt daneben.")
+
+Rechts unter *Position* vergleicht **Ruhige Stelle suchen** die Bilder, vor
+denen der Text zu sehen ist. Ein grüner Rahmen zeigt den Vorschlag. Er meidet
+Titel, die schon im Video stehen, und Ihre anderen Texte. Erst **Hierhin
+verschieben** bewegt den Text; **Andere Stelle** zeigt den nächsten Vorschlag.
+
+### Schwer zu lesen? {#lesbar}
+
+Hebt sich ein Text kaum vom Bild ab, steht das unter dem Bild, und oben am
+Anfang oder Ende erscheint ein Ausrufezeichen. **Fläche hinzufügen** oder
+**Fläche verstärken** behebt es mit einem Klick. Der Hinweis hält nichts auf:
+Das Video lässt sich trotzdem erstellen.
+
 ## 3. Vorspann und Abspann {#clips}
 
 ![Editor im Teil Vorspann: über dem Bild die Auswahl des Clips und der Stelle für die Texte](bilder/h03-texteinblendungen-vorspann.jpg "Die Punkte an „Vorspann“ und „Abspann“ zeigen, wo Texte erscheinen.")
@@ -95,7 +111,8 @@ der Clip.
 **Schnell, mit einer Vorlage:** In der Liste *Videodateien* die Videos
 ankreuzen und die Aktion *Texteinblendungen: mit Vorlage erstellen* ausführen.
 Dann die Vorlage wählen und **Videos erstellen** anklicken. Eigene Texte und
-ausgeschaltete Zeilen eines Videos bleiben.
+ausgeschaltete Zeilen eines Videos bleiben. Ob die Texte gut lesbar sind, wird
+hier nicht geprüft.
 
 ![Seite mit den Vorlagen zur Auswahl und darunter den drei Videos](bilder/h04-texteinblendungen-vorlage.jpg "Rechts steht bei jedem Video, ob die Fassung fertig ist.")
 

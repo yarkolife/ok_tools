@@ -496,6 +496,17 @@ def grab_frame(main_video: str, encode: EncodePreset, second: float, width: int 
     return result.stdout
 
 
+def still_frames(main_video: str, encode: EncodePreset, start: float, seconds: float, folder: Path, rate: int,
+                 width: int = 640) -> None:
+    """Write small frames at equal distances into a folder, in the shape the finished video has."""
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-nostdin", "-ss", f"{start:.3f}", "-t", f"{seconds:.3f}", "-i", main_video,
+         "-vf", f"{_base_video_filters(encode, source_fps=encode.fps)},fps={rate},"
+                f"scale={width}:-2:out_range=pc,format=yuvj420p",
+         "-threads", "4", "-q:v", "4", str(folder / "%04d.jpg")],
+        capture_output=True, timeout=60)
+
+
 def film_strip(main_video: str, encode: EncodePreset, start: float, seconds: float, frames: int = 15,
                width: int = 120) -> bytes:
     """Small frames at equal distances side by side, as JPEG."""
