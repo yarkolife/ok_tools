@@ -7586,5 +7586,5 @@ msgid "Untick what is not to be reported. In the file, the people involved, staf
 msgstr "Häkchen entfernen, was nicht gemeldet werden soll. In der Datei fehlen dann noch bei %(manual)s davon Mitwirkende, Mitarbeitende, Veranstaltung oder redaktionell bearbeitet, Texttafeln und Anmerkungen; Programmvorschauen sind vollständig. Sendungen globaler Produzenten sind nicht angehakt."
 
 #: ok_tools/admin_celery.py
-msgid "Check whether video files are complete"
-msgstr "Vollständigkeit der Videodateien prüfen"
+msgid "Check the end and the sound of video files"
+msgstr "Ende und Ton der Videodateien prüfen"

@@ -967,6 +967,9 @@ def copy_video_to_playout(video_file, destination_storage, user=None):
             height=video_file.height,
             fps=video_file.fps,
             total_bitrate=video_file.total_bitrate,
+            sound_state=video_file.sound_state,
+            sound_checked_size=video_file.sound_checked_size,
+            sound_accepted_size=video_file.sound_accepted_size,
             last_scanned=timezone.now(),
         )
         

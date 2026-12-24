@@ -36,6 +36,13 @@ def channel(db):
     config.save()
 
 
+@pytest.fixture(autouse=True)
+def good_sound():
+    """The sound has its own tests in test_sound_check.py."""
+    with mock.patch.object(check.sound_check, 'examine_sound', return_value='ok'):
+        yield
+
+
 @pytest.fixture
 def storages(tmp_path):
     result = {}

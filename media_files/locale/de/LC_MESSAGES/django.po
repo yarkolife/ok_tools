@@ -4291,3 +4291,64 @@ msgstr "Texteinblendungen: mit Vorlage erstellen"
 
 msgid "Made with the overlay presets of an older version; please create the video again."
 msgstr "Mit den Vorlagen einer älteren Version gestartet; bitte erstellen Sie das Video neu."
+
+msgid "Nothing to hear"
+msgstr "Kein Ton zu hören"
+
+msgid "Sound only on the left"
+msgstr "Ton nur links"
+
+msgid "Sound only on the right"
+msgstr "Ton nur rechts"
+
+msgid "Sound cancels itself out in mono"
+msgstr "Ton hebt sich in Mono auf"
+
+msgid "Sound is distorted (too loud)"
+msgstr "Ton übersteuert"
+
+msgid "Please ask whether this is intended."
+msgstr "Bitte nachfragen, ob das so sein soll."
+
+msgid "This cannot be repaired here. Please export the film with a lower level and upload it again."
+msgstr "Das lässt sich hier nicht reparieren. Bitte den Film leiser exportieren und neu hochladen."
+
+msgid "Put sound on both channels"
+msgstr "Ton auf beide Kanäle legen"
+
+msgid "Correct the sound"
+msgstr "Ton korrigieren"
+
+msgid "Sound note"
+msgstr "Hinweis"
+
+msgid "The sound is meant to be like this"
+msgstr "Ton ist so gewollt"
+
+#, python-format
+msgid "The sound is meant to be like this: %(fault)s"
+msgstr "Ton ist so gewollt: %(fault)s"
+
+msgid "Show the note again"
+msgstr "Hinweis wieder zeigen"
+
+msgid "Correcting the sound converts the format as well."
+msgstr "Beim Korrigieren des Tons wird auch das Format umgewandelt."
+
+msgid "Note on the sound"
+msgstr "Hinweis zum Ton"
+
+msgid "The sound of this file does not need to be corrected or cannot be corrected."
+msgstr "Der Ton dieser Datei muss nicht korrigiert werden oder lässt sich nicht korrigieren."
+
+msgid "Only staff members can do this."
+msgstr "Das können nur Mitarbeitende."
+
+msgid "There is no note on the sound of this file any more."
+msgstr "Zum Ton dieser Datei gibt es keinen Hinweis mehr."
+
+msgid "The note is removed."
+msgstr "Der Hinweis ist entfernt."
+
+msgid "The note is shown again."
+msgstr "Der Hinweis wird wieder gezeigt."

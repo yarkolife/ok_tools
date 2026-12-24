@@ -4,7 +4,7 @@ ok_tools
 
 A universal set of tools to support administrative tasks for community media organizations. Originally developed for the Offener Kanal system of Medienanstalt Sachsen-Anhalt, now configurable for any organization.
 
-**Current Version**: 4.109.0
+**Current Version**: 4.110.0
 **Last Updated**: 24 December 2026
 
 Features
@@ -54,6 +54,7 @@ Features
   - Storage location tracking with UNC path support
   - License-to-video file linking and synchronization
   - Mark for files that are not fit for broadcast (frame rate, size, no sound, incomplete copy) in the plan, at the license and in the file list, with a button to convert them; the new version reaches the saved plans by itself
+  - Note on files whose sound has an obvious fault (nothing to hear, only one channel, cancelled in mono, distorted), found from five short samples; one-sided and cancelled sound is repaired with one click
   - Checksum calculation (SHA256) for file integrity
   - File operation tracking and logging
   - Automatic orphan license linking

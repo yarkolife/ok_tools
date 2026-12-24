@@ -1,4 +1,5 @@
-/* The button "Convert for broadcast" next to the mark of a video file
+/* The buttons next to the mark of a video file: convert, repair the sound,
+   the sound is wanted
    (media_files/broadcast_check.py). Works without leaving the page, so
    nothing typed there is lost. */
 (function () {
@@ -25,7 +26,9 @@
       return response.json().catch(function () { return {}; }).then(function (data) {
         if (!response.ok) throw new Error(data.error || 'HTTP ' + response.status);
         hint.textContent = data.message;
-        button.replaceWith(hint);
+        // The answer replaces the button or the part of the mark it is for.
+        var part = button.dataset.part && button.closest(button.dataset.part);
+        (part || button).replaceWith(hint);
       });
     }).catch(function (error) {
       var old = button.nextElementSibling;

@@ -396,6 +396,7 @@ class Piece:
     path: str
     pictures: tuple = ()
     blurs: tuple = ()
+    sound: str = ""  # filters that repair the sound
 
 
 def render_pieces(pieces: List[Piece], output_mp4: str, encode: EncodePreset) -> RenderArtifacts:
@@ -403,7 +404,8 @@ def render_pieces(pieces: List[Piece], output_mp4: str, encode: EncodePreset) ->
     if len(pieces) == 1:
         piece = pieces[0]
         return render_plain_encode(
-            main_video=piece.path, output_mp4=output_mp4, encode=encode, pictures=piece.pictures, blurs=piece.blurs)
+            main_video=piece.path, output_mp4=output_mp4, encode=encode, pictures=piece.pictures, blurs=piece.blurs,
+            sound=piece.sound)
     out_path = Path(output_mp4)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="oktools_render_") as folder:
@@ -411,7 +413,7 @@ def render_pieces(pieces: List[Piece], output_mp4: str, encode: EncodePreset) ->
         for number, piece in enumerate(pieces):
             made.append(str(Path(folder) / f"{number}.ts"))
             render_plain_encode(main_video=piece.path, output_mp4=made[-1], encode=encode,
-                                pictures=piece.pictures, blurs=piece.blurs)
+                                pictures=piece.pictures, blurs=piece.blurs, sound=piece.sound)
         _concat_ts_to_mp4("concat:" + "|".join(made), str(out_path))
     return RenderArtifacts(output_mp4=str(out_path))
 
@@ -423,11 +425,13 @@ def render_plain_encode(
     encode: EncodePreset,
     pictures=(),
     blurs=(),
+    sound: str = "",
 ) -> RenderArtifacts:
     """
     Encode a video again in one pass, with pictures above it if any are given.
 
-    The length and the sound are those of the source. The name ends with
+    The length and the sound are those of the source; ``sound`` are filters
+    that repair it. The name ends with
     ``.ts`` for a piece that is joined with others.
     """
     out_path = Path(output_mp4)
@@ -454,7 +458,8 @@ def render_plain_encode(
     # ahead that "-shortest" does not remove it any more.
     until = _picture_seconds(main_video)
     silence = f"apad=whole_dur={until + 0.2:.3f}" if until > 0 else "apad"
-    cmd.extend(f"{arg},{silence}" if arg == LOUDNORM_FILTER else arg for arg in _encode_args(encode))
+    repair = f"{sound}," if sound else ""
+    cmd.extend(f"{repair}{arg},{silence}" if arg == LOUDNORM_FILTER else arg for arg in _encode_args(encode))
     if out_path.suffix == ".ts":
         cmd.extend(["-f", "mpegts"])
     else:

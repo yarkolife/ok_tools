@@ -492,6 +492,11 @@ class VideoFile(models.Model):
     # file, and the file size it is true for.
     end_state = models.CharField(max_length=12, blank=True, default='', editable=False)
     end_checked_size = models.BigIntegerField(null=True, blank=True, editable=False)
+    # Set by media_files.sound_check: the fault of the sound, the file size it
+    # was found for, and the size for which somebody said that it is wanted.
+    sound_state = models.CharField(max_length=12, blank=True, default='', editable=False)
+    sound_checked_size = models.BigIntegerField(null=True, blank=True, editable=False)
+    sound_accepted_size = models.BigIntegerField(null=True, blank=True, editable=False)
     thumbnail = models.CharField(
         max_length=500,
         blank=True,

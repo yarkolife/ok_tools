@@ -221,7 +221,7 @@ def run_cleanup_old_file_operations_task(**kwargs):
 
 @shared_task(name="media_files.tasks.examine_file_ends")
 def examine_file_ends_task():
-    """Read the last seconds of new and planned files; see broadcast_check."""
+    """Read the end and samples of the sound of new and planned files; see broadcast_check."""
     from media_files.broadcast_check import examine_new_files
 
     # Longer than one run may take, so that a slow storage gets one reader only.
@@ -293,6 +293,7 @@ def render_video_task(operation_id):
             raise UndecodableVideo(undecodable_message(source_video.filename, codec_tag))
 
         if plain_encode:
+            from media_files import sound_check
             from media_files.rendering.ffmpeg import Piece
             from media_files.rendering.ffmpeg import render_pieces
             from media_files.utils import extract_video_metadata_fast
@@ -309,7 +310,8 @@ def render_video_task(operation_id):
 
             logger.info("Plain encode: %s -> %s (encode=%s)", source_path, abs_out, encode.name)
             titles = details.get("titles")
-            pieces = [Piece(str(source_path))]
+            repair = sound_check.REPAIRS.get(details.get("sound"), "")
+            pieces = [Piece(str(source_path), sound=repair)]
             with tempfile.TemporaryDirectory(prefix="oktools_titles_") as folder:
                 if titles:
                     from media_files.rendering.ffmpeg import _picture_seconds
@@ -346,6 +348,11 @@ def render_video_task(operation_id):
                     from tools.models import VideoTitles
                     VideoTitles.objects.update_or_create(
                         number=new_video.number, defaults={'rendered_at': timezone.now()})
+
+            try:
+                sound_check.after_encoding(new_video, source_video, repaired=bool(repair))
+            except Exception:  # the check in the background tries again
+                logger.exception("Could not check the sound of %s", abs_out)
 
             logger.info("Successfully rendered plain encode for operation_id=%s, video_id=%s", operation_id, new_video.id)
             from django.apps import apps
@@ -825,6 +832,9 @@ def _copy_video_to_storage(source_video, destination_storage, user, destination_
             'color_range': source_video.color_range,
             'chroma_subsampling': source_video.chroma_subsampling,
             'total_bitrate': source_video.total_bitrate,
+            'sound_state': source_video.sound_state,
+            'sound_checked_size': source_video.sound_checked_size,
+            'sound_accepted_size': source_video.sound_accepted_size,
             'last_scanned': timezone.now(),
         }
         new_video, created = VideoFile.objects.get_or_create(

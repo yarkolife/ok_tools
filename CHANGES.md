@@ -1,3 +1,17 @@
+2026-12-24 (Version 4.110.0)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: Migration
+
+* **media_files: note on files whose sound has an obvious fault**
+  * OK-Tools listens to five short samples (20 s each) of new files and of files planned for today or later, once per file and in the background. Notes: *Kein Ton zu hören*, *Ton nur links* / *Ton nur rechts*, *Ton hebt sich in Mono auf*, *Ton übersteuert*. A quiet start or pauses are no fault, mono files are fine, loudness is not judged.
+  * It is shown where the format is shown: in the plan, at the license and in the list of video files, there with the new filter value *Hinweis zum Ton*. It is only a note: the file counts as fit for broadcast and nobody is notified.
+  * *Ton auf beide Kanäle legen* and *Ton korrigieren* make a new version `_vN` with repaired sound in the format of the channel; the original stays, and the new version reaches the saved plans by itself. Silence and distortion cannot be repaired, there is only advice.
+  * *Ton ist so gewollt* removes the note for this file, its copies and versions made from it. At the video file the note can be shown again.
+  * After the update the files of the last 30 days and the planned ones are checked, at most 40 every 20 minutes.
+* Manual: chapter *Sendefähige Videos* extended.
+
 2026-12-24 (Version 4.109.0)
 ============================
 

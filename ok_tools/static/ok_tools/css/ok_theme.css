@@ -489,6 +489,11 @@ html.dark .ok-btn--destructive:hover { background: #dc2626; }
 .ok-broadcast-hint { display: block; max-width: 22rem; margin-top: 3px; font-size: 12px; white-space: normal;
     color: var(--ok-ink-3); overflow-wrap: anywhere; }
 .ok-broadcast-hint.is-error { color: var(--ok-danger-ink); }
+.ok-broadcast-sound { display: block; }
+.ok-broadcast-actions { display: flex; flex-wrap: wrap; column-gap: 6px; max-width: 22rem; }
+.ok-broadcast-actions .ok-broadcast-hint { flex-basis: 100%; }
+.ok-broadcast + .ok-broadcast-sound, .ok-broadcast-hint + .ok-broadcast-sound,
+.ok-broadcast-convert + .ok-broadcast-sound { margin-top: 6px; }
 .ok-broadcast-convert { display: block; margin-top: 4px; padding: 4px 9px; border: 1px solid var(--ok-line-2);
     border-radius: 5px; background: var(--ok-surface); color: var(--ok-ink); font-size: 12px; cursor: pointer; }
 .ok-broadcast-convert:hover { background: var(--ok-surface-2); }

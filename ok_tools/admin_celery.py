@@ -44,7 +44,7 @@ TASK_DISPLAY_NAMES = {
     'licenses.tasks.send_license_notification_email': _('Send license notification email'),
     'media_files.tasks.copy_videos_for_plan': _('Copy videos for broadcast plan'),
     'media_files.tasks.render_video_task': _('Render video'),
-    'media_files.tasks.examine_file_ends': _('Check whether video files are complete'),
+    'media_files.tasks.examine_file_ends': _('Check the end and the sound of video files'),
     'media_files.tasks.run_auto_scan': _('Run automatic media scan'),
     'media_files.tasks.run_cleanup_duplicates': _('Clean up duplicate media files'),
     'media_files.tasks.run_cleanup_missing_files': _('Clean up missing media files'),

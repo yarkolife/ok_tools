@@ -1083,10 +1083,11 @@ class BroadcastFilter(admin.SimpleListFilter):
         return (
             (broadcast_check.BAD, _('Not fit for broadcast')),
             (broadcast_check.NOTE, _('Only a note (SD)')),
+            (broadcast_check.SOUND, _('Note on the sound')),
         )
 
     def queryset(self, request, queryset):
-        if self.value() in (broadcast_check.BAD, broadcast_check.NOTE):
+        if self.value() in (broadcast_check.BAD, broadcast_check.NOTE, broadcast_check.SOUND):
             return broadcast_check.matching(queryset, self.value())
         return queryset
 
@@ -1515,7 +1516,7 @@ class VideoFileAdmin(ModelAdmin):
     
     def broadcast_display(self, obj):
         """Mark a file that is not fit for broadcast and offer to convert it."""
-        return broadcast_check.mark(obj) or '–'
+        return broadcast_check.mark(obj, accepted=True) or '–'
     broadcast_display.short_description = _('Broadcast format')
 
     def fps_display(self, obj):
