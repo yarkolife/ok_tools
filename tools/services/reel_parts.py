@@ -37,7 +37,7 @@ LONGEST_PATH = int(SECONDS * FPS / LOOK_EVERY) + 1
 NEW_COLOURS = .1          # share of the colours that differ after a cut (real cuts: .18 and more, movement: .04)
 NEW_PICTURE = 12          # mean difference (0..255) after a cut
 SHORTEST_SHOT = 8         # frames
-CALM = .55                # seconds over which the way of a face is smoothed
+CALM = 1.                 # seconds over which the way of a face is smoothed; with more it is lost at times
 FOLLOW_FROM = .15         # share of the frame a face must leave its place by, else the frame stands still
 
 # The first steps of both files, see above.

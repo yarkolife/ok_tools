@@ -1,3 +1,11 @@
+2026-12-25 (Version 4.114.1)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: keine Änderung
+
+* Fixed: the upright frame of a reel moved a little abruptly when it followed a face. It now moves about half as fast and starts and stops more gently; if somebody only sways to and fro, it stands still.
+
 2026-12-25 (Version 4.114.0)
 ============================
 

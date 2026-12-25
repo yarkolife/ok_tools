@@ -21,6 +21,7 @@ from tools.services import reels
 from unittest import mock
 import io
 import json
+import math
 import numpy
 import os
 import pytest
@@ -183,6 +184,11 @@ def test_the_frame_follows_a_face_that_moves():
 def test_the_frame_stands_still_for_small_movements():
     assert _way([300 + 12 * (-1) ** (index // 5) for index in range(60)]) is None
     assert _way([300] * 60) is None
+
+
+def test_the_frame_does_not_sway_with_somebody():
+    # 60 pixels to both sides within three seconds, again and again.
+    assert _way([290 + 60 * math.sin(index * math.tau / 15) for index in range(75)]) is None
 
 
 def test_a_face_hidden_for_a_moment_is_found_again():
