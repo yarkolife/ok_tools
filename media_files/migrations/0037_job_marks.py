@@ -60,7 +60,7 @@ class Migration(migrations.Migration):
         migrations.AlterField(
             model_name='fileoperation',
             name='status',
-            field=models.CharField(choices=[('SUCCESS', 'Success'), ('FAILED', 'Failed'), ('IN_PROGRESS', 'In Progress'), ('CANCELLED', 'Cancelled')], default='IN_PROGRESS', max_length=20, verbose_name='Status'),
+            field=models.CharField(choices=[('SUCCESS', 'Success'), ('FAILED', 'Failed'), ('IN_PROGRESS', 'In Progress'), ('CANCELLED', 'Job cancelled')], default='IN_PROGRESS', max_length=20, verbose_name='Status'),
         ),
         migrations.RunPython(settle_old_failures, migrations.RunPython.noop),
     ]

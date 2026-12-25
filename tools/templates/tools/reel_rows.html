@@ -16,7 +16,7 @@
         </div>
         <div class="reels-do">
             {% if row.file %}<a class="editor-button" href="{{ row.file.url }}" target="_blank" rel="noopener">{% trans 'Watch' %}</a>{% endif %}
-            <a class="editor-button" href="{% url 'tools:reel_edit' row.number %}">{% if row.state == 'missing' %}{% trans 'Make a reel' %}{% else %}{% trans 'Open' %}{% endif %}</a>
+            <a class="editor-button" href="{% url 'tools:reel_edit' row.number %}">{% if row.state == 'missing' %}{% trans 'Make a reel' %}{% else %}{% trans 'Open page' %}{% endif %}</a>
         </div>
     </div>
 {% endfor %}

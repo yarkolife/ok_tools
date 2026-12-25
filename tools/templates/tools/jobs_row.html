@@ -17,7 +17,7 @@
         {% elif job.seen_by and not job.needs_attention %}<div>{% blocktrans with name=job.seen_by %}Settled by {{ name }}{% endblocktrans %}</div>{% endif %}
     </div>
     <div class="jobs-do">
-        {% if job.url %}<a class="editor-button" href="{{ job.url }}">{% trans 'Open' %}</a>{% endif %}
+        {% if job.url %}<a class="editor-button" href="{{ job.url }}">{% trans 'Open page' %}</a>{% endif %}
         {% if job.can_repeat %}<button type="button" class="editor-button is-primary" data-do="repeat" data-key="{{ job.key }}">{% trans 'Repeat job' %}</button>{% endif %}
         {% if job.can_cancel %}<button type="button" class="editor-button" data-do="cancel" data-key="{{ job.key }}">{% trans 'Cancel job' %}</button>{% endif %}
         {% if job.needs_attention %}<button type="button" class="editor-button" data-do="settle" data-key="{{ job.key }}">{% trans 'Settled' %}</button>{% endif %}

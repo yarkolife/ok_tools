@@ -277,7 +277,7 @@ msgid "Instagram link"
 msgstr "Instagram-Link"
 
 #: admin.py:861 admin.py:867 templates/tools/video_render.html:117
-msgid "Open"
+msgid "Open page"
 msgstr "Öffnen"
 
 #: admin.py:877

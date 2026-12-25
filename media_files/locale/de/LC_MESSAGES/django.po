@@ -4354,5 +4354,5 @@ msgstr "Der Hinweis ist entfernt."
 msgid "The note is shown again."
 msgstr "Der Hinweis wird wieder gezeigt."
 
-msgid "Cancelled"
+msgid "Job cancelled"
 msgstr "Abgebrochen"

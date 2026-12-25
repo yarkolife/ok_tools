@@ -526,13 +526,13 @@ class ReelPostAdmin(InstagramOnlyMixin, ModelAdmin):
         if not obj.permalink:
             return '-'
         return format_html('<a href="{}" target="_blank" rel="noopener">{}</a>',
-                           obj.permalink, _('Open'))
+                           obj.permalink, _('Open page'))
 
     @admin.display(description=_('Facebook'))
     def facebook_column(self, obj):
         if obj.facebook_permalink:
             return format_html('<a href="{}" target="_blank" rel="noopener">{}</a>',
-                               obj.facebook_permalink, _('Open'))
+                               obj.facebook_permalink, _('Open page'))
         if not obj.facebook_status:
             return '-'
         colour = {

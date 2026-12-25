@@ -806,7 +806,7 @@ class FileOperation(JobMarks):
         ('SUCCESS', _('Success')),
         ('FAILED', _('Failed')),
         ('IN_PROGRESS', _('In Progress')),
-        ('CANCELLED', _('Cancelled')),
+        ('CANCELLED', _('Job cancelled')),
     ]
 
     video_file = models.ForeignKey(
