@@ -1241,6 +1241,7 @@ def _copy_videos_for_plan_unlocked(video_numbers, plan_date, user_id=None):
     copied_to_playout = 0
     skipped_playout = 0  # already in this week's folder
     skipped_archive = 0  # already in the archive
+    skipped_live = 0  # live broadcasts: no file to copy
     errors = 0
     # Errors that leave a hole in the broadcast (no file in the week folder);
     # only these fail the task. Archive-only errors are reported but the
@@ -1252,6 +1253,10 @@ def _copy_videos_for_plan_unlocked(video_numbers, plan_date, user_id=None):
     # Pass 0: resolve source versions and the PRIMARY for every number.
     # Copies run in separate passes afterwards so all PRIMARY files reach
     # playout before the (slower, possibly unreachable) archive is touched.
+    live_numbers = set(
+        License.objects.filter(number__in=video_numbers, is_live=True)
+        .values_list('number', flat=True)
+    )
     plan_items = []
     for number in video_numbers:
         try:
@@ -1289,6 +1294,12 @@ def _copy_videos_for_plan_unlocked(video_numbers, plan_date, user_id=None):
                         'message': f'Source from old playout week ({fallback.file_path})'
                                    + (', archived now' if archive_storage else ''),
                     })
+
+            if not source_versions and number in live_numbers:
+                # A live broadcast has no file; nothing to copy, no hole.
+                logger.info(f"Video {number}: live broadcast without a file, skipped")
+                skipped_live += 1
+                continue
 
             if not source_versions:
                 # Nothing anywhere: the broadcast would have a hole.
@@ -1560,7 +1571,7 @@ def _copy_videos_for_plan_unlocked(video_numbers, plan_date, user_id=None):
     logger.info(
         f"[AUTO-COPY] Completed: archive={copied_to_archive}, "
         f"playout={copied_to_playout}, already in week={skipped_playout}, "
-        f"already archived={skipped_archive}, warnings={warnings}, errors={errors} "
+        f"already archived={skipped_archive}, live={skipped_live}, warnings={warnings}, errors={errors} "
         f"(for the broadcast: {critical_errors})"
     )
     
@@ -1570,6 +1581,7 @@ def _copy_videos_for_plan_unlocked(video_numbers, plan_date, user_id=None):
         'skipped': skipped_playout + skipped_archive,
         'skipped_playout': skipped_playout,
         'skipped_archive': skipped_archive,
+        'skipped_live': skipped_live,
         'warnings': warnings,
         'errors': errors,
         'critical_errors': critical_errors,

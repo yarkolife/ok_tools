@@ -406,6 +406,49 @@ class CopyVideosForPlanTests(TestCase):
         self.assertEqual(result["critical_errors"], 1)
         self.assertIn("Not found", result["details"]["errors"][0]["message"])
 
+    def _license(self, number, *, is_live):
+        user = create_user({
+            "email": "live%s@example.com" % number, "first_name": "Max",
+            "last_name": "Mustermann", "gender": "m", "phone_number": None,
+            "mobile_number": None, "birthday": "05.09.1989",
+            "street": "s", "house_number": "1", "zipcode": "12345",
+            "city": "c",
+        })
+        license = create_license(user.profile, {
+            "title": "Live %s" % number, "subtitle": None, "description": "d",
+            "duration": timedelta(minutes=20), "further_persons": None,
+            "category": default_category(), "suggested_date": None,
+            "repetitions_allowed": True,
+            "media_authority_exchange_allowed": True,
+            "youth_protection_necessary": False,
+            "store_in_ok_media_library": True,
+        })
+        License.objects.filter(pk=license.pk).update(number=number, is_live=is_live)
+
+    def test_live_broadcast_without_file_is_skipped(self):
+        """16.12.2026: a live show has no file; it must not fail the plan copy."""
+        self._license(19262, is_live=True)
+        _make_video(self.custom, 19268, "19268.mp4", is_manual_primary=True)
+        result = self._run([19262, 19268])
+        self.assertEqual(result["skipped_live"], 1)
+        self.assertEqual(result["errors"], 0)
+        self.assertEqual(result["copied_to_playout"], 1)
+
+    def test_live_broadcast_with_a_recording_is_copied(self):
+        """A live license that has a file is copied like any other show."""
+        self._license(19262, is_live=True)
+        _make_video(self.custom, 19262, "19262.mp4", is_manual_primary=True)
+        result = self._run([19262])
+        self.assertEqual(result["skipped_live"], 0)
+        self.assertEqual(result["copied_to_playout"], 1)
+
+    def test_recording_without_file_still_fails(self):
+        """Not live and no file anywhere (e.g. not uploaded yet): still an error."""
+        self._license(19267, is_live=False)
+        result = self._run_expecting_errors([19267])
+        self.assertEqual(result["critical_errors"], 1)
+        self.assertEqual(result["skipped_live"], 0)
+
     # --- 24.11.2026: old weeks, playout-only sources, removed versions -----
 
     def _old_week_copy(self, number, filename, week="2024_KW_35", checksum=""):
