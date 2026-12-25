@@ -3,12 +3,14 @@
  * The server prepares a small copy of the part and says where its shots begin
  * and where the faces are. Only positions moved by hand are kept in the draft;
  * without them the server places the frame the same way when it makes the reel.
+ * A shot with a path has a frame that goes with a face.
  */
 (function () {
     'use strict';
 
     const SECONDS = 15;
     const FPS = 25;
+    const PATH_STEP = 5;      // frames between two points of a path
     const WAIT = 700;
     const HOOK_SECONDS = 3.5;
     const CENTRED = ['intrige', 'emotion'];   // hook types with the text in the middle
@@ -201,9 +203,12 @@
         function takeShots(id, at) {
             const frame = page.settings().frame;
             shots = part.shots.map(shot => ({ ...shot }));
-            if (!cuts()) for (const shot of shots) Object.assign(shot, { x: .5, by: 'middle' });
+            const same = frame && Math.abs(frame.second - at) < .02 && frame.shots.length === shots.length
+                && shots.every((shot, index) => Math.abs(shot.at - frame.shots[index].at) < .02);
+            if (!cuts()) for (const shot of shots) Object.assign(shot, { x: .5, by: 'middle', path: undefined });
+            // Exactly what the reel will be made with, also from an older version.
+            else if (frame && frame.video === id && same) shots = frame.shots.map(shot => ({ ...shot }));
             else if (frame && frame.video === id) {
-                const same = Math.abs(frame.second - at) < .02;
                 let kept = false;
                 shots.forEach((shot, index) => {
                     const [from, to] = [at + shot.at, at + end(index)];
@@ -212,12 +217,12 @@
                         const begin = frame.second + old.at;
                         const stop = frame.second + (number + 1 < frame.shots.length ? frame.shots[number + 1].at : SECONDS);
                         if (Math.min(to, stop) - Math.max(from, begin) > Math.min(to - from, stop - begin) / 2) {
-                            Object.assign(shot, { x: old.x, by: 'hand' });
+                            Object.assign(shot, { x: old.x, by: 'hand', path: undefined });
                             kept = true;
                         }
                     });
                 });
-                if (kept && !same) keep();
+                if (kept) keep();
             }
             showShots();
         }
@@ -230,19 +235,29 @@
             while (index + 1 < shots.length && Math.round(shots[index + 1].at * FPS) <= frame) index += 1;
             return index;
         };
+        /* Middle of the frame in the picture shown now, as ffmpeg calculates it too. */
+        const place = () => {
+            const shot = shots[current()];
+            if (!shot.path) return shot.x;
+            const step = Math.max(0, Math.floor(player.currentTime * FPS + .1) - Math.round(shot.at * FPS)) / PATH_STEP;
+            const last = shot.path.length - 1;
+            const index = Math.min(Math.floor(step), last);
+            const next = shot.path[Math.min(index + 1, last)];
+            return shot.path[index] + (next - shot.path[index]) * (step - index);
+        };
         const share = () => Math.min(1, part.height * 9 / 16 / part.width);
 
         /* The draft gets all shots as soon as one was moved, else nothing. */
         function keep() {
             const [id, at] = loaded.split('|').map(Number);
             page.settings().frame = shots.some(shot => shot.by === 'hand')
-                ? { video: id, second: at, shots: shots.map(shot => ({ at: shot.at, x: shot.x, by: shot.by })) } : null;
+                ? { video: id, second: at, shots: shots.map(({ at: begin, x, by, path }) => ({ at: begin, x, by, path })) } : null;
             page.changed();
         }
 
         function move(x) {
             const half = share() / 2;
-            Object.assign(shots[current()], { x: Math.round(limit(x, half, 1 - half) * 1e4) / 1e4, by: 'hand' });
+            Object.assign(shots[current()], { x: Math.round(limit(x, half, 1 - half) * 1e4) / 1e4, by: 'hand', path: undefined });
             showFrame();
         }
 
@@ -265,17 +280,19 @@
             const box = byId('frame');
             box.hidden = !cuts() || width === 1;
             box.style.width = `${width * 100}%`;
-            box.style.left = `${(limit(shot.x, width / 2, 1 - width / 2) - width / 2) * 100}%`;
-            box.setAttribute('aria-valuenow', Math.round(shot.x * 100));
-            const how = one => ({ face: words.byFace, hand: words.byHand, middle: words.byMiddle }[one.by]);
+            const x = place();
+            box.style.left = `${(limit(x, width / 2, 1 - width / 2) - width / 2) * 100}%`;
+            box.setAttribute('aria-valuenow', Math.round(x * 100));
+            const how = one => ({ face: one.path ? words.byPath : words.byFace, hand: words.byHand, middle: words.byMiddle }[one.by]);
             [...byId('shots').children].forEach((button, number) => {
                 button.setAttribute('aria-current', String(number === index));
                 button.dataset.by = cuts() ? shots[number].by : '';
-                button.textContent = `${number + 1}${button.dataset.by === 'middle' ? ' ?' : ''}`;
+                button.textContent = `${number + 1}${button.dataset.by === 'middle' ? ' ?' : shots[number].path ? ' ↔' : ''}`;
                 button.title = `${fill(words.shot, { number: number + 1, count: shots.length })}${cuts() ? `: ${how(shots[number])}` : ''}`;
             });
             byId('shotInfo').textContent = !cuts() ? '' : `${fill(words.shot, { number: index + 1, count: shots.length })}: ${how(shot)}`;
             byId('shotAuto').hidden = !cuts() || shot.by !== 'hand';
+            byId('shotStill').hidden = !cuts() || !shot.path;
             byId('noCuts').hidden = cuts();
             draw();
         }
@@ -284,7 +301,7 @@
             if (!part || player.readyState < 2) return;
             const [w, h] = [player.videoWidth, player.videoHeight];
             const [cutWidth, cutHeight] = [Math.min(w, h * 9 / 16), Math.min(h, w * 16 / 9)];
-            const x = limit(shots[current()].x * w - cutWidth / 2, 0, w - cutWidth);
+            const x = limit(place() * w - cutWidth / 2, 0, w - cutWidth);
             picture.drawImage(player, x, (h - cutHeight) / 2, cutWidth, cutHeight, 0, 0, canvas.width, canvas.height);
             byId('reelHook').hidden = player.currentTime >= HOOK_SECONDS;
             byId('partProgress').style.width = `${player.currentTime / part.seconds * 100}%`;
@@ -313,7 +330,7 @@
             frame.focus();
             frame.setPointerCapture(event.pointerId);
             player.pause();       // else the next shot would be moved
-            grip = { from: event.clientX, x: shots[current()].x, moved: false };
+            grip = { from: event.clientX, x: place(), moved: false };
         };
         frame.onpointermove = event => {
             if (!grip || (!grip.moved && Math.abs(event.clientX - grip.from) < 3)) return;
@@ -329,14 +346,20 @@
             if (!step) return;
             event.preventDefault();
             player.pause();
-            move(shots[current()].x + step);
+            move(place() + step);
             keep();
         };
         byId('shotAuto').onclick = () => {
             const index = current();
-            Object.assign(shots[index], { x: part.shots[index].x, by: part.shots[index].by });
+            const { x, by, path } = part.shots[index];
+            Object.assign(shots[index], { x, by, path });
             keep();
             showFrame();
+        };
+        byId('shotStill').onclick = () => {
+            player.pause();
+            move(shots[current()].x);
+            keep();
         };
 
         // ----- for the page -----------------------------------------------

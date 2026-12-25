@@ -110,6 +110,7 @@
                     <div class="editor-row reel-gap">
                         <button type="button" class="editor-button" id="partPlay">{% trans 'Play' %}</button>
                         <span id="shotInfo" class="editor-hint" role="status"></span>
+                        <button type="button" class="editor-button" id="shotStill" hidden>{% trans 'Keep the frame still' %}</button>
                         <button type="button" class="editor-button" id="shotAuto" hidden>{% trans 'Automatic again' %}</button>
                     </div>
                     <p id="noCuts" class="editor-hint" hidden>{% trans 'OK-Tools cannot write into the folder of the reels. The reel shows the middle of the picture.' %}</p>
@@ -200,6 +201,7 @@ window.reelWords = {
     pause: "{% filter escapejs %}{% trans 'Pause' %}{% endfilter %}",
     shot: "{% filter escapejs %}{% trans 'Shot {number} of {count}' %}{% endfilter %}",
     byFace: "{% filter escapejs %}{% trans 'frame placed by faces' %}{% endfilter %}",
+    byPath: "{% filter escapejs %}{% trans 'frame follows the face' %}{% endfilter %}",
     byHand: "{% filter escapejs %}{% trans 'frame moved by hand' %}{% endfilter %}",
     byMiddle: "{% filter escapejs %}{% trans 'no face found, frame in the middle. Please check.' %}{% endfilter %}",
     hooksWorking: "{% filter escapejs %}{% trans 'Looking for hooks, about a minute. You can close this page.' %}{% endfilter %}",

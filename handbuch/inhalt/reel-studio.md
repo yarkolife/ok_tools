@@ -48,7 +48,7 @@ Sendeplan.
 
 ## 3. Ausschnitt und Rahmen {#ausschnitt}
 
-![Filmstreifen, breites Bild mit gelbem Rahmen und Vorschau des Reels](bilder/k04-reel-studio-ausschnitt.jpg "Links das Video mit dem Rahmen, rechts das Reel")
+![Filmstreifen, breites Bild mit gelbem Rahmen und Vorschau des Reels](bilder/k04-reel-studio-ausschnitt.jpg "Links das Video, der Rahmen folgt in Einstellung 2 dem Gesicht; rechts das Reel")
 
 **Die Stelle:** Der Filmstreifen zeigt das ganze Video, gelb markiert sind die 15
 Sekunden. Klicken Sie auf eine Stelle oder ziehen Sie die Markierung. Genauer geht
@@ -59,15 +59,20 @@ klicken; das geht nur bei Formaten, die der Browser kennt.
 
 **Der Rahmen:** Ein Reel ist hochkant, vom breiten Bild passt nur etwa ein Drittel
 hinein. Das Reel-Studio sucht die Schnitte und setzt den Rahmen in jeder
-Einstellung nach den Gesichtern. Rechts sehen Sie, was übrig bleibt.
+Einstellung nach den Gesichtern. Bewegt sich ein Gesicht deutlich, fährt der Rahmen
+ruhig mit; sonst steht er still. Rechts sehen Sie, was übrig bleibt, auch die
+Bewegung ist genau die des fertigen Reels.
 
 - Die nummerierten Felder unter dem Bild sind die **Einstellungen** (von Schnitt
   zu Schnitt). Ein Klick springt dorthin.
 - Ein **?** heißt: kein Gesicht gefunden, der Rahmen steht in der Mitte. Bitte
   prüfen Sie diese Einstellung.
+- Ein **↔** heißt: Der Rahmen folgt dem Gesicht. Wirkt das unruhig, klicken Sie auf
+  **Rahmen stehen lassen**; er bleibt dann in dieser Einstellung an einer Stelle.
 - Den gelben Rahmen ziehen Sie mit der Maus nach links oder rechts, oder Sie
-  klicken ihn an und nehmen die Pfeiltasten. Das gilt für diese eine Einstellung.
-- **Wieder automatisch** nimmt das Verschieben zurück.
+  klicken ihn an und nehmen die Pfeiltasten. Das gilt für diese eine Einstellung,
+  und der Rahmen steht dann dort still.
+- **Wieder automatisch** nimmt das Verschieben oder Stehenlassen zurück.
 
 !!! tip "Gruppen und Bühne"
     Bei mehreren Personen kann der Rahmen bei der falschen stehen. Sehen Sie den

@@ -136,7 +136,8 @@ def _placed(*tracks, bars=0, samples=10):
     if bars:
         picture[:, :bars] = picture[:, -bars:] = 0
     faces = [[x, 100, wide, wide * 1.3] for x, wide in tracks]
-    x, by = reel_parts._place([picture] * samples, [faces] * samples, (640, 360))
+    x, by, way = reel_parts._place([picture] * samples, [faces] * samples, (640, 360))
+    assert way is None
     return round(x * 640), by
 
 
@@ -159,6 +160,43 @@ def test_black_bars_stay_outside():
     assert _placed((230, 60), bars=230) == (320, 'face')
 
 
+def _way(places, others=(), high=78):
+    """The way of the frame for one face (None: hidden) and others that stay."""
+    picture = numpy.full((360, 640), 120, numpy.uint8)
+    faces = [[[x, 100, 60, high]] * (x is not None) + [[one, 100, 50, 60] for one in others] for x in places]
+    x, by, way = reel_parts._place([picture] * len(places), faces, (640, 360))
+    return None if way is None else way * 640
+
+
+def test_the_frame_follows_a_face_that_moves():
+    walk = [100 + 5 * index for index in range(60)]
+    way = _way(walk)
+    # The face is 60 wide; away from the ends the frame is right with it.
+    assert way[10:50] == pytest.approx([x + 30 for x in walk[10:50]], abs=1)
+    # Calm: no jump from one sample to the next, not even for one wrong place.
+    wrong = _way([*walk[:30], walk[30] + 50, *walk[31:]])
+    assert abs(numpy.diff(wrong)).max() < 8
+    # Never outside the picture.
+    assert _way([300 + 5 * index for index in range(60)]).max() <= 640 - 360 * 9 / 32
+
+
+def test_the_frame_stands_still_for_small_movements():
+    assert _way([300 + 12 * (-1) ** (index // 5) for index in range(60)]) is None
+    assert _way([300] * 60) is None
+
+
+def test_a_face_hidden_for_a_moment_is_found_again():
+    way = _way([150] * 25 + [None] * 5 + [260] * 25)
+    assert (way[5], way[-5]) == pytest.approx((180, 290), abs=2)
+
+
+def test_the_most_important_face_stays_in_the_frame():
+    # Both fit at first, then the larger one goes away from the other.
+    way = _way([250] * 40 + [250 - 8 * index for index in range(20)], others=[340], high=110)
+    middle = 250 - 8 * 19 + 30
+    assert abs(way[-1] - middle) < 360 * 9 / 32
+
+
 # ----- the part for the renderer ----------------------------------------------
 
 def test_the_part_starts_exactly_and_changes_with_the_cut(film, tmp_path):
@@ -177,6 +215,55 @@ def test_the_part_starts_exactly_and_changes_with_the_cut(film, tmp_path):
         ffmpeg('-ss', second, '-i', tmp_path / 'part.mp4', '-frames:v', 1, tmp_path / f'{number}.png')
     small = reel_parts.look(tmp_path / 'part.mp4')
     assert small['width'] == 1080
+
+
+@pytest.fixture(scope='session')
+def walk(tmp_path_factory):
+    """20 s: somebody goes from the left to the right for 10 s, then another picture."""
+    folder = tmp_path_factory.mktemp('walk')
+    person = Image.new('RGB', (1500, 540), RED)
+    draw_face(person, 750)
+    person.save(folder / 'a.png')
+    Image.new('RGB', (960, 540), BLUE).save(folder / 'b.png')
+    # The face is at 250 in the beginning and at 700 after 10 s.
+    ffmpeg('-loop', 1, '-t', 10, '-i', folder / 'a.png', '-loop', 1, '-t', 10, '-i', folder / 'b.png',
+           '-filter_complex', "[0]fps=25,crop=960:540:x='500-45*t':y=0:exact=1,setsar=1[a];[1]fps=25,setsar=1[b];"
+           '[a][b]concat=n=2,format=yuv420p[v]', '-map', '[v]', '-c:v', 'libx264', '-preset', 'ultrafast',
+           folder / 'walk.mp4')
+    return folder / 'walk.mp4'
+
+
+def test_the_part_follows_the_face_and_stops_at_the_cut(walk, tmp_path):
+    first, second = reel_parts.part_of(str(walk), 0)[1]['shots']
+    assert (first['by'], len(first['path'])) == ('face', 51)
+    assert first['path'][25] == pytest.approx(475 / 960, abs=.02)
+    assert (second['at'], second['by'], second.get('path')) == (10, 'middle', None)
+
+    reel_parts.cut(str(walk), 0, [first, second], tmp_path / 'part.mp4')
+    import cv2
+    detector = cv2.FaceDetectorYN.create(str(reel_parts.MODEL), '', (270, 480), .6, .3, 50)
+    video, places, colours_seen = cv2.VideoCapture(str(tmp_path / 'part.mp4')), [], []
+    while True:
+        good, picture = video.read()
+        if not good:
+            break
+        colours_seen.append('red' if picture[100, 540][2] > picture[100, 540][0] else 'blue')
+        found = detector.detect(cv2.resize(picture, (270, 480), interpolation=cv2.INTER_AREA))[1]
+        if found is not None and len(places) < 250:
+            places.append(found[0][0] + found[0][2] / 2)
+    assert picture is None and len(colours_seen) == 18 * 25
+    assert colours_seen[249:251] == ['red', 'blue']
+    # The face hardly leaves the middle, though it crosses half of the wide picture.
+    assert len(places) > 200 and numpy.abs(numpy.array(places) - 135).max() < 40
+    assert numpy.abs(numpy.array(places[40:200]) - 135).max() < 10
+
+
+def test_the_position_is_the_same_as_on_the_page():
+    shots = [{'at': 0, 'x': .3, 'path': [.2, .4, .4]}, {'at': .32, 'x': .7}, {'at': 1, 'x': .5, 'path': [.5, .6]}]
+    text = reel_parts._position(shots).replace('if(', 'choose(')
+    known = {'choose': lambda yes, then, other: then if yes else other, 'lt': lambda one, two: one < two}
+    got = [eval(text, known, {'n': number}) for number in (0, 1, 5, 7, 8, 24, 25, 30, 400)]
+    assert got == pytest.approx([.2, .24, .4, .4, .7, .7, .5, .6, .6], abs=1e-4)
 
 
 @pytest.mark.parametrize(('options', 'name'), [
@@ -240,6 +327,14 @@ def test_without_write_access_the_renderer_cuts(broadcast, video, staff, client)
     reel.refresh_from_db()
     assert reel.render_job['cut'] is None and reel.render_job['payload']['video'] == 'playout/19082_HoMe.mp4'
     assert reel.render_job['payload']['start_from_seconds'] == 2.5
+
+
+@pytest.mark.parametrize(('path', 'by', 'kept'), [
+    ([.2, .3], 'face', [.2, .3]), ([.2, 7], 'face', [.2, 1]), ([.2, 'x'], 'face', None), ([.2, float('nan')], 'face', None),
+    ('ab', 'face', None), ([.2], 'face', None), ([.2] * 77, 'face', None), ([.2, .3], 'hand', None)])
+def test_only_a_usable_path_is_kept(path, by, kept):
+    frame = {'video': 1, 'second': 1, 'shots': [{'at': 0, 'x': .5, 'by': by, 'path': path}]}
+    assert reels.clean_settings({'frame': frame, 'hook': HOOK})['frame']['shots'][0].get('path') == kept
 
 
 @pytest.mark.parametrize('frame', [

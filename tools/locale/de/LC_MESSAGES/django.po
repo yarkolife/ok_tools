@@ -5628,6 +5628,12 @@ msgstr "Abspielen"
 msgid "Pause"
 msgstr "Pause"
 
+msgid "Keep the frame still"
+msgstr "Rahmen stehen lassen"
+
+msgid "frame follows the face"
+msgstr "Rahmen folgt dem Gesicht"
+
 msgid "Automatic again"
 msgstr "Wieder automatisch"
 

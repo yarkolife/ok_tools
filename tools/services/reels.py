@@ -166,6 +166,11 @@ def _frame(value) -> dict | None:
             return None
         shots.append({'at': round(at, 2), 'x': round(x, 4),
                       'by': one.get('by') if one.get('by') in ('face', 'hand') else 'middle'})
+        way = one.get('path')
+        if shots[-1]['by'] == 'face' and isinstance(way, list) and 1 < len(way) <= reel_parts.LONGEST_PATH:
+            way = [_number(point, 0, 1) for point in way]
+            if None not in way:
+                shots[-1]['path'] = [round(point, 4) for point in way]
     if second is None or not shots:
         return None
     return {'video': value['video'], 'second': round(second, 2), 'shots': shots}

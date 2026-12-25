@@ -1,3 +1,18 @@
+2026-12-25 (Version 4.114.0)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: keine Änderung
+
+* **tools: the upright frame of a reel follows a face that moves**
+  * If somebody walks or the camera moves, the frame goes along smoothly within the shot, so the face stays near the middle. It starts anew at every cut. If the face hardly moves, the frame stands still as before; most shots do.
+  * If two people fit into the frame, both are followed; if they move apart, the more important one stays in the picture.
+  * Such a shot is marked with **↔** and *Rahmen folgt dem Gesicht*. *Rahmen stehen lassen* fixes the frame for this shot, moving it by hand does the same, *Wieder automatisch* takes that back.
+  * The preview shows the movement exactly as in the finished reel. The renderer does not change.
+  * Finished reels stay as they are; a reel made again gets the new movement. A draft in which a frame was already moved by hand keeps all its positions.
+* A face that is hidden for a moment is recognised again when it comes back a little further away.
+* Manual: chapter *Reel-Studio* extended.
+
 2026-12-25 (Version 4.113.1)
 ============================
 
