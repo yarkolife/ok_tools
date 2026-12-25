@@ -442,6 +442,9 @@ def generate_slideshow_task(self, project_id):
         logger.error(f"SlideshowProject {project_id} not found")
         raise
     
+    if not SlideshowProject.job_claim(project_id):
+        logger.info('Slideshow %s was cancelled or queued anew', project_id)
+        return {'status': 'gone', 'project_id': project_id}
     # Only single fields are written: the project can be marked or watched
     # meanwhile, and those changes must stay.
     SlideshowProject.objects.filter(pk=project_id).update(
@@ -509,6 +512,8 @@ def generate_slideshow_task(self, project_id):
         
         # Retry on unexpected errors
         raise self.retry(exc=e, countdown=60 * (2 ** self.request.retries))
+    finally:
+        SlideshowProject.job_done(project_id)
 
 
 @shared_task(name='tools.tasks.preview_slideshow', queue='render')
@@ -872,6 +877,8 @@ def normalize_audio_task(self, job_id):
     """Run full R128 normalization pipeline for AudioNormalizeJob."""
     check_tools_enabled()
 
+    if not AudioNormalizeJob.job_claim(job_id):
+        return {'status': 'gone', 'job_id': job_id}
     job = AudioNormalizeJob.objects.get(id=job_id)
     job.status = 'processing'
     job.progress = 0
@@ -955,7 +962,14 @@ def normalize_audio_task(self, job_id):
 
     except Exception as e:
         logger.error("Unexpected error in audio normalize for job %s: %s", job_id, e, exc_info=True)
+        if self.request.retries >= self.max_retries:
+            job.status = 'failed'
+            job.error_message = str(e)
+            job.save(update_fields=['status', 'error_message'])
         raise self.retry(exc=e, countdown=30)
+
+    finally:
+        AudioNormalizeJob.job_done(job_id)
 
 
 # ---- Reel Studio (external OKMQ reel renderer) ----------------------------

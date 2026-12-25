@@ -18,6 +18,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from ok_tools.jobs import queued_marks
 from pathlib import Path
 import logging
 import os
@@ -236,7 +237,7 @@ def forget_lost(reel: Reel) -> None:
     """Work that went down with a restarted server must not run for ever."""
     now = timezone.now()
     lost = Reel.objects.filter(pk=reel.pk)
-    if lost.filter(render_state=Reel.RENDERING, render_started_at__lt=now - RENDER_LOST_AFTER).update(
+    if lost.filter(render_state=Reel.RENDERING, job_started_at__lt=now - RENDER_LOST_AFTER).update(
             render_state=Reel.FAILED, render_error=_('The server did not answer any more. Please try again.')):
         reel.refresh_from_db(fields=['render_state', 'render_error'])
     if lost.filter(hooks_token__gt='', hooks_started_at__lt=now - HOOKS_LOST_AFTER).update(
@@ -392,10 +393,10 @@ def start_render(reel: Reel, user) -> None:
     job = {'payload': payload, 'name': name, 'settings': clean_settings(reel.settings), 'cut': cut}
     if not Reel.objects.filter(pk=reel.pk).exclude(render_state=Reel.RENDERING).update(
             render_state=Reel.RENDERING, render_token=token, render_started_at=timezone.now(),
-            render_error='', render_job=job, render_by=user):
+            render_error='', render_job=job, render_by=user, **queued_marks()):
         raise ReelError(_('This reel is already being made.'))
     try:
-        render_reel_task.delay(reel.pk, token)
+        Reel.job_sent(reel.pk, render_reel_task.delay(reel.pk, token))
     except Exception:
         Reel.objects.filter(pk=reel.pk, render_token=token).update(
             render_state=Reel.FAILED, render_error=_('The reel could not be started. Please try again.'))
@@ -406,7 +407,7 @@ def render(reel_id: int, token: str) -> dict:
     """Called by the task: make the reel and put it in its place."""
     mine = Reel.objects.filter(pk=reel_id, render_token=token, render_state=Reel.RENDERING)
     reel = mine.first()
-    if reel is None:
+    if reel is None or not Reel.job_claim(reel_id):
         return {'status': 'gone'}
     job, part = reel.render_job, f'neu_{reel_id}_{token[:8]}_teil.mp4'
     try:
@@ -420,6 +421,7 @@ def render(reel_id: int, token: str) -> dict:
         raise
     finally:
         _remove(part)
+        Reel.job_done(reel_id)
     if reel is None:
         return {'status': 'gone'}
     _tell_others(reel)

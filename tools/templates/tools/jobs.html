@@ -1,0 +1,39 @@
+{% extends "admin/base_site.html" %}
+{% load i18n ok_static %}
+
+{% block title %}{% trans 'Jobs' %} - {{ block.super }}{% endblock %}
+{% block content_title %}{% if ADMIN_UNFOLD_ENABLED %}{% trans 'Jobs' %}{% else %}{{ block.super }}{% endif %}{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+    <a href="{% url 'admin:index' %}">{% trans 'Home' %}</a>
+    &rsaquo; <a href="{% url 'tools:index' %}">{% trans 'Tools' %}</a>
+    &rsaquo; {% trans 'Jobs' %}
+</div>
+{% endblock %}
+
+{% block extrastyle %}
+{{ block.super }}
+<link rel="stylesheet" href="{% static_v 'tools/slideshow_editor.css' %}">
+<link rel="stylesheet" href="{% static_v 'tools/jobs.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="editor jobs">
+    <form class="section editor-row" method="get" id="jobsFilter">
+        <label class="editor-label" for="jobsKind">{% trans 'Kind' %}
+            <select id="jobsKind" name="kind">
+                <option value="">{% trans 'All' %}</option>
+                {% for value, name in groups %}<option value="{{ value }}"{% if value == group %} selected{% endif %}>{{ name }}</option>{% endfor %}
+            </select></label>
+        <input type="text" name="q" value="{{ words }}" autocomplete="off" aria-label="{% trans 'Number or title' %}" placeholder="{% trans 'Number or title' %}">
+        <label class="editor-label"><input type="checkbox" name="mine" value="1"{% if mine %} checked{% endif %}> {% trans 'Only mine' %}</label>
+        <button type="submit" class="editor-button is-primary">{% trans 'Search' %}</button>
+        {% if filtered %}<a class="editor-button" href="{% url 'tools:jobs' %}">{% trans 'Show all' %}</a>{% endif %}
+    </form>
+    <div class="editor-note" id="jobsNote" role="status" hidden></div>
+    <div id="jobsRows" data-api="{% url 'tools:api_job_settle' 'KEY' %}" data-lost="{% trans 'The server did not answer. Please try again.' %}">{% include 'tools/jobs_rows.html' %}</div>
+</div>
+{% csrf_token %}
+<script src="{% static_v 'tools/jobs.js' %}"></script>
+{% endblock %}

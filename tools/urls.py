@@ -2,12 +2,14 @@
 
 from . import api
 from . import editor_api
+from . import jobs_api
 from . import library_api
 from . import reel_post_views
 from . import reels_api
 from . import title_sets_api
 from . import titles_api
 from . import views
+from .services import jobs
 from django.urls import path
 
 
@@ -16,6 +18,7 @@ app_name = 'tools'
 urlpatterns = [
     # UI views
     path('', views.ToolsIndexView.as_view(), name='index'),
+    path('auftraege/', jobs_api.JobsView.as_view(), name='jobs'),
     path('media/<path:relpath>/', views.tools_media_stream, name='media_stream'),
     path('slideshow/<int:project_id>/output/stream/', views.slideshow_output_stream, name='slideshow_output_stream'),
     path('slideshow/<int:project_id>/preview/stream/', views.slideshow_preview_stream, name='slideshow_preview_stream'),
@@ -26,7 +29,7 @@ urlpatterns = [
     path('slideshow/<int:project_id>/edit/', views.SlideshowCreatorView.as_view(), name='slideshow_edit'),
 
     # Audio normalize tool (jobs + new)
-    path('audio-normalize/', views.AudioNormalizeJobListView.as_view(), name='audio_normalize'),
+    path('audio-normalize/', jobs_api.OldListView.as_view(kind='sound'), name='audio_normalize'),
     path('audio-normalize/new/', views.AudioNormalizeView.as_view(), name='audio_normalize_new'),
     path('audio-normalize/<int:job_id>/', views.AudioNormalizeJobDetailView.as_view(), name='audio_normalize_job_detail'),
 
@@ -58,7 +61,7 @@ urlpatterns = [
     path('titles/<int:number>/readable/', titles_api.ReadableView.as_view(), name='titles_readable'),
     path('titles/<int:number>/render/', titles_api.RenderView.as_view(), name='titles_render'),
     path('titles/<int:number>/state/', titles_api.StateView.as_view(), name='titles_state'),
-    path('video-render/jobs/', views.VideoRenderJobsView.as_view(), name='video_render_jobs'),
+    path('video-render/jobs/', jobs_api.OldListView.as_view(kind='video'), name='video_render_jobs'),
     
     # API endpoints
     path('api/slideshow/create/', editor_api.CreateView.as_view(), name='api_create'),
@@ -116,6 +119,11 @@ urlpatterns = [
     path('api/reel-studio/<int:number>/restore/', reels_api.ReelActionView.as_view(action='restore'), name='api_reel_restore'),
     path('api/reel-studio/<int:number>/discard/', reels_api.ReelActionView.as_view(action='discard'), name='api_reel_discard'),
     path('api/reels/cta/', api.ReelCtaView.as_view(), name='api_reel_cta'),
+
+    # Jobs
+    path('api/jobs/<str:key>/repeat/', jobs_api.JobActionView.as_view(action=jobs.repeat), name='api_job_repeat'),
+    path('api/jobs/<str:key>/cancel/', jobs_api.JobActionView.as_view(action=jobs.cancel), name='api_job_cancel'),
+    path('api/jobs/<str:key>/settle/', jobs_api.JobActionView.as_view(action=jobs.settle), name='api_job_settle'),
 
     # Video render API
     path('api/video-render/search/', api.VideoRenderSearchView.as_view(), name='api_video_render_search'),

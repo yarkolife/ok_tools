@@ -4,8 +4,8 @@ ok_tools
 
 A universal set of tools to support administrative tasks for community media organizations. Originally developed for the Offener Kanal system of Medienanstalt Sachsen-Anhalt, now configurable for any organization.
 
-**Current Version**: 4.112.0
-**Last Updated**: 24 December 2026
+**Current Version**: 4.113.0
+**Last Updated**: 25 December 2026
 
 Features
 ========
@@ -146,6 +146,8 @@ Features
     - Select many files at once (Shift, whole folder) to add them to a slideshow, move or delete them
     - Files are removed from disk once no library entry and no project uses them
     - Staff-only library management
+  - **Jobs**: everything the server makes in the background on one page (titles, conversions, slideshows, sound, reels,
+    copies) for all staff: waiting, running, failed, interrupted and finished; repeat, cancel while waiting, settle
   - **Reel Studio**: one reel per broadcast, attached to its license; drafts shared by all staff and saved by themselves,
     a start page (missing, drafts, in work, finished), suggested hooks and rendering in the background, making a finished
     reel again while the old one stays in place, the previous version kept for 30 days;

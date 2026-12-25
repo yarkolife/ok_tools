@@ -121,7 +121,7 @@ def _state(job: _Job) -> dict:
 
     last = FileOperation.objects.filter(
         operation_type='RENDER', details__source=SOURCE, details__license_number=job.license.number,
-        details__has_key='titles').select_related('video_file').order_by('-performed_at', '-pk').first()
+        details__has_key='titles').exclude(status='CANCELLED').select_related('video_file').order_by('-performed_at', '-pk').first()
     result = {'running': _running(job), 'last': None}
     if last:
         result['last'] = _result(last.pk, last.status, last.error_message, last.video_file)

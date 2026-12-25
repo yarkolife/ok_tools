@@ -8,6 +8,7 @@ Every function degrades to an empty string, which renders the entry without
 a link instead of producing a broken one.
 """
 
+from django.conf import settings
 from django.urls import NoReverseMatch
 from django.urls import reverse
 from typing import Optional
@@ -32,6 +33,12 @@ def _with_query(url: str, **params) -> str:
         return ''
     query = urlencode({key: value for key, value in params.items() if value})
     return f'{url}?{query}' if query else url
+
+
+def job_url(key: str) -> str:
+    """Return the row of a background job on the page of the tools."""
+    url = _reverse('tools:jobs') if getattr(settings, 'TOOLS_ENABLED', False) else ''
+    return f'{url}#{key}' if url else ''
 
 
 def rental_process_url() -> str:

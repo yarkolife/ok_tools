@@ -3892,7 +3892,7 @@ msgstr "Audio konnte nicht hinzugefügt werden"
 #: templates/tools/slideshow_detail.html:83
 #: templates/tools/slideshow_list.html:106
 msgid "Copy"
-msgstr ""
+msgstr "Kopieren"
 
 #: templates/tools/slideshow_detail.html:85
 msgid "Download Video"
@@ -5708,3 +5708,170 @@ msgstr "Rahmen von Hand verschoben"
 
 msgid "no face found, frame in the middle. Please check."
 msgstr "kein Gesicht gefunden, Rahmen in der Mitte. Bitte prüfen."
+
+msgid "Jobs"
+msgstr "Aufträge"
+
+msgid "Show jobs"
+msgstr "Aufträge ansehen"
+
+msgid "Slideshow"
+msgstr "Diashow"
+
+msgid "Sound"
+msgstr "Ton"
+
+msgid "Copy and move"
+msgstr "Kopieren und Verschieben"
+
+msgid "Video titles"
+msgstr "Texteinblendungen"
+
+msgid "Conversion"
+msgstr "Umwandlung"
+
+msgid "HEVC to H.264"
+msgstr "HEVC in H.264"
+
+msgid "Loudness"
+msgstr "Lautheit"
+
+msgid "Move"
+msgstr "Verschieben"
+
+msgid "running"
+msgstr "läuft"
+
+msgid "waiting"
+msgstr "wartet"
+
+msgid "finished"
+msgstr "fertig"
+
+msgid "interrupted"
+msgstr "unterbrochen"
+
+msgid "cancelled"
+msgstr "abgebrochen"
+
+#, python-format
+msgid "%(n)s sec"
+msgstr "%(n)s Sek."
+
+#, python-format
+msgid "%(n)s min"
+msgstr "%(n)s Min."
+
+#, python-format
+msgid "%(n)s days"
+msgstr "%(n)s Tagen"
+
+#, python-format
+msgid "%(h)s h %(m)s min"
+msgstr "%(h)s Std. %(m)s Min."
+
+msgid "It took longer than the server allows."
+msgstr "Es hat länger gedauert, als der Server erlaubt."
+
+msgid "There is no space left on the storage."
+msgstr "Auf dem Speicher ist kein Platz mehr."
+
+msgid "OK-Tools may not write there."
+msgstr "OK-Tools darf dort nicht schreiben."
+
+msgid "The file was removed in the meantime."
+msgstr "Die Datei wurde inzwischen entfernt."
+
+msgid "A file was not found."
+msgstr "Eine Datei wurde nicht gefunden."
+
+msgid "There is another file with this number already."
+msgstr "Es gibt dort schon eine andere Datei mit dieser Nummer."
+
+msgid "It did not work."
+msgstr "Es hat nicht geklappt."
+
+msgid "Please check first where the file is now."
+msgstr "Bitte zuerst nachsehen, wo die Datei jetzt liegt."
+
+msgid "The folder was not noted then. Please start the copy from the broadcast plan."
+msgstr "Der Ordner wurde damals nicht notiert. Bitte das Kopieren im Sendeplan neu starten."
+
+msgid "The source file does not exist any more."
+msgstr "Die Ausgangsdatei gibt es nicht mehr."
+
+msgid "Made with an older version. Please start it anew."
+msgstr "Mit einer älteren Version gestartet. Bitte neu anlegen."
+
+msgid "This job does not exist any more."
+msgstr "Diesen Auftrag gibt es nicht mehr."
+
+msgid "Somebody was faster: this job has changed."
+msgstr "Jemand war schneller: Der Auftrag hat sich geändert."
+
+msgid "The job is settled."
+msgstr "Der Auftrag ist erledigt."
+
+msgid "Copies cannot be cancelled, the broadcast could be without its file."
+msgstr "Kopien können nicht abgebrochen werden, sonst fehlt der Sendung vielleicht die Datei."
+
+msgid "The job is already running or finished."
+msgstr "Der Auftrag läuft bereits oder ist fertig."
+
+msgid "The job is cancelled."
+msgstr "Der Auftrag ist abgebrochen."
+
+msgid "The job is queued again."
+msgstr "Der Auftrag ist wieder eingereiht."
+
+msgid "This video is being made already."
+msgstr "Dieses Video wird gerade schon erstellt."
+
+msgid "Number or title"
+msgstr "Nummer oder Titel"
+
+msgid "The server did not answer. Please try again."
+msgstr "Der Server hat nicht geantwortet. Bitte noch einmal versuchen."
+
+msgid "The server has nothing to do at the moment."
+msgstr "Der Server hat gerade nichts zu tun."
+
+msgid "Needs attention"
+msgstr "Braucht Aufmerksamkeit"
+
+#, python-format
+msgid "Nothing in the last %(done_days)s days."
+msgstr "Nichts in den letzten %(done_days)s Tagen."
+
+msgid "Technical text"
+msgstr "Technische Angaben"
+
+msgid "Open the plan"
+msgstr "Sendeplan öffnen"
+
+#, python-format
+msgid "for %(time)s"
+msgstr "seit %(time)s"
+
+msgid "automatic"
+msgstr "automatisch"
+
+#, python-format
+msgid "Cancelled by %(name)s"
+msgstr "Abgebrochen von %(name)s"
+
+#, python-format
+msgid "Settled by %(name)s"
+msgstr "Bearbeitet von %(name)s"
+
+msgid "Repeat job"
+msgstr "Wiederholen"
+
+msgid "Cancel job"
+msgstr "Abbrechen"
+
+msgid "Settled"
+msgstr "Erledigt"
+
+msgid "What the server is working on, what did not work and what is finished: videos, slideshows, sound, reels and copies of all staff"
+msgstr "Woran der Server arbeitet, was nicht geklappt hat und was fertig ist: Videos, Diashows, Ton, Reels und Kopien aller Mitarbeitenden"

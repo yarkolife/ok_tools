@@ -11,10 +11,14 @@ from django.db import transaction
 from django.db.models.functions import Lower
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+from ok_tools.jobs import JobMarks
 from pathlib import Path
 import json
 import unicodedata
 import uuid
+
+
+AUTH_USER = settings.AUTH_USER_MODEL  # Reel has a field called settings
 
 
 def slideshow_media_upload_path(instance, filename):
@@ -159,8 +163,12 @@ class LibraryFolder(models.Model):
         return folder
 
 
-class SlideshowProject(models.Model):
+class SlideshowProject(JobMarks):
     """Model representing a slideshow project."""
+
+    JOB_BUSY = {'status': 'processing'}
+    JOB_FAILED = {'status': 'failed'}
+    JOB_SINCE = 'updated_at'
 
     BUSY_HOURS = 12
     # An editor whose page is closed or offline gives the slideshow free.
@@ -243,6 +251,9 @@ class SlideshowProject(models.Model):
         related_name='slideshow_projects',
         verbose_name=_('Created By')
     )
+    # Who had the video made; all staff work on a slideshow.
+    started_by = models.ForeignKey(
+        AUTH_USER, null=True, blank=True, editable=False, on_delete=models.SET_NULL, related_name='+')
     status = models.CharField(
         max_length=20,
         choices=STATUS_CHOICES,
@@ -520,7 +531,8 @@ class SlideshowProject(models.Model):
     def copy_for(self, user) -> 'SlideshowProject':
         """Copy the settings, slides and music; the files themselves are shared."""
         copy = type(self)(created_by=user, **_values(self, (
-            'created_by', 'status', 'output_file', 'error_message', 'keep',
+            'created_by', 'started_by', 'status', 'output_file', 'error_message', 'keep',
+            *(field.name for field in JobMarks._meta.fields),
             'created_at', 'updated_at', 'completed_at', 'edited_at',
             'editor', 'editor_token', 'editor_seen_at',
             'preview_file', 'preview_status', 'preview_error', 'preview_at')))
@@ -1492,10 +1504,9 @@ class InstagramPartner(models.Model):
         return [u.strip().lstrip('@') for u in (self.usernames or '').split(',') if u.strip().lstrip('@')]
 
 
-AUTH_USER = settings.AUTH_USER_MODEL  # Reel has a field called settings
 
 
-class Reel(models.Model):
+class Reel(JobMarks):
     """The reel of a broadcast: the draft and the finished file.
 
     The number belongs to the license, the reel only hangs on it. See
@@ -1503,6 +1514,11 @@ class Reel(models.Model):
     """
 
     RENDERING, FAILED = 'rendering', 'failed'
+    JOB_BUSY = {'render_state': RENDERING}
+    JOB_FAILED = {'render_state': FAILED}
+    JOB_ERROR = 'render_error'
+    JOB_SINCE = 'render_started_at'
+    JOB_QUEUES = ('celery',)
 
     license = models.OneToOneField(
         'licenses.License', on_delete=models.CASCADE, related_name='reel', verbose_name=_('License'))
@@ -1702,7 +1718,7 @@ class ReelPost(models.Model):
             raise ValidationError(errors)
 
 
-class AudioNormalizeJob(models.Model):
+class AudioNormalizeJob(JobMarks):
     """Audio normalization job using EBU R128 loudness normalization."""
 
     STATUS_CHOICES = [
@@ -1723,6 +1739,12 @@ class AudioNormalizeJob(models.Model):
         ('256k', _('256 kbps')),
     ]
 
+    JOB_BUSY = {'status': 'processing'}
+    JOB_FAILED = {'status': 'failed'}
+
+    # Any member of staff can repeat it; empty: the one who created it.
+    started_by = models.ForeignKey(
+        AUTH_USER, null=True, blank=True, editable=False, on_delete=models.SET_NULL, related_name='+')
     created_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         on_delete=models.CASCADE,

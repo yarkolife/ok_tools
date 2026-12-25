@@ -23,6 +23,7 @@ from .models import AudioNormalizeJob, SlideshowProject, SlideshowMedia, Slidesh
 from .utils import resolve_tools_output_path
 from .services import user_pictures
 from .services.audio_normalizer import AudioNormalizerService, load_audio_presets
+from .services.jobs import start_sound
 from .services.uploads import allowed_media_extensions
 from .services.uploads import check_upload, check_upload_size
 from .services.audio_waveform import WaveformError, load_or_generate_waveform
@@ -811,8 +812,9 @@ class StartNormalizeView(APIView):
             job.save(update_fields=updated_fields)
             logger.info("Updated job %s settings before normalize: %s", job_id, updated_fields)
 
-        from .tasks import normalize_audio_task
-        task = normalize_audio_task.delay(job.id)
+        task = start_sound(job, request.user)
+        if task is None:
+            return Response({'error': _('Job is already running')}, status=status.HTTP_400_BAD_REQUEST)
         return Response({
             'status': 'success',
             'message': _('Normalization started'),

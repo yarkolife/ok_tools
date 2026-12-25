@@ -938,6 +938,7 @@ def copy_video_to_playout(video_file, destination_storage, user=None):
             destination_location=destination_storage,
             performed_by=user,
             status='IN_PROGRESS',
+            details={'folder': ''},
         )
         
         # Copy the file

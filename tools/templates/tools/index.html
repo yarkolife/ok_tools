@@ -78,6 +78,32 @@
     <p class="help">{% trans 'Available tools and utilities for content creation' %}</p>
     
     <div class="tools-grid">
+        <div class="tool-card" onclick="window.location.href='{% url 'tools:jobs' %}'">
+            <div class="tool-icon">
+                <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                    <defs>
+                        <linearGradient id="jobsGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                            <stop offset="0%" style="stop-color:#0ba360;stop-opacity:1" />
+                            <stop offset="100%" style="stop-color:#3cba92;stop-opacity:1" />
+                        </linearGradient>
+                    </defs>
+                    <!-- A list with ticks -->
+                    <rect x="3" y="3" width="18" height="18" rx="2.5" fill="url(#jobsGrad)"/>
+                    <path d="M6 8l1.2 1.2L9.4 7M6 12.3l1.2 1.2 2.2-2.2M6 16.6l1.2 1.2 2.2-2.2" stroke="#fff" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+                    <path d="M12 8.2h6M12 12.5h6M12 16.8h4" stroke="#fff" stroke-width="1.2" stroke-linecap="round"/>
+                </svg>
+            </div>
+            <div class="tool-title">{% trans 'Jobs' %}</div>
+            <div class="tool-description">
+                {% trans 'What the server is working on, what did not work and what is finished: videos, slideshows, sound, reels and copies of all staff' %}
+            </div>
+            <div class="tool-actions">
+                <a href="{% url 'tools:jobs' %}" class="button default" onclick="event.stopPropagation();">
+                    {% trans 'Show jobs' %}
+                </a>
+            </div>
+        </div>
+
         <div class="tool-card" onclick="window.location.href='{% url 'tools:slideshow_list' %}'">
             <div class="tool-icon">
                 <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -110,7 +136,7 @@
             </div>
         </div>
 
-        <div class="tool-card" onclick="window.location.href='{% url 'tools:audio_normalize' %}'">
+        <div class="tool-card" onclick="window.location.href='{% url 'tools:audio_normalize_new' %}'">
             <div class="tool-icon">
                 <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                     <defs>
@@ -135,8 +161,8 @@
                 <a href="{% url 'tools:audio_normalize_new' %}" class="button default" onclick="event.stopPropagation();">
                     {% trans 'New Job' %}
                 </a>
-                <a href="{% url 'tools:audio_normalize' %}" class="button" onclick="event.stopPropagation();">
-                    {% trans 'My Jobs' %}
+                <a href="{% url 'tools:jobs' %}?kind=sound" class="button" onclick="event.stopPropagation();">
+                    {% trans 'Jobs' %}
                 </a>
             </div>
         </div>
@@ -174,7 +200,7 @@
         {% endif %}
 
         {% if media_files_enabled %}
-        <div class="tool-card" onclick="window.location.href='{% url 'tools:video_render_jobs' %}'">
+        <div class="tool-card" onclick="window.location.href='{% url 'tools:video_render_select' %}'">
             <div class="tool-icon">
                 <svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
                     <defs>
@@ -200,10 +226,10 @@
                 {% trans 'Put title, subtitle, broadcast responsibility and channel on the start and the end of a video, with the mouse directly on the picture' %}
             </div>
             <div class="tool-actions">
-                <a href="{% url 'tools:video_render_jobs' %}" class="button default" onclick="event.stopPropagation();">
-                    {% trans 'My Jobs' %}
+                <a href="{% url 'tools:jobs' %}?kind=video" class="button" onclick="event.stopPropagation();">
+                    {% trans 'Jobs' %}
                 </a>
-                <a href="{% url 'tools:video_render_select' %}" class="button" onclick="event.stopPropagation();">
+                <a href="{% url 'tools:video_render_select' %}" class="button default" onclick="event.stopPropagation();">
                     {% trans 'New Render' %}
                 </a>
             </div>

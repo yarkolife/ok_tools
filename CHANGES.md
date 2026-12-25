@@ -1,3 +1,21 @@
+2026-12-25 (Version 4.113.0)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: Migration
+
+* **tools: one page with all background jobs ("Aufträge")**
+  * Titles and conversions of videos, HEVC to H.264, slideshows, loudness, reels, copies and moves of all staff in three parts: in work, needs attention, finished in the last 7 days. Filter by kind, by number or title, and "only mine". The page keeps itself up to date.
+  * Waiting and running are told apart, with the time a job waits, runs or took.
+  * Jobs that were cut off, for example by a restart of the server, are recognised and shown as interrupted. OK-Tools asks the workers whether they still have the job (every 15 minutes, twice in a row), so a long video is never taken for lost. Copies that have been "in progress" for weeks are closed the same way; no file is touched and nobody gets a notification.
+  * *Repeat* does a failed job again with the same settings; copies go into the same weekly folder (noted from this version on). *Cancel* takes a job out as long as it waits; copies cannot be cancelled. *Settled* takes a failure off the list and also ends its notification.
+  * A failure disappears by itself when the same work succeeds later.
+  * The lists "Video render jobs" and "Audio normalize jobs" are replaced, their addresses lead to the new page, and so do the notifications about failed jobs.
+* Fixed: a failed conversion from HEVC to H.264 deleted its own record, so nobody could see it. Now it stays with the source file.
+* Fixed: a loudness job that ended with an unexpected error stayed "processing" for ever. Now it is shown as failed.
+* Fixed: without an uploaded cover logo, generated covers carried the logo of OK Merseburg-Querfurt on every server, also in the exchange with other channels. Now the large logo of the organisation is used, then the logo of the server; without either the cover has no logo.
+* Manual: new chapter *Aufträge*.
+
 2026-12-24 (Version 4.112.0)
 ============================
 
@@ -13,7 +31,6 @@ Datenbank: Migration
   * If the video was replaced by one of another length, the chosen place stays with a note.
   * New Python package: `opencv-python-headless`; the model for the faces (0.2 MB) is part of OK-Tools.
 * Manual: chapter *Reel-Studio* extended.
-* Fixed: without an uploaded cover logo, generated covers carried the logo of OK Merseburg-Querfurt on every server, also in the exchange with other channels. Now the large logo of the organisation is used, then the logo of the server; without either the cover has no logo.
 
 2026-12-24 (Version 4.111.0)
 ============================

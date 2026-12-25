@@ -380,7 +380,7 @@ def test_a_lost_reel_can_be_made_again(broadcast, video, staff, folder):
     reel = _draft(broadcast)
     reels.start_render(reel, staff)
     lost = Reel.objects.get()
-    Reel.objects.update(render_started_at=timezone.now() - reels.RENDER_LOST_AFTER - timedelta(minutes=1))
+    Reel.objects.update(job_started_at=timezone.now() - reels.RENDER_LOST_AFTER - timedelta(minutes=1))
 
     reel = reels.reel_of(broadcast)
     assert reel.render_state == Reel.FAILED and reel.render_error

@@ -1,0 +1,28 @@
+/* All background jobs; the frame comes from slideshow_editor.css. */
+.jobs #jobsFilter { gap: 10px 16px; }
+.jobs #jobsFilter select { height: 38px; padding: 6px 30px 6px 10px; border: 1px solid var(--ok-line-2, #ced4da); border-radius: 6px;
+  background-color: var(--ok-surface, #fff); color: var(--ok-ink, #333); font-size: 14px; }
+.jobs #jobsFilter button { margin: 0; }
+.jobs-row { display: grid; grid-template-columns: 120px minmax(0, 1fr) 170px 225px; gap: 6px 16px; align-items: start; padding: 12px 0;
+  border-top: 1px solid var(--ok-line, #dee2e6); font-size: 14px; }
+h2 + .jobs-row { border-top: 0; }
+.jobs-row:target { background: var(--ok-brand-soft, #eef6f8); box-shadow: 0 0 0 6px var(--ok-brand-soft, #eef6f8); }
+.jobs-kind, .jobs-when, .jobs-file { color: var(--ok-ink-3, #666); font-size: 13px; }
+.jobs-what { overflow-wrap: anywhere; }
+.jobs-file { margin-top: 2px; }
+.jobs-error { margin-top: 4px; color: var(--ok-danger-ink, #b02a37); }
+.jobs-what .editor-hint { margin-top: 4px; }
+.jobs-what details { margin-top: 4px; font-size: 13px; }
+.jobs-what summary { cursor: pointer; color: var(--ok-ink-3, #666); }
+.jobs-what pre { max-height: 220px; margin: 6px 0 0; padding: 8px 10px; overflow: auto; border-radius: 6px; font-size: 12px;
+  white-space: pre-wrap; overflow-wrap: anywhere; background: var(--ok-surface-2, #f1f3f5); color: var(--ok-ink, #333); }
+.jobs-state { font-weight: 600; color: var(--ok-ink, #333); }
+.jobs-state.is-running { color: var(--ok-brand, #1d6f94); }
+.jobs-state.is-failed, .jobs-state.is-interrupted { color: var(--ok-danger-ink, #b02a37); }
+.jobs-do { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.jobs-do button { margin: 0; }
+.jobs-pages { margin-top: 14px; }
+@media (max-width: 900px) {
+  .jobs-row { grid-template-columns: minmax(0, 1fr); }
+  .jobs-do { justify-content: flex-start; }
+}

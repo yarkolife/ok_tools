@@ -1,0 +1,17 @@
+{% load i18n %}
+<section class="section"{% if work %} data-busy{% endif %}>
+    <h2>{% trans 'In work' %}</h2>
+    {% for job in work %}{% include 'tools/jobs_row.html' %}{% empty %}<p class="editor-hint">{% trans 'The server has nothing to do at the moment.' %}</p>{% endfor %}
+</section>
+{% if attention %}<section class="section">
+    <h2>{% trans 'Needs attention' %}</h2>
+    {% for job in attention %}{% include 'tools/jobs_row.html' %}{% endfor %}
+</section>{% endif %}
+<section class="section">
+    <h2>{% trans 'Finished' %}</h2>
+    {% for job in done %}{% include 'tools/jobs_row.html' %}{% empty %}<p class="editor-hint">{% blocktrans %}Nothing in the last {{ done_days }} days.{% endblocktrans %}</p>{% endfor %}
+    {% if page_number > 1 or has_more %}<div class="editor-row jobs-pages">
+        {% if page_number > 1 %}<a class="editor-button" href="?{{ address }}&amp;page={{ page_number|add:-1 }}">{% trans 'Newer' %}</a>{% endif %}
+        {% if has_more %}<a class="editor-button" href="?{{ address }}&amp;page={{ page_number|add:1 }}">{% trans 'Older' %}</a>{% endif %}
+    </div>{% endif %}
+</section>

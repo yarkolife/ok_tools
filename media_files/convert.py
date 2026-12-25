@@ -89,13 +89,27 @@ def queue_plain_encode(source, user, encode_name: str, /, **details) -> VideoFil
             **details,
         })
     try:
-        render_video_task.delay(operation.id)
+        FileOperation.job_sent(operation.pk, render_video_task.delay(operation.id))
     except Exception as error:
         operation.status = 'FAILED'
         operation.error_message = str(error)
         operation.save(update_fields=['status', 'error_message'])
         raise
     return video
+
+
+def drop_placeholder(operation) -> None:
+    """Remove the entry of a video that will not be made; the operation stays.
+
+    The operation moves to the source, otherwise it would be deleted with the
+    entry. Nothing happens if there is a file after all.
+    """
+    video = operation.video_file
+    source = VideoFile.objects.filter(pk=(operation.details or {}).get('source_video_id')).first()
+    if source is None or source.pk == video.pk or video.is_available or Path(video.full_path).exists():
+        return
+    FileOperation.objects.filter(pk=operation.pk).update(video_file=source)
+    video.delete()
 
 
 def titles_url(video) -> str:

@@ -16,6 +16,7 @@ from .models import SlideshowMedia
 from .models import SlideshowProject
 from .models import ToolsConfig
 from .models import clean_text
+from .services import jobs
 from .services import slideshow_design as design
 from .services import user_pictures
 from .services.slideshow_timeline import timeline_of
@@ -576,21 +577,13 @@ class GenerateView(EditorAPIView):
 
     def post(self, request, project_id):
         """Queue the render."""
-        from .tasks import generate_slideshow_task
-
         # The project shows as processing before the render is queued, so a
         # second click cannot queue it again.
         with editing(request, project_id) as project:
             if not project.slides().exists():
                 raise bad_request(_('No media files in project'))
-            before = project.status
-            SlideshowProject.objects.filter(pk=project.pk).update(
-                status='processing', error_message='', updated_at=timezone.now())
-        try:
-            generate_slideshow_task.delay(project.pk)
-        except Exception:
-            SlideshowProject.objects.filter(pk=project.pk).update(status=before)
-            raise
+            jobs.mark_slideshow(project, request.user)
+        jobs.send_slideshow(project, project.status)
         logger.info('Slideshow generation started: project_id=%s', project.pk)
         return self.answer(project, request)
 

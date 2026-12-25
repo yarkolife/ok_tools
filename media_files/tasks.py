@@ -9,6 +9,7 @@ from licenses.models import License
 from media_files.codec_support import UndecodableVideo
 from media_files.models import FileOperation
 from media_files.models import VideoFile
+from ok_tools.jobs import current_task_id
 from pathlib import Path
 import logging
 import os
@@ -274,6 +275,10 @@ def render_video_task(operation_id):
         if operation.status != "IN_PROGRESS":
             logger.warning(f"Operation {operation_id} is not IN_PROGRESS, skipping")
             return
+        if not FileOperation.job_claim(operation_id):
+            logger.info("Operation %s was cancelled, skipping", operation_id)
+            return
+        operation.refresh_from_db()
         
         # Extract parameters from operation details
         details = operation.details or {}
@@ -519,6 +524,8 @@ def transcode_hevc_to_h264(video_id, user_id=None, encode_preset=None):
             destination_location=source_video.storage_location,
             performed_by=user,
             status='IN_PROGRESS',
+            job_started_at=timezone.now(),
+            job_task_id=current_task_id(),
             details={
                 'source_video_id': source_video.id,
                 'transcode_type': 'hevc_to_h264',
@@ -566,13 +573,7 @@ def transcode_hevc_to_h264(video_id, user_id=None, encode_preset=None):
             error_msg = result.stderr[-2000:] if result.stderr else "Unknown FFmpeg error"
             logger.error(f"FFmpeg failed: {error_msg}")
             
-            # Update operation as failed
-            operation.status = 'FAILED'
-            operation.error_message = error_msg
-            operation.save()
-            
-            # Delete placeholder video record
-            new_video.delete()
+            _transcode_failed(source_video, operation, new_video, error_msg)
             
             return {
                 'success': False,
@@ -637,12 +638,8 @@ def transcode_hevc_to_h264(video_id, user_id=None, encode_preset=None):
         }
     except subprocess.TimeoutExpired:
         logger.error(f"FFmpeg transcode timed out for video {video_id}")
-        if 'operation' in locals():
-            operation.status = 'FAILED'
-            operation.error_message = 'Transcode timed out (exceeded 2 hours)'
-            operation.save()
-        if 'new_video' in locals():
-            new_video.delete()
+        _transcode_failed(
+            source_video, operation, new_video, 'Transcode timed out (exceeded 2 hours)')
         return {
             'success': False,
             'message': 'Transcode timed out',
@@ -650,17 +647,48 @@ def transcode_hevc_to_h264(video_id, user_id=None, encode_preset=None):
         }
     except Exception as e:
         logger.exception(f"Error transcoding video {video_id}")
-        if 'operation' in locals():
-            operation.status = 'FAILED'
-            operation.error_message = str(e)
-            operation.save()
-        if 'new_video' in locals():
-            new_video.delete()
+        if 'source_video' in locals():
+            _transcode_failed(
+                source_video, locals().get('operation'), locals().get('new_video'), str(e))
         return {
             'success': False,
             'message': str(e),
             'video_id': video_id,
         }
+
+
+def _transcode_failed(source_video, operation, new_video, message):
+    """Note the failure with the source; the entry of the new file is removed."""
+    if operation is None:
+        operation = FileOperation(
+            operation_type='RENDER',
+            source_location=source_video.storage_location,
+            destination_location=source_video.storage_location,
+            details={'source_video_id': source_video.id, 'transcode_type': 'hevc_to_h264'})
+    operation.video_file = source_video
+    operation.status = 'FAILED'
+    operation.error_message = message
+    operation.save()
+    if new_video is not None:
+        new_video.delete()
+
+
+@shared_task(name="media_files.tasks.repeat_copy", queue="copy")
+def repeat_copy(operation_id):
+    """Copy a file again after a failure, into the same folder as before."""
+    if not FileOperation.job_claim(operation_id):
+        return
+    operation = FileOperation.objects.get(pk=operation_id)
+    if operation.status != 'IN_PROGRESS':
+        return
+    success, message = _copy_video_to_storage(
+        operation.video_file, operation.destination_location, operation.performed_by,
+        destination_subfolder=(operation.details or {}).get('folder') or None, operation=operation)
+    operation.refresh_from_db()
+    if operation.status == 'IN_PROGRESS':  # nothing had to be copied, or nothing could be
+        operation.status = 'SUCCESS' if success else 'FAILED'
+        operation.error_message = '' if success else message
+        operation.save(update_fields=['status', 'error_message'])
 
 
 SOURCE_REMOVED = "Source was removed during the task"
@@ -678,7 +706,8 @@ def source_video_still_there(video):
         return False
 
 
-def _copy_video_to_storage(source_video, destination_storage, user, destination_subfolder=None):
+def _copy_video_to_storage(source_video, destination_storage, user, destination_subfolder=None,
+                           operation=None):
     """
     Helper function to copy video to storage location.
     
@@ -687,6 +716,7 @@ def _copy_video_to_storage(source_video, destination_storage, user, destination_
         destination_storage: Destination StorageLocation
         user: User performing operation (optional)
         destination_subfolder: Optional subfolder (e.g., "2025_KW_41")
+        operation: FileOperation that waits for this copy (a new one otherwise)
         
     Returns:
         Tuple of (success: bool, message: str)
@@ -737,13 +767,14 @@ def _copy_video_to_storage(source_video, destination_storage, user, destination_
         dest_path.parent.mkdir(parents=True, exist_ok=True)
         
         # Create operation record
-        operation = FileOperation.objects.create(
+        operation = operation or FileOperation.objects.create(
             video_file=source_video,
             operation_type='COPY',
             source_location=source_video.storage_location,
             destination_location=destination_storage,
             performed_by=user,
             status='IN_PROGRESS',
+            details={'folder': destination_subfolder or ''},
         )
         
         # Determine if checksum verification is needed.
@@ -886,7 +917,7 @@ def _copy_video_to_storage(source_video, destination_storage, user, destination_
         except Exception:
             logger.exception(f"Failed to cleanup destination file after exception: {locals().get('dest_path')}")
         
-        if 'operation' in locals():
+        if operation is not None:
             operation.status = 'FAILED'
             operation.error_message = error_msg
             operation.save()

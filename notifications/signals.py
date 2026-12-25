@@ -9,8 +9,6 @@ from django.apps import apps
 from django.core.cache import cache
 from django.db import transaction
 from django.db.models.signals import post_save
-from django.urls import NoReverseMatch
-from django.urls import reverse
 from notifications import links
 from notifications.process_state import refresh_missing_asset_events
 from notifications.services import emit
@@ -169,7 +167,7 @@ def on_file_operation_saved(sender, instance, created, **kwargs):
             'operation': instance.get_operation_type_display(),
             'filename': getattr(video, 'filename', ''),
             'error': (instance.error_message or '')[:200],
-            'url': admin_url(video),
+            'url': links.job_url(f'op-{instance.pk}') or admin_url(video),
         },
     )
 
@@ -193,15 +191,9 @@ def on_exchange_import_saved(sender, instance, created, **kwargs):
 
 
 def _tools_job_url(instance) -> str:
-    """Page of the job in the tools; its admin page is for superusers only."""
-    name = {
-        'slideshowproject': 'tools:slideshow_detail',
-        'audionormalizejob': 'tools:audio_normalize_job_detail',
-    }[instance._meta.model_name]
-    try:
-        return reverse(name, args=[instance.pk])
-    except NoReverseMatch:
-        return ''
+    """Row of the job on the page with all jobs."""
+    kind = {'slideshowproject': 'slideshow', 'audionormalizejob': 'sound'}[instance._meta.model_name]
+    return links.job_url(f'{kind}-{instance.pk}')
 
 
 def _emit_job_finished(instance, label: str, owner_field: str) -> None:

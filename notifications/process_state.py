@@ -363,7 +363,7 @@ def _media_operation_activity(events: List[NotificationEvent]) -> Set[int]:
     active = set()
     for event in events:
         operation = operations.get(_operation_id(event))
-        if operation is None or str(operation.status).lower() != 'failed':
+        if operation is None or str(operation.status).lower() != 'failed' or operation.job_seen_at:
             continue
         recovered = FileOperation.objects.filter(
             video_file_id=operation.video_file_id,

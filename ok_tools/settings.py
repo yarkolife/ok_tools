@@ -983,6 +983,7 @@ CELERY_TASK_ROUTES = {
     # Copying planned videos is storage-heavy but should not block downloads,
     # renders, or scans. Keep it on its own serial worker.
     'media_files.tasks.copy_videos_for_plan': {'queue': 'copy'},
+    'media_files.tasks.repeat_copy': {'queue': 'copy'},
     # Anchor rendering is handled by an external renderer environment. Keep the
     # wait/render/poll chain away from local workers unless they explicitly
     # consume the anchor_render queue.

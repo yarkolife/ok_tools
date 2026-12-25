@@ -239,6 +239,13 @@ def cleanup_stale_task_results_task(older_than_minutes=60):
             summary['orphaned'], summary['closed'],
         )
     summary['export_locks_released'] = _release_orphaned_export_locks(summary)
+    if not summary['skipped']:
+        from ok_tools.celery_health import get_live_task_ids
+        from ok_tools.jobs import close_lost
+
+        summary['jobs_closed'] = close_lost(get_live_task_ids())
+        if summary['jobs_closed']:
+            logger.warning("Closed %s interrupted job(s).", summary['jobs_closed'])
     return summary
 
 

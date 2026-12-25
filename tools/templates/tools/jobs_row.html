@@ -1,0 +1,25 @@
+{% load i18n %}
+<div class="jobs-row" id="{{ job.key }}">
+    <div class="jobs-kind">{{ job.kind_name }}</div>
+    <div class="jobs-what">
+        {% if job.number %}{% if job.license_url %}<a href="{{ job.license_url }}"><b>{{ job.number }}</b> {{ job.title }}</a>{% else %}<b>{{ job.number }}</b>{% endif %}{% if job.name %}<div class="jobs-file">{{ job.name }}</div>{% endif %}
+        {% else %}{{ job.name }}{% endif %}
+        {% if job.where %}<div class="jobs-file">{{ job.where }}</div>{% endif %}
+        {% if job.error %}<div class="jobs-error">{{ job.error }}</div>{% endif %}
+        {% if job.technical %}<details id="{{ job.key }}-more"><summary>{% trans 'Technical text' %}</summary><pre>{{ job.technical }}</pre></details>{% endif %}
+        {% if job.needs_attention and job.why_not %}<div class="editor-hint">{{ job.why_not }}{% if job.plan_url %} <a href="{{ job.plan_url }}">{% trans 'Open the plan' %}</a>{% endif %}</div>{% endif %}
+    </div>
+    <div class="jobs-when">
+        <span class="jobs-state is-{{ job.state }}">{{ job.state_name }}{% if job.percent %} · {{ job.percent }} %{% endif %}</span>
+        <div>{% if job.state == 'running' or job.state == 'waiting' %}{% if job.took %}{% blocktrans with time=job.took %}for {{ time }}{% endblocktrans %}{% endif %}{% else %}{{ job.since|date:"d.m. H:i" }}{% if job.took %} · {{ job.took }}{% endif %}{% endif %}</div>
+        <div>{{ job.by|default:_('automatic') }}</div>
+        {% if job.seen_by and job.state == 'cancelled' %}<div>{% blocktrans with name=job.seen_by %}Cancelled by {{ name }}{% endblocktrans %}</div>
+        {% elif job.seen_by and not job.needs_attention %}<div>{% blocktrans with name=job.seen_by %}Settled by {{ name }}{% endblocktrans %}</div>{% endif %}
+    </div>
+    <div class="jobs-do">
+        {% if job.url %}<a class="editor-button" href="{{ job.url }}">{% trans 'Open' %}</a>{% endif %}
+        {% if job.can_repeat %}<button type="button" class="editor-button is-primary" data-do="repeat" data-key="{{ job.key }}">{% trans 'Repeat job' %}</button>{% endif %}
+        {% if job.can_cancel %}<button type="button" class="editor-button" data-do="cancel" data-key="{{ job.key }}">{% trans 'Cancel job' %}</button>{% endif %}
+        {% if job.needs_attention %}<button type="button" class="editor-button" data-do="settle" data-key="{{ job.key }}">{% trans 'Settled' %}</button>{% endif %}
+    </div>
+</div>

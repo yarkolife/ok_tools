@@ -374,7 +374,7 @@ def test_open_by_numbers(job, admin_client):
 def test_the_other_pages_open(job, admin_client, path):
     with mock.patch.object(render_video_task, 'delay'):
         job.post('render', design=titles.default_design())
-    assert admin_client.get('/tools/video-render/' + path).status_code == 200
+    assert admin_client.get('/tools/video-render/' + path, follow=True).status_code == 200
 
 
 def test_script_names_only_elements_of_the_page():

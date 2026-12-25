@@ -3,7 +3,11 @@
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
+from ok_tools.jobs import INTERRUPTED
+from ok_tools.jobs import JobMarks
+from ok_tools.jobs import current_task_id
 import logging
 import re
 
@@ -780,8 +784,13 @@ class VideoFile(models.Model):
         )
 
 
-class FileOperation(models.Model):
+class FileOperation(JobMarks):
     """Model representing file operations history."""
+
+    JOB_BUSY = {'status': 'IN_PROGRESS'}
+    JOB_FAILED = {'status': 'FAILED'}
+    JOB_SINCE = 'performed_at'
+    JOB_QUEUES = ('render', 'copy')
 
     OPERATION_TYPE_CHOICES = [
         ('SCAN', _('Scan')),
@@ -797,6 +806,7 @@ class FileOperation(models.Model):
         ('SUCCESS', _('Success')),
         ('FAILED', _('Failed')),
         ('IN_PROGRESS', _('In Progress')),
+        ('CANCELLED', _('Cancelled')),
     ]
 
     video_file = models.ForeignKey(
@@ -864,6 +874,54 @@ class FileOperation(models.Model):
     def __str__(self):
         """Return string representation."""
         return f"{self.get_operation_type_display()} - {self.video_file} ({self.get_status_display()})"
+
+    def save(self, *args, **kwargs):
+        """Note when the work began and ended, wherever it is done."""
+        ended = False
+        if self.status == 'IN_PROGRESS':
+            if self._state.adding and not self.job_queued_at and not self.job_started_at:
+                if self.operation_type == 'RENDER':
+                    self.job_queued_at = timezone.now()
+                else:
+                    # Copies are noted in the moment they start.
+                    self.job_started_at, self.job_task_id = timezone.now(), current_task_id()
+        elif not self.job_finished_at or self.job_end == INTERRUPTED:
+            ended = True
+            self.job_finished_at, self.job_end = timezone.now(), ''
+            if kwargs.get('update_fields') is not None:
+                kwargs['update_fields'] = {*kwargs['update_fields'], 'job_finished_at', 'job_end'}
+        super().save(*args, **kwargs)
+        if ended and self.status == 'SUCCESS' and self.operation_type in ('COPY', 'RENDER'):
+            self._settle_earlier()
+
+    @property
+    def job_kind(self) -> str:
+        """What the page with all jobs calls it."""
+        details = self.details or {}
+        if self.operation_type != 'RENDER':
+            return self.operation_type.lower()
+        if details.get('transcode_type'):
+            return 'hevc'
+        return 'titles' if details.get('titles') or details.get('source') == 'tools_video_render' else 'convert'
+
+    def _settle_earlier(self) -> None:
+        """An earlier failure of the same work needs no attention any more."""
+        details = self.details or {}
+        failed = FileOperation.objects.filter(
+            status='FAILED', job_seen_at=None, operation_type=self.operation_type,
+            destination_location_id=self.destination_location_id, performed_at__lt=self.performed_at)
+        if self.operation_type == 'COPY':
+            failed = failed.filter(
+                video_file__number=self.video_file.number, video_file__filename=self.video_file.filename)
+            same = [one.pk for one in failed if 'folder' not in (one.details or {})
+                    or one.details['folder'] == details.get('folder')]
+        elif details.get('source_video_id'):
+            failed = failed.filter(details__source_video_id=details['source_video_id'])
+            same = [one.pk for one in failed if one.job_kind == self.job_kind]
+        else:
+            return
+        if same:
+            FileOperation.objects.filter(pk__in=same).update(job_seen_at=timezone.now())
 
 
 class MediaFilesConfig(models.Model):
