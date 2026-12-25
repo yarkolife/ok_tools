@@ -1285,3 +1285,11 @@ msgstr "Der Mastodon-Post ist leer."
 #: workflow.py:202 workflow.py:223 workflow.py:234 workflow.py:249
 msgid "You may not approve posts of this topic."
 msgstr "Du darfst Posts dieses Themas nicht freigeben."
+
+#: beitraege/workflow.py
+msgid ""
+"SITE_BASE_URL must be a public https address; Instagram and Facebook "
+"download the photos from there."
+msgstr ""
+"SITE_BASE_URL muss eine öffentliche https-Adresse sein; Instagram und "
+"Facebook laden die Fotos von dort."

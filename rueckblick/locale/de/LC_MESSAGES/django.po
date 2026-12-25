@@ -694,7 +694,7 @@ msgstr "Karten des Kanals %(year)s erstellen"
 
 #: templates/admin/rueckblick/rueckblick/build_one.html:6
 msgid "Home"
-msgstr ""
+msgstr "Startseite"
 
 #: templates/admin/rueckblick/rueckblick/build_one.html:14
 #, python-format

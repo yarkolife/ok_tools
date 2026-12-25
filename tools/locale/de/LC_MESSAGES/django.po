@@ -833,14 +833,12 @@ msgid "By Image Duration"
 msgstr "Nach Bilddauer"
 
 #: models.py:134 models.py:260
-#, fuzzy
-#| msgid "Fade Out (s)"
 msgid "Fade Out"
-msgstr "Ausblenden (s)"
+msgstr "Ausblenden"
 
 #: models.py:135 models.py:261
 msgid "Trim to Fit"
-msgstr ""
+msgstr "Passend kürzen"
 
 #: models.py:141 templates/tools/slideshow_creator.html:314
 msgid "Project Name"
@@ -932,26 +930,20 @@ msgid "Video codec (auto-detect if empty)"
 msgstr "Video-Codec (automatisch erkennen, wenn leer)"
 
 #: models.py:223 models.py:256
-#, fuzzy
-#| msgid "Duration"
 msgid "Duration Mode"
-msgstr "Dauer"
+msgstr "Länge richtet sich nach"
 
 #: models.py:224
 msgid "Calculate video length by music or by image duration"
-msgstr ""
+msgstr "Länge des Videos nach der Musik oder nach der Bilddauer berechnen"
 
 #: models.py:230 models.py:267
-#, fuzzy
-#| msgid "Audio Codec"
 msgid "Audio Trim Mode"
-msgstr "Audio-Codec"
+msgstr "Kürzen der Musik"
 
 #: models.py:231
-#, fuzzy
-#| msgid "When images shorter than music"
 msgid "How to handle audio when images are shorter than music"
-msgstr "Wenn Bilder kürzer als Musik sind"
+msgstr "Was mit der Musik geschieht, wenn die Bilder kürzer sind"
 
 #: models.py:239
 msgid "Output Video File"
@@ -967,13 +959,11 @@ msgstr "Fehlermeldung, falls die Erstellung fehlgeschlagen ist"
 
 #: models.py:257
 msgid "How to calculate video duration"
-msgstr ""
+msgstr "Wie die Länge des Videos berechnet wird"
 
 #: models.py:268
-#, fuzzy
-#| msgid "When images shorter than music"
 msgid "What to do when images are shorter than music"
-msgstr "Wenn Bilder kürzer als Musik sind"
+msgstr "Was geschieht, wenn die Bilder kürzer sind als die Musik"
 
 #: models.py:275 models.py:446 models.py:1674
 msgid "Created At"
@@ -2105,30 +2095,21 @@ msgstr "Ziel-Lautheitsprofil"
 msgid "Input File"
 msgstr "Eingabedatei"
 
-# AudioNormalizeJob - output_path_external
 #: models.py:1592
-#, fuzzy
-#| msgid "Output Path (external)"
 msgid "Input path (external)"
-msgstr "Eingabepfad (extern)"
+msgstr "Pfad der Eingangsdatei (extern)"
 
 #: models.py:1593
-#, fuzzy
-#| msgid ""
-#| "Absolute path when output was written outside MEDIA_ROOT (e.g. to a storage "
-#| "location)."
 msgid ""
 "Absolute path when input is outside MEDIA_ROOT (e.g. from a storage "
 "location)."
 msgstr ""
-"Absoluter Pfad, wenn die Eingabe außerhalb von MEDIA_ROOT liegt (z. B. von "
+"Absoluter Pfad, wenn die Datei außerhalb von MEDIA_ROOT liegt (z. B. auf "
 "einem Speicherort)."
 
 #: models.py:1598
-#, fuzzy
-#| msgid "No media files"
 msgid "Input media file ID"
-msgstr "ID der Eingabedatei"
+msgstr "ID der Eingangsdatei"
 
 #: models.py:1599
 msgid ""
@@ -2213,10 +2194,8 @@ msgid "FFmpeg Log"
 msgstr "FFmpeg-Protokoll"
 
 #: models.py:1679
-#, fuzzy
-#| msgid "Created At"
 msgid "Started At"
-msgstr "Gestartet am"
+msgstr "Begonnen am"
 
 #: models.py:1688 templates/tools/audio_normalize_job_detail.html:4
 #: templates/tools/audio_normalize_job_detail.html:5
@@ -2314,86 +2293,84 @@ msgid ""
 " WARNING: AI denoising is optimized for speech and may damage music. For "
 "mixed content (speech + music), use tv_mixed instead."
 msgstr ""
+" ACHTUNG: Die KI-Entrauschung ist für Sprache gemacht und kann Musik "
+"beschädigen. Für gemischte Inhalte (Sprache + Musik) besser tv_mixed "
+"verwenden."
 
 #: services/audio_normalizer.py:883
-#, fuzzy, python-brace-format
-#| msgid ""
-#| "Multiple issues detected: {issues}. Recommended: {preset} combines "
-#| "aggressive processing, AI denoising, and speech optimization to address all "
-#| "problems. For a softer option, use {speech_preset}."
+#, python-brace-format
 msgid ""
 "Multiple issues detected: {issues}. Recommended for SPEECH-ONLY content: "
 "{preset} combines aggressive processing with AI denoising.{warning}"
 msgstr ""
-"Mehrere Probleme erkannt: {issues}. Empfohlen: {preset} kombiniert "
-"aggressive Verarbeitung, KI-Entrauschung und Sprachoptimierung, um alle "
-"Probleme zu beseitigen. Für eine sanftere Option verwenden Sie "
-"{speech_preset}."
+"Mehrere Probleme erkannt: {issues}. NUR BEI SPRACHE empfohlen: {preset} "
+"verbindet starke Bearbeitung mit KI-Entrauschung.{warning}"
 
 #: services/audio_normalizer.py:892
 msgid ""
-"Alternative for MIXED content (speech + music): tv_mixed preserves musical "
-"quality without AI processing."
+"Alternative for MIXED content (speech + music): tv_mixed preserves "
+"musical quality without AI processing."
 msgstr ""
+"Alternative für GEMISCHTE Inhalte (Sprache + Musik): tv_mixed erhält die "
+"Musik, ohne KI."
 
 #: services/audio_normalizer.py:898
 #, python-brace-format
 msgid ""
-"High peak levels and continuous background noise detected. For SPEECH-ONLY: "
-"{preset}.{warning}"
+"High peak levels and continuous background noise detected. For "
+"SPEECH-ONLY: {preset}.{warning}"
 msgstr ""
+"Hohe Spitzenpegel und dauerndes Hintergrundrauschen erkannt. NUR BEI "
+"SPRACHE: {preset}.{warning}"
 
 #: services/audio_normalizer.py:905
 msgid "For MIXED content (speech + music): tv_mixed with strong limiter."
-msgstr ""
+msgstr "Für GEMISCHTE Inhalte (Sprache + Musik): tv_mixed mit starkem Limiter."
 
 #: services/audio_normalizer.py:912
-#, fuzzy, python-brace-format
-#| msgid ""
-#| "Very high background noise ({noise_level:.1f} dB). Consider aggressive AI "
-#| "denoising."
+#, python-brace-format
 msgid ""
 "Very high background noise ({noise_level:.1f} dB). For SPEECH-ONLY: "
 "{preset}.{warning}"
 msgstr ""
-"Sehr starkes Hintergrundrauschen ({noise_level:.1f} dB). Aggressive KI-"
-"Entrauschung in Betracht ziehen."
+"Sehr starkes Hintergrundrauschen ({noise_level:.1f} dB). NUR BEI SPRACHE: "
+"{preset}.{warning}"
 
 #: services/audio_normalizer.py:921
 #, python-brace-format
 msgid "High noise ({noise_level:.1f} dB). For SPEECH-ONLY: {preset}.{warning}"
 msgstr ""
+"Starkes Rauschen ({noise_level:.1f} dB). NUR BEI SPRACHE: "
+"{preset}.{warning}"
 
 #: services/audio_normalizer.py:929
 msgid "For MIXED content: tv_mixed preserves music quality."
-msgstr ""
+msgstr "Für GEMISCHTE Inhalte: tv_mixed erhält die Qualität der Musik."
 
 #: services/audio_normalizer.py:935
 #, python-brace-format
 msgid "Noise detected. For SPEECH-ONLY: {preset}.{warning}"
-msgstr ""
+msgstr "Rauschen erkannt. NUR BEI SPRACHE: {preset}.{warning}"
 
 #: services/audio_normalizer.py:942 services/audio_normalizer.py:1051
 msgid "For MIXED content: tv_mixed is safer for music."
-msgstr ""
+msgstr "Für GEMISCHTE Inhalte: tv_mixed ist für Musik sicherer."
 
 #: services/audio_normalizer.py:949
-#, fuzzy, python-brace-format
-#| msgid ""
-#| "Multiple issues detected: {issues}. Strong preset recommended. Consider "
-#| "installing RNN model for AI denoising to get better results."
+#, python-brace-format
 msgid ""
 "Multiple issues detected: {issues}. Strong preset recommended for speech "
 "content."
 msgstr ""
-"Mehrere Probleme erkannt: {issues}. Starkes Preset empfohlen. Erwägen Sie, "
-"das RNN-Modell für KI-Entrauschung zu installieren, um bessere Ergebnisse zu"
-" erzielen."
+"Mehrere Probleme erkannt: {issues}. Für Sprache wird eine starke "
+"Voreinstellung empfohlen."
 
 #: services/audio_normalizer.py:955
 msgid ""
 "For mixed content (speech + music): tv_mixed preserves musical dynamics."
 msgstr ""
+"Für gemischte Inhalte (Sprache + Musik): tv_mixed erhält die Dynamik der "
+"Musik."
 
 #: services/audio_normalizer.py:963
 #, python-brace-format
@@ -2426,6 +2403,8 @@ msgstr ""
 msgid ""
 " WARNING: AI denoising may damage music. Use tv_mixed for mixed content."
 msgstr ""
+" ACHTUNG: Die KI-Entrauschung kann Musik beschädigen. Für gemischte "
+"Inhalte tv_mixed verwenden."
 
 #: services/audio_normalizer.py:1004
 msgid "standard (std.rnnn)"
@@ -2442,125 +2421,97 @@ msgstr "Niedrige Qualität (lq.rnnn) – optimiert für verschlechterte Audios"
 #: services/audio_normalizer.py:1013
 #, python-brace-format
 msgid "Wind noise detected. For SPEECH-ONLY: model {model_name}.{warning}"
-msgstr ""
+msgstr "Windgeräusche erkannt. NUR BEI SPRACHE: Modell {model_name}.{warning}"
 
 #: services/audio_normalizer.py:1013 services/audio_normalizer.py:1039
-#, fuzzy
-#| msgid "Continuous background noise detected. Denoising recommended."
 msgid "Wind noise detected. Strong denoising recommended."
-msgstr "Ständiges Hintergrundrauschen erkannt. Entrauschung empfohlen."
+msgstr "Windgeräusche erkannt. Starke Entrauschung empfohlen."
 
 #: services/audio_normalizer.py:1019
 #, python-brace-format
 msgid ""
 "Low quality audio detected. For SPEECH-ONLY: model {model_name}.{warning}"
 msgstr ""
+"Schlechte Tonqualität erkannt. NUR BEI SPRACHE: Modell "
+"{model_name}.{warning}"
 
 #: services/audio_normalizer.py:1019
-#, fuzzy
-#| msgid ""
-#| "Low quality audio detected. Strong denoising recommended. Consider "
-#| "installing RNN model for AI denoising."
 msgid "Low quality audio detected. Strong denoising recommended."
-msgstr ""
-"Niedrige Audioqualität erkannt. Starke Entrauschung empfohlen. Erwägen Sie, "
-"das RNN-Modell für KI-Entrauschung zu installieren."
+msgstr "Schlechte Tonqualität erkannt. Starke Entrauschung empfohlen."
 
 #: services/audio_normalizer.py:1025
-#, fuzzy, python-brace-format
-#| msgid ""
-#| "Background noise detected ({noise_level:.1f} dB). Recommended model: "
-#| "{model_name} for best results."
+#, python-brace-format
 msgid ""
 "Background noise ({noise_level:.1f} dB). For SPEECH-ONLY: model "
 "{model_name}.{warning}"
 msgstr ""
-"Hintergrundrauschen erkannt ({noise_level:.1f} dB). Empfohlenes Modell: "
-"{model_name} für beste Ergebnisse."
+"Hintergrundrauschen ({noise_level:.1f} dB). NUR BEI SPRACHE: Modell "
+"{model_name}.{warning}"
 
 #: services/audio_normalizer.py:1025
-#, fuzzy, python-brace-format
-#| msgid ""
-#| "Background noise detected ({noise_level:.1f} dB). Strong denoising "
-#| "recommended. Consider installing RNN model for AI denoising."
+#, python-brace-format
 msgid "Background noise ({noise_level:.1f} dB). Strong denoising recommended."
 msgstr ""
-"Hintergrundrauschen erkannt ({noise_level:.1f} dB). Starke Entrauschung "
-"empfohlen. Erwägen Sie, das RNN-Modell für KI-Entrauschung zu installieren."
+"Hintergrundrauschen ({noise_level:.1f} dB). Starke Entrauschung empfohlen."
 
 #: services/audio_normalizer.py:1032
 msgid "For MIXED content (speech + music): tv_mixed preserves music quality."
 msgstr ""
+"Für GEMISCHTE Inhalte (Sprache + Musik): tv_mixed erhält die Qualität der "
+"Musik."
 
 #: services/audio_normalizer.py:1039
 #, python-brace-format
 msgid "Wind noise detected. For SPEECH-ONLY: consider bd.rnnn model.{warning}"
-msgstr ""
+msgstr "Windgeräusche erkannt. NUR BEI SPRACHE: Modell bd.rnnn prüfen.{warning}"
 
 #: services/audio_normalizer.py:1045
 #, python-brace-format
 msgid "Low quality audio. For SPEECH-ONLY: consider lq.rnnn model.{warning}"
-msgstr ""
+msgstr "Schlechte Tonqualität. NUR BEI SPRACHE: Modell lq.rnnn prüfen.{warning}"
 
 #: services/audio_normalizer.py:1045
-#, fuzzy
-#| msgid ""
-#| "Low quality audio detected. Strong denoising recommended. Consider "
-#| "installing RNN model for AI denoising."
 msgid "Low quality audio. Strong denoising recommended."
-msgstr ""
-"Niedrige Audioqualität erkannt. Starke Entrauschung empfohlen. Erwägen Sie, "
-"das RNN-Modell für KI-Entrauschung zu installieren."
+msgstr "Schlechte Tonqualität. Starke Entrauschung empfohlen."
 
 #: services/audio_normalizer.py:1060
-#, fuzzy, python-brace-format
-#| msgid ""
-#| "Very high background noise ({noise_level:.1f} dB). Consider aggressive AI "
-#| "denoising."
+#, python-brace-format
 msgid ""
 "Very high noise ({noise_level:.1f} dB). For SPEECH-ONLY: aggressive AI "
 "denoising.{warning}"
 msgstr ""
-"Sehr starkes Hintergrundrauschen ({noise_level:.1f} dB). Aggressive KI-"
-"Entrauschung in Betracht ziehen."
+"Sehr starkes Rauschen ({noise_level:.1f} dB). NUR BEI SPRACHE: starke "
+"KI-Entrauschung.{warning}"
 
 #: services/audio_normalizer.py:1065
-#, fuzzy, python-brace-format
-#| msgid ""
-#| "Very high background noise ({noise_level:.1f} dB). Consider aggressive AI "
-#| "denoising."
+#, python-brace-format
 msgid ""
 "High noise ({noise_level:.1f} dB). For SPEECH-ONLY: AI denoiser.{warning}"
 msgstr ""
-"Sehr starkes Hintergrundrauschen ({noise_level:.1f} dB). Aggressive KI-"
-"Entrauschung in Betracht ziehen."
+"Starkes Rauschen ({noise_level:.1f} dB). NUR BEI SPRACHE: "
+"KI-Entrauschung.{warning}"
 
 #: services/audio_normalizer.py:1069
 msgid "For MIXED content: tv_mixed preserves music."
-msgstr ""
+msgstr "Für GEMISCHTE Inhalte: tv_mixed erhält die Musik."
 
 #: services/audio_normalizer.py:1074
-#, fuzzy, python-brace-format
-#| msgid ""
-#| "Very high peak levels ({peak_level:.1f} dB). Strong limiter recommended."
+#, python-brace-format
 msgid "High noise ({noise_level:.1f} dB). Strong denoising recommended."
-msgstr ""
-"Sehr hohe Spitzenpegel ({peak_level:.1f} dB). Starker Limiter empfohlen."
+msgstr "Starkes Rauschen ({noise_level:.1f} dB). Starke Entrauschung empfohlen."
 
 #: services/audio_normalizer.py:1082
 #, python-brace-format
 msgid "Continuous noise detected. For SPEECH-ONLY: AI denoiser.{warning}"
-msgstr ""
+msgstr "Dauerrauschen erkannt. NUR BEI SPRACHE: KI-Entrauschung.{warning}"
 
 #: services/audio_normalizer.py:1086
 msgid "For MIXED content: tv_mixed is music-safe."
-msgstr ""
+msgstr "Für GEMISCHTE Inhalte: tv_mixed schont die Musik."
 
 #: services/audio_normalizer.py:1091
-#, fuzzy
-#| msgid "Continuous background noise detected. Denoising recommended."
 msgid "Continuous noise detected. Denoising recommended."
-msgstr "Ständiges Hintergrundrauschen erkannt. Entrauschung empfohlen."
+msgstr "Dauerrauschen erkannt. Entrauschung empfohlen."
 
 #: services/audio_normalizer.py:1098
 #, python-brace-format
@@ -2819,10 +2770,8 @@ msgstr "Beitragstext für Instagram und Facebook"
 
 #: templates/email/daily_reel_reminder_body.html:35
 #: templates/email/daily_reel_reminder_body.txt:11
-#, fuzzy
-#| msgid "Media deleted"
 msgid "Mediathek"
-msgstr "Medien gelöscht"
+msgstr "Mediathek"
 
 #: templates/email/daily_reel_reminder_subject.txt:1
 #, python-format
@@ -3188,7 +3137,7 @@ msgstr "Status konnte nicht abgerufen werden."
 
 #: templates/tools/audio_normalize.html:1108
 msgid "Loudnorm mode"
-msgstr ""
+msgstr "Loudnorm-Modus"
 
 #: templates/tools/audio_normalize.html:1120
 #: templates/tools/audio_normalize_job_detail.html:79
@@ -3510,10 +3459,6 @@ msgstr "Reel rendern"
 msgid "Please enter a valid number."
 msgstr "Bitte geben Sie eine gültige Nummer ein."
 
-#: templates/tools/reel_studio.html:284
-msgid "License data loaded, but no videos found."
-msgstr ""
-
 #: templates/tools/reel_studio.html:285 templates/tools/video_render.html:563
 msgid "No videos found."
 msgstr "Keine Videos gefunden."
@@ -3656,13 +3601,6 @@ msgstr "Zur Bibliothek hinzufügen"
 #: templates/tools/slideshow_creator.html:471
 msgid "Delete"
 msgstr "Löschen"
-
-#: templates/tools/slideshow_creator.html:411
-#: templates/tools/slideshow_creator.html:470
-#, fuzzy
-#| msgid "Media Library"
-msgid "Make library"
-msgstr "Medienbibliothek"
 
 #: templates/tools/slideshow_creator.html:415
 msgid "No media files yet. Upload or add from library."
@@ -4227,16 +4165,6 @@ msgstr "Outro-Textfarbe"
 #: templates/tools/video_render_job_list.html:134
 msgid "File Operation"
 msgstr "Dateivorgang"
-
-#: views.py:580
-#, fuzzy
-#| msgid "Media files module is not available"
-msgid "License module is not available"
-msgstr "Das Modul für Mediendateien ist nicht verfügbar"
-
-#: views.py:633
-msgid "Sendeverantwortung"
-msgstr "Sendeverantwortung"
 
 #: views.py:1008 views.py:1035
 msgid "Rendered reel not found"
@@ -4943,6 +4871,42 @@ msgstr "Dieser Ordner wird mit Bildern von Nutzern gefüllt und lässt sich nich
 #: tools/templates/tools/slideshow_creator.html
 msgid "Use it anyway?"
 msgstr "Trotzdem verwenden?"
+
+#: tools/reels_api.py
+msgid "Question"
+msgstr "Frage"
+
+#: tools/reels_api.py
+msgid "Curiosity"
+msgstr "Intrige"
+
+#: tools/reels_api.py
+msgid "Contrast"
+msgstr "Kontrast"
+
+#: tools/reels_api.py
+msgid "Local ties"
+msgstr "Lokale Nähe"
+
+#: tools/reels_api.py
+msgid "Emotion"
+msgstr "Emotion"
+
+#: tools/reels_api.py
+msgid "Factual (editorial)"
+msgstr "Sachlich (redaktionell)"
+
+#: tools
+msgid "More"
+msgstr "Weitere"
+
+#: tools
+msgid "Upload"
+msgstr "Hochladen"
+
+#: tools
+msgid "Show"
+msgstr "Anzeigen"
 
 #~ msgid "Instagram posts"
 #~ msgstr "Instagram-Posts"

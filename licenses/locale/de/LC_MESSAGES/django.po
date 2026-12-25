@@ -181,10 +181,8 @@ msgid "Global Producer"
 msgstr "Globaler Produzent"
 
 #: licenses/admin.py:521
-#, fuzzy
-#| msgid "Mediathek URL"
 msgid "Has Mediathek URL"
-msgstr "Mediathek-URL"
+msgstr "Mit Mediathek-URL"
 
 #: licenses/admin.py:543
 msgid "Has video"
@@ -281,8 +279,8 @@ msgid "Render Video with Overlays"
 msgstr "Video mit Overlays rendern"
 
 #: licenses/admin.py:935
-msgid "Reel erstellen"
-msgstr ""
+msgid "Create reel"
+msgstr "Reel erstellen"
 
 #: licenses/admin.py:961
 msgid "No video file found"
@@ -308,10 +306,8 @@ msgid "Clear URL"
 msgstr "URL löschen"
 
 #: licenses/admin.py:998
-#, fuzzy
-#| msgid "Mediathek URL"
 msgid "No mediathek URL set"
-msgstr "Mediathek-URL"
+msgstr "Keine Mediathek-URL eingetragen"
 
 #: licenses/admin.py:1003 licenses/models.py:162
 msgid "Mediathek URL"
@@ -353,12 +349,12 @@ msgid "Digital Signature"
 msgstr "Digitale Signatur"
 
 #: licenses/admin.py:1252
-msgid "Reel im Reel-Studio erstellen"
-msgstr ""
+msgid "Make a reel in the Reel Studio"
+msgstr "Reel im Reel-Studio erstellen"
 
 #: licenses/admin.py:1258
-msgid "Bitte genau eine Lizenz auswählen, um ein Reel zu erstellen."
-msgstr ""
+msgid "Please select exactly one license to make a reel."
+msgstr "Bitte genau eine Lizenz auswählen, um ein Reel zu erstellen."
 
 #: licenses/admin.py:1269
 msgid "Media Authority"
@@ -388,22 +384,26 @@ msgstr[1] ""
 "Genehmigungen für %d Freistellungen wurden erfolgreich zurückgezogen."
 
 #: licenses/admin.py:1303
-msgid "Cover-Bild erzeugen / neu erzeugen"
-msgstr ""
+msgid "Generate cover image (again)"
+msgstr "Cover-Bild erzeugen / neu erzeugen"
 
 #: licenses/admin.py:1313
 msgid ""
-"Kein Cover-Ausgabeverzeichnis konfiguriert. Bitte in der Mediendateien-"
-"Konfiguration einen Cover-Speicherort wählen oder den austausch-Thumbnail-"
-"Pfad setzen."
+"No output folder for covers is configured. Please choose a storage "
+"location for covers in the media files configuration or set the thumbnail "
+"path of the exchange."
 msgstr ""
+"Kein Cover-Ausgabeverzeichnis konfiguriert. Bitte in der "
+"Mediendateien-Konfiguration einen Cover-Speicherort wählen oder den "
+"austausch-Thumbnail-Pfad setzen."
 
 #: licenses/admin.py:1336
 #, python-format
 msgid ""
+"Covers: %(generated)d generated, %(skipped)d skipped, %(failed)d failed."
+msgstr ""
 "Cover: %(generated)d erzeugt, %(skipped)d übersprungen, %(failed)d "
 "fehlgeschlagen."
-msgstr ""
 
 #: licenses/admin.py:1341
 msgid "Create a copy of selected licenses"
@@ -439,68 +439,70 @@ msgid "Video file has no duration information."
 msgstr "Die Videodatei enthält keine Dauerinformation."
 
 #: licenses/admin.py:1588
-msgid "Cover-Varianten erzeugen & auswählen…"
-msgstr ""
+msgid "Generate and choose cover variants…"
+msgstr "Cover-Varianten erzeugen & auswählen…"
 
 #: licenses/admin.py:1597
-msgid "Bitte genau eine Lizenz auswählen."
-msgstr ""
+msgid "Please select exactly one license."
+msgstr "Bitte genau eine Lizenz auswählen."
 
 #: licenses/admin.py:1608
 msgid ""
+"No accessible video found, or no still image could be made. No variants "
+"were generated."
+msgstr ""
 "Kein zugängliches Video gefunden oder es konnte kein Standbild erzeugt "
 "werden. Es wurden keine Varianten erzeugt."
-msgstr ""
 
 #: licenses/admin.py:1631
-msgid "Cover-Generierung ist deaktiviert."
-msgstr ""
+msgid "Cover generation is switched off."
+msgstr "Cover-Generierung ist deaktiviert."
 
 #: licenses/admin.py:1637
-msgid "Kein Cover-Ausgabeverzeichnis konfiguriert."
-msgstr ""
+msgid "No output folder for covers is configured."
+msgstr "Kein Cover-Ausgabeverzeichnis konfiguriert."
 
 #: licenses/admin.py:1653
-msgid "Variante nicht gefunden."
-msgstr ""
+msgid "Variant not found."
+msgstr "Variante nicht gefunden."
 
 #: licenses/admin.py:1659
 #, python-format
-msgid "Variante %(v)d als Cover für %(n)s übernommen."
-msgstr ""
+msgid "Variant %(v)d is now the cover of %(n)s."
+msgstr "Variante %(v)d als Cover für %(n)s übernommen."
 
 #: licenses/admin.py:1710
 #, python-format
-msgid "Cover-Variante auswählen — %(n)s"
-msgstr ""
+msgid "Choose a cover variant — %(n)s"
+msgstr "Cover-Variante auswählen — %(n)s"
 
 #: licenses/admin.py:1741
 #, python-format
-msgid "Zeitpunkt %(s)d s übernommen — Varianten neu erzeugt."
-msgstr ""
+msgid "Using the frame at %(s)d s — variants generated again."
+msgstr "Zeitpunkt %(s)d s übernommen — Varianten neu erzeugt."
 
 #: licenses/admin.py:1746
-msgid "Frame zu diesem Zeitpunkt konnte nicht erzeugt werden."
-msgstr ""
+msgid "The frame at this time could not be made."
+msgstr "Frame zu diesem Zeitpunkt konnte nicht erzeugt werden."
 
 #: licenses/admin.py:1764
-msgid "Varianten erzeugt."
-msgstr ""
+msgid "Variants generated."
+msgstr "Varianten erzeugt."
 
 #: licenses/admin.py:1768
-msgid ""
+msgid "No accessible video found, or no still image could be made."
+msgstr ""
 "Kein zugängliches Video gefunden oder es konnte kein Standbild erzeugt "
 "werden."
-msgstr ""
 
 #: licenses/admin.py:1791
 #, python-format
-msgid "Frame %(f)d übernommen — Varianten neu erzeugt."
-msgstr ""
+msgid "Using frame %(f)d — variants generated again."
+msgstr "Frame %(f)d übernommen — Varianten neu erzeugt."
 
 #: licenses/admin.py:1794
-msgid "Frame nicht gefunden."
-msgstr ""
+msgid "Frame not found."
+msgstr "Frame nicht gefunden."
 
 #: licenses/admin.py:1810
 #, python-format
@@ -514,7 +516,7 @@ msgstr "Mediathek-URL für Freistellung #%(number)s gelöscht."
 
 #: licenses/admin.py:1858
 msgid "Mediathek rescan has been queued in the background."
-msgstr ""
+msgstr "Die Mediathek wird im Hintergrund neu durchsucht."
 
 #: licenses/admin.py:1874
 #: licenses/templates/admin/licenses/license/change_list.html:8
@@ -587,30 +589,26 @@ msgid "Search errors"
 msgstr "Suchfehler"
 
 #: licenses/admin.py:1995
-#, fuzzy
-#| msgid "Create a copy of selected licenses"
 msgid "Clear mediathek URL for selected licenses"
-msgstr "Kopie der ausgewählten Freistellungen erstellen"
+msgstr "Mediathek-URL der ausgewählten Freistellungen löschen"
 
 #: licenses/admin.py:2008
 #, python-format
 msgid "%d license mediathek URL was cleared."
 msgid_plural "%d license mediathek URLs were cleared."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Die Mediathek-URL von %d Freistellung wurde gelöscht."
+msgstr[1] "Die Mediathek-URLs von %d Freistellungen wurden gelöscht."
 
 #: licenses/admin.py:2015
-#, fuzzy
-#| msgid "Create a copy of selected licenses"
 msgid "Refresh mediathek URL for selected licenses"
-msgstr "Kopie der ausgewählten Freistellungen erstellen"
+msgstr "Mediathek-URL der ausgewählten Freistellungen neu abfragen"
 
 #: licenses/admin.py:2032
 #, python-format
 msgid "%d mediathek refresh task was queued."
 msgid_plural "%d mediathek refresh tasks were queued."
-msgstr[0] ""
-msgstr[1] ""
+msgstr[0] "Die Mediathek-Abfrage für %d Freistellung wurde eingereiht."
+msgstr[1] "Die Mediathek-Abfragen für %d Freistellungen wurden eingereiht."
 
 #: licenses/admin.py:2051
 msgid "Session expired. Please try importing again."
@@ -955,56 +953,44 @@ msgid "Base64 encoded signature image"
 msgstr "Base64-kodiertes Unterschriftsbild"
 
 #: licenses/models.py:195 licenses/models.py:747
-#, fuzzy
-#| msgid "Signature"
 msgid "Signature SVG"
-msgstr "Unterschrift"
+msgstr "Unterschrift (SVG)"
 
 #: licenses/models.py:198
 msgid "Primary SVG signature data"
-msgstr ""
+msgstr "Unterschrift als SVG-Daten"
 
 #: licenses/models.py:202 licenses/models.py:752
-#, fuzzy
-#| msgid "Signature"
 msgid "Signature points"
-msgstr "Unterschrift"
+msgstr "Punkte der Unterschrift"
 
 #: licenses/models.py:206
 msgid "Biometric signature stroke points (x,y,time,pressure)."
-msgstr ""
+msgstr "Punkte der Unterschriftslinien (x, y, Zeit, Druck)."
 
 #: licenses/models.py:210 licenses/models.py:758
-#, fuzzy
-#| msgid "Signature Method"
 msgid "Signature metadata"
-msgstr "Unterschriftsmethode"
+msgstr "Angaben zur Unterschrift"
 
 #: licenses/models.py:214
 msgid "Signature metadata such as device, user-agent, and capture details."
-msgstr ""
+msgstr "Angaben zur Unterschrift wie Gerät, Browser und Erfassung."
 
 #: licenses/models.py:218 licenses/models.py:764
-#, fuzzy
-#| msgid "Signature Method"
 msgid "Signature method"
-msgstr "Unterschriftsmethode"
+msgstr "Art der Unterschrift"
 
 #: licenses/models.py:222
 msgid "Signature input method (mouse, touch, stylus, qr_phone)."
-msgstr ""
+msgstr "Art der Eingabe (mouse, touch, stylus, qr_phone)."
 
 #: licenses/models.py:226
-#, fuzzy
-#| msgid "Signature Method"
 msgid "Signature signed at"
-msgstr "Unterschriftsmethode"
+msgstr "Unterschrieben am"
 
 #: licenses/models.py:229
-#, fuzzy
-#| msgid "Digital signature is present"
 msgid "When the digital signature was captured."
-msgstr "Digitale Signatur ist vorhanden"
+msgstr "Wann digital unterschrieben wurde."
 
 #: licenses/models.py:263 licenses/templates/licenses/list.html:31
 #: licenses/templates/licenses/list.html:100
@@ -1013,24 +999,20 @@ msgid "Confirmed"
 msgstr "Genehmigt"
 
 #: licenses/models.py:270
-#, fuzzy
-#| msgid "Confirmed"
 msgid "Confirmed at"
-msgstr "Genehmigt"
+msgstr "Bestätigt am"
 
 #: licenses/models.py:273
 msgid "Timestamp when the license was confirmed (Genehmigt)."
-msgstr ""
+msgstr "Zeitpunkt, zu dem die Freistellung genehmigt wurde."
 
 #: licenses/models.py:281
-#, fuzzy
-#| msgid "Confirmed"
 msgid "Confirmed by"
-msgstr "Genehmigt"
+msgstr "Bestätigt von"
 
 #: licenses/models.py:282
 msgid "Staff member who confirmed (Genehmigt) this license."
-msgstr ""
+msgstr "Mitarbeiter*in, die oder der diese Freistellung genehmigt hat."
 
 #: licenses/models.py:293
 msgid "Infoblock"
@@ -1195,13 +1177,15 @@ msgstr ""
 
 #: licenses/models.py:568
 msgid "Freistellung enabled"
-msgstr ""
+msgstr "Freistellung aktiviert"
 
 #: licenses/models.py:569
 msgid ""
 "Enable freistellung-specific text overlays and staff signature in the "
 "generated PDF."
 msgstr ""
+"Eigene Texte der Freistellung und die Unterschrift der Mitarbeitenden in "
+"die erzeugte PDF aufnehmen."
 
 #: licenses/models.py:576
 msgid "Freistellung city"
@@ -1213,55 +1197,60 @@ msgstr "Ortsname für „Ort, Datum“ im Druckformular der Freistellung."
 
 #: licenses/models.py:585
 msgid "Freistellung signature user"
-msgstr ""
+msgstr "Unterzeichnende Person der Freistellung"
 
 #: licenses/models.py:587
 msgid ""
 "Staff member whose signature appears on the Freistellung print form. When "
 "this user confirms a license, their signature is added to the PDF."
 msgstr ""
+"Mitarbeiter*in, deren oder dessen Unterschrift auf dem "
+"Freistellungsformular steht. Bestätigt diese Person eine Freistellung, "
+"kommt ihre Unterschrift in die PDF."
 
 #: licenses/models.py:596
 msgid "Freistellung signature text"
-msgstr ""
+msgstr "Text unter der Unterschrift der Freistellung"
 
 #: licenses/models.py:597
 msgid "Text below the signature on the Freistellung print form."
-msgstr ""
+msgstr "Text unter der Unterschrift auf dem Freistellungsformular."
 
 #: licenses/models.py:604
-#, fuzzy
-#| msgid "Special settings and youth protection"
 msgid "Sendezeit text (no youth protection)"
-msgstr "Spezialeinstellungen und Jugendschutz"
+msgstr "Text zur Sendezeit (ohne Jugendschutz)"
 
 #: licenses/models.py:605
 msgid ""
 "Text for \"Sendezeit gem. JMStV zu beachten\" when no youth protection is "
 "needed."
 msgstr ""
+"Text für „Sendezeit gem. JMStV zu beachten“, wenn kein Jugendschutz nötig "
+"ist."
 
 #: licenses/models.py:612
-#, fuzzy
-#| msgid "Special settings and youth protection"
 msgid "Sendezeit text (with youth protection)"
-msgstr "Spezialeinstellungen und Jugendschutz"
+msgstr "Text zur Sendezeit (mit Jugendschutz)"
 
 #: licenses/models.py:614
 msgid ""
-"Text for \"Sendezeit gem. JMStV zu beachten\" and \"Sendezeit ab\" when "
-"youth protection is needed. Use \\n for line break."
+"Text for \"Sendezeit gem. JMStV zu beachten\" and \"Sendezeit ab\" when youth "
+"protection is needed. Use \\n for line break."
 msgstr ""
+"Text für „Sendezeit gem. JMStV zu beachten“ und „Sendezeit ab“, wenn "
+"Jugendschutz nötig ist. \\n steht für einen Zeilenumbruch."
 
 #: licenses/models.py:623
 msgid "Sendezeit time"
-msgstr ""
+msgstr "Uhrzeit der Sendezeit"
 
 #: licenses/models.py:624
 msgid ""
 "Time for \"Sendezeit ab ___ Uhr\" in the Freistellung print form (e.g. "
 "22:00)."
 msgstr ""
+"Uhrzeit für „Sendezeit ab ___ Uhr“ auf dem Freistellungsformular (z. B. "
+"22:00)."
 
 #: licenses/models.py:628 licenses/models.py:629 licenses/models.py:633
 msgid "Licenses Configuration"
@@ -1326,66 +1315,48 @@ msgid "Pending"
 msgstr "Ausstehend"
 
 #: licenses/models.py:704
-#, fuzzy
-#| msgid "Signature"
 msgid "Signed"
-msgstr "Unterschrift"
+msgstr "Unterschrieben"
 
 #: licenses/models.py:705
-#, fuzzy
-#| msgid "Expires at:"
 msgid "Expired"
-msgstr "Läuft ab am:"
+msgstr "Abgelaufen"
 
 #: licenses/models.py:706
-#, fuzzy
-#| msgid "Cancel"
 msgid "Cancelled"
-msgstr "Abbrechen"
+msgstr "Storniert"
 
 #: licenses/models.py:724
 msgid "Owner"
-msgstr ""
+msgstr "Eigentümer"
 
 #: licenses/models.py:729
 msgid "Token"
-msgstr ""
+msgstr "Token"
 
 #: licenses/models.py:743
-#, fuzzy
-#| msgid "Expires at:"
 msgid "Expires at"
-msgstr "Läuft ab am:"
+msgstr "Läuft ab am"
 
 #: licenses/models.py:770
-#, fuzzy
-#| msgid "Sign here"
 msgid "Signer IP"
-msgstr "Hier unterschreiben"
+msgstr "IP des Unterzeichners"
 
 #: licenses/models.py:775
-#, fuzzy
-#| msgid "Sign here"
 msgid "Signer user agent"
-msgstr "Hier unterschreiben"
+msgstr "Browser beim Unterschreiben"
 
 #: licenses/models.py:780
-#, fuzzy
-#| msgid "Signature"
 msgid "Signed at"
-msgstr "Unterschrift"
+msgstr "Unterschrieben am"
 
 #: licenses/models.py:791
-#, fuzzy
-#| msgid "Signing session expired."
 msgid "Signing Session"
-msgstr "Die Signatursitzung ist abgelaufen."
+msgstr "Sitzung zum Unterschreiben"
 
 #: licenses/models.py:792
-#, fuzzy
-#| msgid "Signing session expired."
 msgid "Signing Sessions"
-msgstr "Die Signatursitzung ist abgelaufen."
+msgstr "Sitzungen zum Unterschreiben"
 
 #: licenses/services/nextcloud_service.py:24
 msgid ""
@@ -1395,79 +1366,85 @@ msgstr ""
 "sie zu aktivieren."
 
 #: licenses/templates/admin/cover_candidates.html:8
-msgid "Frame aus dem Video wählen"
-msgstr ""
+msgid "Choose a frame of the video"
+msgstr "Frame aus dem Video wählen"
 
 #: licenses/templates/admin/cover_candidates.html:9
-msgid "Ein anderer Frame erzeugt alle Varianten neu auf diesem Standbild."
-msgstr ""
+msgid "Another frame generates all variants again with that still image."
+msgstr "Ein anderer Frame erzeugt alle Varianten neu auf diesem Standbild."
 
 #: licenses/templates/admin/cover_candidates.html:16
-msgid "Diesen Frame verwenden"
-msgstr ""
+msgid "Use this frame"
+msgstr "Diesen Frame verwenden"
 
 #: licenses/templates/admin/cover_candidates.html:26
 #: licenses/templates/admin/cover_candidates.html:54
-msgid "Genauer Zeitpunkt"
-msgstr ""
+msgid "Exact time"
+msgstr "Genauer Zeitpunkt"
 
 #: licenses/templates/admin/cover_candidates.html:27
 msgid ""
-"Spulen Sie im Video zum gewünschten Moment und übernehmen Sie das aktuelle "
-"Bild — die Varianten werden darauf neu erzeugt."
+"Wind the video to the moment you want and take the current picture — the "
+"variants are generated again with it."
 msgstr ""
+"Spulen Sie im Video zum gewünschten Moment und übernehmen Sie das "
+"aktuelle Bild — die Varianten werden darauf neu erzeugt."
 
 #: licenses/templates/admin/cover_candidates.html:32
-msgid "Aktuelle Position"
-msgstr ""
+msgid "Current position"
+msgstr "Aktuelle Position"
 
 #: licenses/templates/admin/cover_candidates.html:37
-msgid "Aktuelles Bild übernehmen"
-msgstr ""
+msgid "Take the current picture"
+msgstr "Aktuelles Bild übernehmen"
 
 #: licenses/templates/admin/cover_candidates.html:55
 msgid ""
+"The browser cannot play the codec of this video — the server makes the "
+"frame. Move the slider, check the preview, then take it."
+msgstr ""
 "Der Codec dieses Videos ist nicht browser-tauglich — der Frame wird "
 "serverseitig erzeugt. Regler bewegen, Vorschau prüfen, übernehmen."
-msgstr ""
 
 #: licenses/templates/admin/cover_candidates.html:59
-msgid "Zeitpunkt"
-msgstr ""
+msgid "Point in time"
+msgstr "Zeitpunkt"
 
 #: licenses/templates/admin/cover_candidates.html:64
-msgid "Diesen Zeitpunkt verwenden"
-msgstr ""
+msgid "Use this time"
+msgstr "Diesen Zeitpunkt verwenden"
 
 #: licenses/templates/admin/cover_candidates.html:90
-msgid "Variante übernehmen"
-msgstr ""
+msgid "Take a variant"
+msgstr "Variante übernehmen"
 
 #: licenses/templates/admin/cover_candidates.html:91
 msgid ""
+"Choose the cover variant you want. The others stay in the folder of the "
+"candidates."
+msgstr ""
 "Wählen Sie die gewünschte Cover-Variante. Die übrigen bleiben im "
 "Kandidatenordner."
-msgstr ""
 
 #: licenses/templates/admin/cover_candidates.html:104
-msgid "Als Cover übernehmen"
-msgstr ""
+msgid "Use as cover"
+msgstr "Als Cover übernehmen"
 
 #: licenses/templates/admin/cover_candidates.html:110
-msgid "Varianten übernehmen"
-msgstr ""
+msgid "Take variants"
+msgstr "Varianten übernehmen"
 
 #: licenses/templates/admin/cover_candidates.html:111
-msgid "Noch keine Varianten erzeugt."
-msgstr ""
+msgid "No variants generated yet."
+msgstr "Noch keine Varianten erzeugt."
 
 #: licenses/templates/admin/cover_candidates.html:115
-msgid "Cover-Varianten erzeugen"
-msgstr ""
+msgid "Generate cover variants"
+msgstr "Cover-Varianten erzeugen"
 
 #: licenses/templates/admin/cover_candidates.html:120
-msgid "Zurück"
-msgstr ""
+msgid "Go back"
+msgstr "Zurück"
 
 #: licenses/templates/admin/filter_datetime_range.html:7
 msgid "Custom date range"
@@ -1696,10 +1673,8 @@ msgid "Scan QR code and sign on your phone."
 msgstr "QR-Code scannen und auf dem Telefon unterschreiben."
 
 #: licenses/templates/admin/licenses_change_form_edit.html:466
-#, fuzzy
-#| msgid "Creating..."
 msgid "Creating session..."
-msgstr "Erstelle..."
+msgstr "Sitzung wird erstellt..."
 
 #: licenses/templates/admin/licenses_change_form_edit.html:497
 msgid "Expires:"
@@ -1838,68 +1813,61 @@ msgid "Draft schedule created for license #%(license_number)s"
 msgstr "Entwurf gespeichert für Freistellung #%(license_number)s"
 
 #: licenses/templates/email/license_mediathek_published_body.html:2
-#, fuzzy, python-format
-#| msgid "Hello %(first_name)s,"
+#, python-format
 msgid "<p>Hello %(first_name)s,</p>"
-msgstr "Hallo %(first_name)s,"
+msgstr "<p>Hallo %(first_name)s,</p>"
 
 #: licenses/templates/email/license_mediathek_published_body.html:4
-#, fuzzy, python-format
-#| msgid ""
-#| "Great news! Your video for license #%(license_number)s (%(title)s) has "
-#| "been published to the Mediathek."
+#, python-format
 msgid ""
 "<p>Great news! Your video for license #%(license_number)s (%(title)s) has "
 "been published to the Mediathek.</p>\n"
 "\n"
-"<p>You can watch it here: <a href=\"%(mediathek_url)s\">%(mediathek_url)s</"
-"a></p>"
+"<p>You can watch it here: <a "
+"href=\"%(mediathek_url)s\">%(mediathek_url)s</a></p>"
 msgstr ""
-"Großartige Neuigkeiten! Ihr Video für Freistellung #%(license_number)s "
-"(%(title)s) wurde in der Mediathek veröffentlicht."
+"<p>Gute Nachrichten! Ihr Video zur Freistellung #%(license_number)s "
+"(%(title)s) ist jetzt in der Mediathek.</p>\n"
+"\n"
+"<p>Hier können Sie es ansehen: <a "
+"href=\"%(mediathek_url)s\">%(mediathek_url)s</a></p>"
 
 #: licenses/templates/email/license_mediathek_published_body.html:8
-#, fuzzy
-#| msgid "Thank you for your contribution!"
 msgid "<p>Thank you for your contribution!</p>"
-msgstr "Vielen Dank für Ihren Beitrag!"
+msgstr "<p>Vielen Dank für Ihren Beitrag!</p>"
 
 #: licenses/templates/email/license_mediathek_published_body.html:11
 #, python-format
 msgid "<p>View license: <a href=\"%(license_url)s\">%(license_url)s</a></p>"
 msgstr ""
+"<p>Freistellung ansehen: <a href=\"%(license_url)s\">%(license_url)s</a></p>"
 
 #: licenses/templates/email/license_mediathek_published_body.html:14
-#, fuzzy, python-format
-#| msgid ""
-#| "Best regards,\n"
-#| "The %(ok_name)s team"
+#, python-format
 msgid ""
 "<p>Best regards,<br>\n"
 "The %(ok_name)s team</p>"
 msgstr ""
-"Mit freundlichen Grüßen,\n"
-"Ihr Team von %(ok_name)s"
+"<p>Viele Grüße<br>\n"
+"Ihr Team %(ok_name)s</p>"
 
 #: licenses/templates/email/license_mediathek_published_body.html:18
 #, python-format
-msgid ""
-"<p style=\"color: #666; font-size: 12px;\">Contact: %(contact_email)s</p>"
-msgstr ""
+msgid "<p style=\"color: #666; font-size: 12px;\">Contact: %(contact_email)s</p>"
+msgstr "<p style=\"color: #666; font-size: 12px;\">Kontakt: %(contact_email)s</p>"
 
 #: licenses/templates/email/license_mediathek_published_body.txt:4
-#, fuzzy, python-format
-#| msgid ""
-#| "Great news! Your video for license #%(license_number)s (%(title)s) has "
-#| "been published to the Mediathek."
+#, python-format
 msgid ""
-"Great news! Your video for license #%(license_number)s (%(title)s) has been "
-"published to the Mediathek.\n"
+"Great news! Your video for license #%(license_number)s (%(title)s) has "
+"been published to the Mediathek.\n"
 "\n"
 "You can watch it here: %(mediathek_url)s"
 msgstr ""
-"Großartige Neuigkeiten! Ihr Video für Freistellung #%(license_number)s "
-"(%(title)s) wurde in der Mediathek veröffentlicht."
+"Gute Nachrichten! Ihr Video zur Freistellung #%(license_number)s "
+"(%(title)s) ist jetzt in der Mediathek.\n"
+"\n"
+"Hier können Sie es ansehen: %(mediathek_url)s"
 
 #: licenses/templates/email/license_mediathek_published_body.txt:8
 msgid "Thank you for your contribution!"
@@ -2147,10 +2115,8 @@ msgstr ""
 
 #: licenses/templates/licenses/create.html:375
 #: licenses/templates/licenses/update.html:362
-#, fuzzy
-#| msgid "Creating..."
 msgid "Preparing QR signing session..."
-msgstr "Erstelle..."
+msgstr "Unterschrift per QR-Code wird vorbereitet..."
 
 #: licenses/templates/licenses/create.html:381
 #: licenses/templates/licenses/update.html:368
@@ -2228,36 +2194,26 @@ msgid "Are you sure you want to reset all inputs?"
 msgstr "Sind Sie sicher, dass Sie alle Eingaben zurücksetzen möchten?"
 
 #: licenses/templates/licenses/create.html:1139
-#, fuzzy
-#| msgid ""
-#| "QR method selected (recommended). Generate a QR session and sign on your "
-#| "phone before submitting."
 msgid ""
 "QR method selected (recommended). Scan the QR code and sign on your phone "
 "before submitting."
 msgstr ""
-"QR-Methode ausgewählt (empfohlen). Erstellen Sie eine QR-Sitzung und "
-"unterschreiben Sie vor dem Absenden auf Ihrem Telefon."
+"QR-Code gewählt (empfohlen). Scannen Sie den Code und unterschreiben Sie "
+"auf dem Handy, bevor Sie absenden."
 
 #: licenses/templates/licenses/create.html:1141
-#, fuzzy
-#| msgid "Please sign in the box above."
 msgid "Draw signature directly in the box above."
-msgstr "Bitte unterschreiben Sie im Feld oben."
+msgstr "Unterschreiben Sie direkt im Feld oben."
 
 #: licenses/templates/licenses/create.html:1176
 #: licenses/templates/licenses/update.html:1033
-#, fuzzy
-#| msgid "Not allowed to use this signing session."
 msgid "Failed to check signing session."
-msgstr "Sie sind nicht berechtigt, diese Signatursitzung zu verwenden."
+msgstr "Unterschriftssitzung konnte nicht geprüft werden."
 
 #: licenses/templates/licenses/create.html:1194
 #: licenses/templates/licenses/update.html:1057
-#, fuzzy
-#| msgid "Signature synchronized from phone."
 msgid "Signature received from phone and synchronized here."
-msgstr "Unterschrift vom Telefon synchronisiert."
+msgstr "Die Unterschrift vom Handy ist angekommen und hier übernommen."
 
 #: licenses/templates/licenses/create.html:1204
 #: licenses/templates/licenses/update.html:1064 licenses/views.py:1067
@@ -2274,14 +2230,12 @@ msgstr "Warten auf Unterschrift vom Telefon..."
 #: licenses/templates/licenses/create.html:1227
 #: licenses/templates/licenses/update.html:1091
 msgid "Creating signing session..."
-msgstr ""
+msgstr "Unterschriftssitzung wird erstellt..."
 
 #: licenses/templates/licenses/create.html:1240
 #: licenses/templates/licenses/update.html:1103
-#, fuzzy
-#| msgid "Not allowed to use this signing session."
 msgid "Failed to create signing session."
-msgstr "Sie sind nicht berechtigt, diese Signatursitzung zu verwenden."
+msgstr "Unterschriftssitzung konnte nicht erstellt werden."
 
 #: licenses/templates/licenses/create.html:1251
 #: licenses/templates/licenses/update.html:1110
@@ -2404,50 +2358,38 @@ msgstr "Datei erfolgreich hochgeladen!"
 #: licenses/templates/licenses/create.html:1562
 #: licenses/templates/licenses/list.html:400
 #: licenses/templates/licenses/update.html:1297
-#, fuzzy
-#| msgid "Upload failed with status"
 msgid "Chunk upload failed with status"
-msgstr "Upload fehlgeschlagen mit Status"
+msgstr "Hochladen eines Teils fehlgeschlagen, Status"
 
 #: licenses/templates/licenses/create.html:1567
 #: licenses/templates/licenses/list.html:405
 #: licenses/templates/licenses/update.html:1302
-#, fuzzy
-#| msgid "Network error during upload"
 msgid "Network error during chunk upload"
-msgstr "Netzwerkfehler beim Upload"
+msgstr "Netzwerkfehler beim Hochladen eines Teils"
 
 #: licenses/templates/licenses/create.html:1586
 #: licenses/templates/licenses/list.html:424
 #: licenses/templates/licenses/update.html:1320
-#, fuzzy
-#| msgid "Failed to get upload token"
 msgid "Failed to create upload folder"
-msgstr "Fehler beim Abrufen des Upload-Tokens"
+msgstr "Der Ordner zum Hochladen konnte nicht angelegt werden"
 
 #: licenses/templates/licenses/create.html:1590
 #: licenses/templates/licenses/list.html:428
 #: licenses/templates/licenses/update.html:1324
-#, fuzzy
-#| msgid "Network error during upload"
 msgid "Network error creating upload folder"
-msgstr "Netzwerkfehler beim Upload"
+msgstr "Netzwerkfehler beim Anlegen des Ordners zum Hochladen"
 
 #: licenses/templates/licenses/create.html:1606
 #: licenses/templates/licenses/list.html:444
 #: licenses/templates/licenses/update.html:1340
-#, fuzzy
-#| msgid "Upload failed with status"
 msgid "File assembly failed with status"
-msgstr "Upload fehlgeschlagen mit Status"
+msgstr "Zusammensetzen der Datei fehlgeschlagen, Status"
 
 #: licenses/templates/licenses/create.html:1611
 #: licenses/templates/licenses/list.html:449
 #: licenses/templates/licenses/update.html:1345
-#, fuzzy
-#| msgid "Network error during upload"
 msgid "Network error during file assembly"
-msgstr "Netzwerkfehler beim Upload"
+msgstr "Netzwerkfehler beim Zusammensetzen der Datei"
 
 #: licenses/templates/licenses/create.html:1652
 #: licenses/templates/licenses/list.html:490
@@ -2491,7 +2433,7 @@ msgstr "Fehler beim Abrufen des Upload-Tokens"
 #: licenses/templates/licenses/list.html:617
 #: licenses/templates/licenses/update.html:1509
 msgid "Retrying with direct upload..."
-msgstr ""
+msgstr "Neuer Versuch mit direktem Hochladen..."
 
 #: licenses/templates/licenses/create.html:1767
 #: licenses/templates/licenses/list.html:626
@@ -2508,10 +2450,8 @@ msgid "Failed to confirm upload"
 msgstr "Fehler beim Bestätigen des Uploads"
 
 #: licenses/templates/licenses/create.html:1800
-#, fuzzy
-#| msgid "Upload"
 msgid "Uploaded"
-msgstr "Hochladen"
+msgstr "Hochgeladen"
 
 #: licenses/templates/licenses/details.html:6
 #: licenses/templates/licenses/details.html:7
@@ -2533,22 +2473,16 @@ msgid "Print"
 msgstr "Drucken"
 
 #: licenses/templates/licenses/details.html:33
-#, fuzzy
-#| msgid "Go to Overview"
 msgid "Overview"
-msgstr "Zur Übersicht"
+msgstr "Übersicht"
 
 #: licenses/templates/licenses/details.html:50
-#, fuzzy
-#| msgid "Digital Signature"
 msgid "Digital signature"
-msgstr "Digitale Signatur"
+msgstr "Digitale Unterschrift"
 
 #: licenses/templates/licenses/details.html:54
-#, fuzzy
-#| msgid "No digital signature"
 msgid "Not digitally signed"
-msgstr "Keine digitale Signatur"
+msgstr "Nicht digital unterschrieben"
 
 #: licenses/templates/licenses/list.html:15
 msgid "Manage your licenses and permissions"
@@ -2684,16 +2618,16 @@ msgid "Failed to submit signature."
 msgstr "Unterschrift konnte nicht gesendet werden."
 
 #: licenses/templates/licenses/sign_session.html:176
-#, fuzzy
-#| msgid "Signature deleted."
 msgid "Signature sent."
-msgstr "Signatur gelöscht."
+msgstr "Unterschrift gesendet."
 
 #: licenses/templates/licenses/sign_session.html:176
 msgid ""
 "The main browser has been notified and will show the received signature "
 "automatically. You can close this page."
 msgstr ""
+"Der Browser am Computer wurde benachrichtigt und zeigt die Unterschrift "
+"von selbst an. Sie können diese Seite schließen."
 
 #: licenses/templates/licenses/update.html:7
 #: licenses/templates/licenses/update.html:8
@@ -2712,16 +2646,10 @@ msgid "Back to overview"
 msgstr "Zurück zur Übersicht"
 
 #: licenses/templates/licenses/update.html:27
-#, fuzzy
-#| msgid ""
-#| "\n"
-#| "    Your License is already confirmed and no longer editable.\n"
-#| "    "
 msgid "Your License is already confirmed and no longer editable."
 msgstr ""
-"\n"
-"    Ihre Freistellung ist bereits genehmigt und nicht mehr bearbeitbar.\n"
-"    "
+"Ihre Freistellung ist bereits bestätigt und lässt sich nicht mehr "
+"bearbeiten."
 
 #: licenses/templates/licenses/update.html:328
 msgid ""
@@ -2755,8 +2683,6 @@ msgid "File already uploaded. Cannot upload a second file."
 msgstr "Es wurde bereits eine Datei hochgeladen. Eine zweite Datei ist nicht möglich."
 
 #: licenses/templates/licenses/update.html:474
-#, fuzzy
-#| msgid "Video File"
 msgid "Video file"
 msgstr "Videodatei"
 
@@ -2790,10 +2716,8 @@ msgstr ""
 "Maximal 4 Tags erlaubt."
 
 #: licenses/views.py:291 licenses/views.py:980 licenses/views.py:1060
-#, fuzzy
-#| msgid "Signing session is not signed yet."
 msgid "Signing session not found."
-msgstr "Die Signatursitzung ist noch nicht unterschrieben."
+msgstr "Die Sitzung zum Unterschreiben wurde nicht gefunden."
 
 #: licenses/views.py:297
 msgid "Not allowed to use this signing session."
@@ -2947,7 +2871,6 @@ msgstr ""
 #: licenses/admin.py
 msgid "Broadcast window"
 msgstr "Sendezeitfenster"
-
 
 msgid "Updated at"
 msgstr "Geändert am"
@@ -3391,3 +3314,47 @@ msgstr "Reel (fertig)"
 
 msgid "Reel (draft)"
 msgstr "Reel (Entwurf)"
+
+#: licenses/templates/licenses/list.html
+msgid "All categories"
+msgstr "Alle Kategorien"
+
+#: licenses/templates/admin/licenses/license/change_list.html
+msgid "Number:"
+msgstr "Nummer:"
+
+#: licenses/templates/admin/licenses/license/change_list.html
+msgid "Duration:"
+msgstr "Dauer:"
+
+#: licenses/templates/admin/licenses/license/change_list.html
+msgid "Storage:"
+msgstr "Speicherort:"
+
+#: licenses/templates/admin/licenses/license/change_list.html
+msgid "Size:"
+msgstr "Größe:"
+
+#: licenses/templates/admin/licenses/license/change_list.html
+msgid "Bitrate:"
+msgstr "Bitrate:"
+
+#: licenses/templates/admin/licenses/license/change_list.html
+msgid "Filename:"
+msgstr "Dateiname:"
+
+#: licenses/templates/admin/licenses/license/change_list.html
+msgid "Video Player"
+msgstr "Videoplayer"
+
+#: licenses/templates/admin/licenses/license/change_list.html
+msgid "Your browser cannot play this video."
+msgstr "Ihr Browser kann dieses Video nicht abspielen."
+
+#: licenses/admin.py
+msgid "Creation date"
+msgstr "Erstellt am"
+
+#: licenses
+msgid "Titles on the video"
+msgstr "Texteinblendungen"

@@ -30,23 +30,23 @@
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header">
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                <button type="button" class="close" data-dismiss="modal" aria-label="{% trans 'Close' %}"><span aria-hidden="true">&times;</span></button>
                 <h4 class="modal-title" id="videoPlayerModalLabel">
                     <span id="videoPlayerFilename"></span>
                 </h4>
             </div>
             <div class="modal-body">
                 <video id="videoPlayer" controls preload="metadata" crossorigin="anonymous" style="width: 100%; max-height: 500px;">
-                    <p>Your browser does not support HTML5 video.</p>
+                    <p>{% trans 'Your browser cannot play this video.' %}</p>
                 </video>
                 
                 <div style="margin-top: 15px; padding: 12px; background: var(--ok-surface-2, #f8f9fa); border-radius: 4px;">
                     <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 14px;">
-                        <div><strong>Number:</strong> <span id="videoPlayerNumber"></span></div>
-                        <div><strong>Duration:</strong> <span id="videoPlayerDuration"></span></div>
-                        <div><strong>Storage:</strong> <span id="videoPlayerStorage"></span></div>
-                        <div><strong>Size:</strong> <span id="videoPlayerSize"></span></div>
-                        <div><strong>Bitrate:</strong> <span id="videoPlayerBitrate"></span></div>
+                        <div><strong>{% trans 'Number:' %}</strong> <span id="videoPlayerNumber"></span></div>
+                        <div><strong>{% trans 'Duration:' %}</strong> <span id="videoPlayerDuration"></span></div>
+                        <div><strong>{% trans 'Storage:' %}</strong> <span id="videoPlayerStorage"></span></div>
+                        <div><strong>{% trans 'Size:' %}</strong> <span id="videoPlayerSize"></span></div>
+                        <div><strong>{% trans 'Bitrate:' %}</strong> <span id="videoPlayerBitrate"></span></div>
                     </div>
                 </div>
             </div>

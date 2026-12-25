@@ -83,7 +83,7 @@ class TranslatedDateTimeRangeFilter(DateTimeRangeFilter):
 
     def __init__(self, field, request, params, model, model_admin, field_path):
         super().__init__(field, request, params, model, model_admin, field_path)
-        self.title = "Erstellt am"
+        self.title = _('Creation date')
 
 
 class CompatibleDateRangeFilter(DateRangeFilter):
@@ -1318,13 +1318,13 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
         """The page of the reel of a license, or '' if unavailable."""
         return reel_prefill.studio_url(license_obj)
 
-    @admin.action(description=_('Reel im Reel-Studio erstellen'))
+    @admin.action(description=_('Make a reel in the Reel Studio'))
     def create_reel_action(self, request, queryset):
         """Open the Reel Studio prefilled for a single selected license."""
         if queryset.count() != 1:
             self.message_user(
                 request,
-                _('Bitte genau eine Lizenz auswählen, um ein Reel zu erstellen.'),
+                _('Please select exactly one license to make a reel.'),
                 messages.WARNING)
             return None
         return HttpResponseRedirect(self._reel_studio_url(queryset.first()))
@@ -1372,7 +1372,7 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
             updated
         ) % updated, messages.SUCCESS)
 
-    @admin.action(description=_('Cover-Bild erzeugen / neu erzeugen'))
+    @admin.action(description=_('Generate cover image (again)'))
     def generate_cover_action(self, request, queryset):
         """Generate cover images for the selected licenses."""
         from media_files.covers.config import get_cover_config
@@ -1382,9 +1382,9 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
         if not config.output_dir:
             self.message_user(
                 request,
-                _('Kein Cover-Ausgabeverzeichnis konfiguriert. Bitte in der '
-                  'Mediendateien-Konfiguration einen Cover-Speicherort wählen '
-                  'oder den austausch-Thumbnail-Pfad setzen.'),
+                _('No output folder for covers is configured. Please choose a storage location '
+                  'for covers in the media files configuration or set the thumbnail path of '
+                  'the exchange.'),
                 messages.ERROR)
             return
 
@@ -1405,8 +1405,7 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
 
         self.message_user(
             request,
-            _('Cover: %(generated)d erzeugt, %(skipped)d übersprungen, '
-              '%(failed)d fehlgeschlagen.') % {
+            _('Covers: %(generated)d generated, %(skipped)d skipped, %(failed)d failed.') % {
                 'generated': generated, 'skipped': skipped, 'failed': failed},
             messages.SUCCESS if not failed else messages.WARNING)
 
@@ -1727,7 +1726,7 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
         image.save(response, format='JPEG', quality=80)
         return response
 
-    @admin.action(description=_('Cover-Varianten erzeugen & auswählen…'))
+    @admin.action(description=_('Generate and choose cover variants…'))
     def pick_cover_variant_action(self, request, queryset):
         """Generate overlay variants for one license, then open the gallery."""
         from django.shortcuts import redirect
@@ -1736,7 +1735,7 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
 
         if queryset.count() != 1:
             self.message_user(
-                request, _('Bitte genau eine Lizenz auswählen.'), messages.WARNING)
+                request, _('Please select exactly one license.'), messages.WARNING)
             return
         license_obj = queryset.first()
         try:
@@ -1747,8 +1746,7 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
         if not sheet:
             self.message_user(
                 request,
-                _('Kein zugängliches Video gefunden oder es konnte kein '
-                  'Standbild erzeugt werden. Es wurden keine Varianten erzeugt.'),
+                _('No accessible video found, or no still image could be made. No variants were generated.'),
                 messages.WARNING)
             return
         return redirect(
@@ -1770,13 +1768,13 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
 
         if not self._cover_enabled():
             self.message_user(
-                request, _('Cover-Generierung ist deaktiviert.'), messages.WARNING)
+                request, _('Cover generation is switched off.'), messages.WARNING)
             return redirect('admin:licenses_license_changelist')
 
         config = get_cover_config()
         if not config.output_dir:
             self.message_user(
-                request, _('Kein Cover-Ausgabeverzeichnis konfiguriert.'), messages.ERROR)
+                request, _('No output folder for covers is configured.'), messages.ERROR)
             return redirect('admin:licenses_license_changelist')
 
         if request.method == 'POST':
@@ -1792,13 +1790,13 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
                 path = promote_variant(number, variant, config.output_dir)
             except FileNotFoundError:
                 self.message_user(
-                    request, _('Variante nicht gefunden.'), messages.ERROR)
+                    request, _('Variant not found.'), messages.ERROR)
                 return redirect(request.path)
             VideoFile.objects.filter(number=number).exclude(
                 is_preview=True).update(thumbnail=path)
             self.message_user(
                 request,
-                _('Variante %(v)d als Cover für %(n)s übernommen.') % {
+                _('Variant %(v)d is now the cover of %(n)s.') % {
                     'v': variant, 'n': number},
                 messages.SUCCESS)
             return redirect('admin:licenses_license_changelist')
@@ -1849,7 +1847,7 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
 
         context = dict(
             self.admin_site.each_context(request),
-            title=_('Cover-Variante auswählen — %(n)s') % {'n': number},
+            title=_('Choose a cover variant — %(n)s') % {'n': number},
             number=number,
             items=items,
             frames=frames,
@@ -1880,12 +1878,12 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
                     license_obj, config=config, background=background)
                 self.message_user(
                     request,
-                    _('Zeitpunkt %(s)d s übernommen — Varianten neu erzeugt.') % {
+                    _('Using the frame at %(s)d s — variants generated again.') % {
                         's': int(seconds)},
                     messages.SUCCESS)
                 return redirect(request.path)
         self.message_user(
-            request, _('Frame zu diesem Zeitpunkt konnte nicht erzeugt werden.'),
+            request, _('The frame at this time could not be made.'),
             messages.ERROR)
         return redirect(request.path)
 
@@ -1903,12 +1901,11 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
             except Exception:
                 logger.exception('Cover candidate generation failed for %s', number)
         if sheet:
-            self.message_user(request, _('Varianten erzeugt.'), messages.SUCCESS)
+            self.message_user(request, _('Variants generated.'), messages.SUCCESS)
         else:
             self.message_user(
                 request,
-                _('Kein zugängliches Video gefunden oder es konnte kein '
-                  'Standbild erzeugt werden.'),
+                _('No accessible video found, or no still image could be made.'),
                 messages.WARNING)
         return redirect(request.path)
 
@@ -1930,10 +1927,10 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
                 license_obj, config=config, background=background)
             self.message_user(
                 request,
-                _('Frame %(f)d übernommen — Varianten neu erzeugt.') % {'f': frame},
+                _('Using frame %(f)d — variants generated again.') % {'f': frame},
                 messages.SUCCESS)
         else:
-            self.message_user(request, _('Frame nicht gefunden.'), messages.ERROR)
+            self.message_user(request, _('Frame not found.'), messages.ERROR)
         return redirect(request.path)
 
     def create_sign_link_view(self, request, license_id):
@@ -2451,14 +2448,14 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
                         # If category not found by ID or name, use "Gastbeitrag"
                         if not category:
                             license_data['category'] = Category.objects.get_or_create(
-                                name=_('Gastbeitrag')
+                                name='Gastbeitrag'
                             )[0]
                         else:
                             license_data['category'] = category
                     else:
                         # If no category provided, use "Gastbeitrag"
                         license_data['category'] = Category.objects.get_or_create(
-                            name=_('Gastbeitrag')
+                            name='Gastbeitrag'
                         )[0]
                     
                     # Exchange permissions

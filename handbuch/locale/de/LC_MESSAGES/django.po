@@ -65,3 +65,92 @@ msgstr "Der Hinweis ist leer."
 #: views.py:47
 msgid "The note was added."
 msgstr "Der Hinweis wurde gespeichert."
+
+#: handbuch/templates/handbuch/index.html
+#, python-format
+msgid ""
+"Instructions for OK-Tools. Installed is OK-Tools %(OK_VERSION)s. Every "
+"chapter shows the version it was written for."
+msgstr ""
+"Anleitungen zu OK-Tools. Installiert ist OK-Tools %(OK_VERSION)s. Jedes "
+"Kapitel zeigt, für welche Version es geschrieben wurde."
+
+#: handbuch/templates/handbuch/index.html
+msgid "Notes of your channel can be added below every chapter."
+msgstr "Eigene Hinweise eures Kanals können unter jedem Kapitel ergänzt werden."
+
+#: handbuch/templates/handbuch/index.html
+msgid "As of:"
+msgstr "Stand:"
+
+#: handbuch/templates/handbuch/index.html
+msgid "installed:"
+msgstr "installiert:"
+
+#: handbuch/templates/handbuch/index.html
+msgid "There are no chapters yet for the modules of this installation."
+msgstr "Für die Module dieser Installation gibt es noch keine Kapitel."
+
+#: handbuch/templates/handbuch/index.html
+#, python-format
+msgid "%(counter)s note"
+msgid_plural "%(counter)s notes"
+msgstr[0] "%(counter)s Hinweis"
+msgstr[1] "%(counter)s Hinweise"
+
+#: handbuch/templates/handbuch/kapitel.html
+msgid ""
+"What applies only to you (where the label printer stands, who approves "
+"rentals …)."
+msgstr ""
+"Was nur bei euch gilt (wo der Etikettendrucker steht, wer Ausleihen "
+"freigibt …)."
+
+#: handbuch/templates/handbuch/kapitel.html
+msgid "These notes are kept when OK-Tools is updated."
+msgstr "Diese Hinweise bleiben bei Updates erhalten."
+
+#: handbuch/templates/handbuch/kapitel.html
+#, python-format
+msgid ""
+"Written for OK-Tools %(version)s, installed is %(OK_VERSION)s. Some "
+"screens may look a little different by now."
+msgstr ""
+"Geschrieben für OK-Tools %(version)s, installiert ist %(OK_VERSION)s. "
+"Einzelne Bildschirme können inzwischen etwas anders aussehen."
+
+#: handbuch/templates/handbuch/kapitel.html
+msgid "Start page"
+msgstr "Start"
+
+#: handbuch/templates/handbuch/kapitel.html
+msgid "User manual"
+msgstr "Handbuch"
+
+#: handbuch/templates/handbuch/kapitel.html
+msgid "Screenshots with sample data in the light theme."
+msgstr "Bildschirmfotos mit Beispieldaten in der hellen Ansicht."
+
+#: handbuch/templates/handbuch/kapitel.html
+msgid "All chapters"
+msgstr "Alle Kapitel"
+
+#: handbuch/templates/handbuch/kapitel.html
+msgid "Notes from practice"
+msgstr "Hinweise aus der Praxis"
+
+#: handbuch/templates/handbuch/kapitel.html
+msgid "Edit this note"
+msgstr "Bearbeiten"
+
+#: handbuch/templates/handbuch/kapitel.html
+msgid "No notes yet."
+msgstr "Noch keine Hinweise."
+
+#: handbuch/templates/handbuch/kapitel.html
+msgid "New note"
+msgstr "Neuer Hinweis"
+
+#: handbuch/templates/handbuch/kapitel.html
+msgid "Save note"
+msgstr "Hinweis speichern"

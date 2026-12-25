@@ -304,7 +304,7 @@ msgstr "Das Arbeitsblatt muss \"%(name)s\" heißen."
 
 #: contributions/disa_import.py:197
 msgid "The header row is missing required columns."
-msgstr ""
+msgstr "In der Kopfzeile fehlen notwendige Spalten."
 
 #: contributions/disa_import.py:201 contributions/disa_import.py:208
 #: contributions/disa_import.py:215 contributions/disa_import.py:222
@@ -394,10 +394,8 @@ msgid "Program Schedule API"
 msgstr "Programmplan-API"
 
 #: contributions/templates/admin/contributions/contribution/change_list.html:94
-#, fuzzy
-#| msgid "API Endpoint"
 msgid "Endpoint"
-msgstr "API-Endpunkt"
+msgstr "Endpunkt"
 
 #: contributions/templates/admin/contributions/contribution/change_list.html:95
 #: contributions/templates/admin/contributions/contribution/change_list.html:107
@@ -406,7 +404,7 @@ msgstr "Authentifizierung"
 
 #: contributions/templates/admin/contributions/contribution/change_list.html:96
 msgid "Token-based (include token in Authorization header)"
-msgstr ""
+msgstr "Mit Token (im Authorization-Header mitsenden)"
 
 #: contributions/templates/admin/contributions/contribution/change_list.html:97
 msgid "Query Parameters"
@@ -427,31 +425,27 @@ msgstr "Beispiel"
 
 #: contributions/templates/admin/contributions/contribution/change_list.html:102
 msgid "Specific date"
-msgstr ""
+msgstr "Bestimmter Tag"
 
 #: contributions/templates/admin/contributions/contribution/change_list.html:103
-#, fuzzy
-#| msgid "Start of period (YYYY-MM-DD)"
 msgid "Start date of period"
-msgstr "Anfang des Zeitraums (JJJJ-MM-TT)"
+msgstr "Startdatum des Zeitraums"
 
 #: contributions/templates/admin/contributions/contribution/change_list.html:104
 msgid "End date of period"
-msgstr ""
+msgstr "Enddatum des Zeitraums"
 
 #: contributions/templates/admin/contributions/contribution/change_list.html:105
-#, fuzzy
-#| msgid "Start time (HH:MM:SS)"
 msgid "Start time (optional)"
-msgstr "Startzeit (HH:MM:SS)"
+msgstr "Startzeit (optional)"
 
 #: contributions/templates/admin/contributions/contribution/change_list.html:106
 msgid "End time (optional)"
-msgstr ""
+msgstr "Endzeit (optional)"
 
 #: contributions/templates/admin/contributions/contribution/change_list.html:108
 msgid "Include your token in the Authorization header:"
-msgstr ""
+msgstr "Token im Authorization-Header mitsenden:"
 
 #: contributions/templates/admin/contributions/contribution/change_list.html:109
 msgid "Example Requests"
@@ -459,21 +453,19 @@ msgstr "Beispielanfragen"
 
 #: contributions/templates/admin/contributions/contribution/change_list.html:110
 msgid "Get program for a specific date:"
-msgstr ""
+msgstr "Programm eines Tages abrufen:"
 
 #: contributions/templates/admin/contributions/contribution/change_list.html:111
 msgid "Get program for a date range:"
-msgstr ""
+msgstr "Programm eines Zeitraums abrufen:"
 
 #: contributions/templates/admin/contributions/contribution/change_list.html:112
 msgid "Get program with time filter:"
-msgstr ""
+msgstr "Programm mit Zeitfilter abrufen:"
 
 #: contributions/templates/admin/contributions/contribution/change_list.html:113
-#, fuzzy
-#| msgid "JavaScript Example"
 msgid "JavaScript Example:"
-msgstr "JavaScript-Beispiel"
+msgstr "JavaScript-Beispiel:"
 
 #: contributions/templates/admin/contributions/contribution/change_list.html:114
 msgid "Response Format"
@@ -481,17 +473,19 @@ msgstr "Antwortformat"
 
 #: contributions/templates/admin/contributions/contribution/change_list.html:115
 msgid "Returns an array of program entries:"
-msgstr ""
+msgstr "Liefert eine Liste der Programmeinträge:"
 
 #: contributions/templates/admin/contributions/contribution/change_list.html:116
 msgid "Note:"
-msgstr ""
+msgstr "Hinweis:"
 
 #: contributions/templates/admin/contributions/contribution/change_list.html:117
 msgid ""
 "Screen boards (Info blocks) are automatically added for gaps between "
 "programs. Consecutive info blocks are merged."
 msgstr ""
+"Texttafeln (Infoblöcke) füllen Lücken zwischen den Sendungen automatisch. "
+"Aufeinanderfolgende Infoblöcke werden zusammengefasst."
 
 #: contributions/templates/admin/contributions/contribution/change_list.html:118
 msgid "Copy"
@@ -499,21 +493,19 @@ msgstr "Kopieren"
 
 #: contributions/templates/admin/contributions/contribution/change_list.html:119
 msgid "cURL command copied!"
-msgstr ""
+msgstr "cURL-Befehl kopiert!"
 
 #: contributions/templates/admin/contributions/contribution/change_list.html:120
-#, fuzzy
-#| msgid "JavaScript Example"
 msgid "JavaScript code copied!"
-msgstr "JavaScript-Beispiel"
+msgstr "JavaScript-Code kopiert!"
 
 #: contributions/templates/admin/contributions/contribution/change_list.html:121
 msgid "Response example copied!"
-msgstr ""
+msgstr "Response-Beispiel kopiert!"
 
 #: contributions/templates/admin/contributions/contribution/change_list.html:122
 msgid "Failed to copy to clipboard"
-msgstr ""
+msgstr "Kopieren in die Zwischenablage fehlgeschlagen"
 
 # API Documentation translations
 #: contributions/templates/admin/contributions/contribution/change_list.html:437
@@ -765,8 +757,8 @@ msgid "Photo rescan complete."
 msgstr "Foto-Neueinlesen abgeschlossen."
 
 #: inventory/admin.py:342
-msgid "Barcodes drucken"
-msgstr ""
+msgid "Print barcodes"
+msgstr "Barcodes drucken"
 
 #: inventory/admin.py:375 inventory/models.py:766
 msgid "Model Name"
@@ -1537,13 +1529,11 @@ msgstr "Importieren"
 #: inventory/templates/admin/inventory/barcode_modal.html:126
 #: inventory/templates/admin/inventory/barcode_modal.html:139
 msgid "Barcode Labels"
-msgstr ""
+msgstr "Barcode-Etiketten"
 
 #: inventory/templates/admin/inventory/barcode_modal.html:140
-#, fuzzy
-#| msgid "Items"
 msgid "items"
-msgstr "Elemente"
+msgstr "Artikel"
 
 #: inventory/templates/admin/inventory/barcode_modal.html:146
 msgid "Format selection"
@@ -1569,10 +1559,8 @@ msgid "Loading..."
 msgstr "Wird geladen..."
 
 #: inventory/templates/admin/inventory/barcode_modal.html:158
-#, fuzzy
-#| msgid "Canceled"
 msgid "Cancel"
-msgstr "Abgebrochen"
+msgstr "Abbrechen"
 
 #: inventory/templates/admin/inventory/barcode_modal.html:161
 msgid "Open in new tab"
@@ -1809,10 +1797,8 @@ msgid "Synchronize exchange folders"
 msgstr "Austausch-Ordner synchronisieren"
 
 #: ok_tools/admin_celery.py:34
-#, fuzzy
-#| msgid "Clean up old backups"
 msgid "Clean up Celery task results"
-msgstr "Alte Backups bereinigen"
+msgstr "Ergebnisse von Hintergrundaufgaben aufräumen"
 
 #: ok_tools/admin_celery.py:35
 msgid "Download Nextcloud video to storage"
@@ -1914,18 +1900,16 @@ msgid "Expire outdated room rentals"
 msgstr "Abgelaufene Raumverleihvorgänge beenden"
 
 #: ok_tools/admin_celery.py:59
-#, fuzzy
-#| msgid "Send daily reel reminder"
 msgid "Send return reminders"
-msgstr "Tägliche Reel-Erinnerung senden"
+msgstr "Erinnerungen an die Rückgabe senden"
 
 #: ok_tools/admin_celery.py:60
 msgid "Anchor Render Chain"
-msgstr ""
+msgstr "Moderationsvideos der Woche erstellen"
 
 #: ok_tools/admin_celery.py:61
 msgid "Poll anchor render job"
-msgstr ""
+msgstr "Stand des Moderationsvideos abfragen"
 
 #: ok_tools/admin_celery.py:62
 msgid "Synchronize missing playout media"
@@ -2106,10 +2090,8 @@ msgid "Unknown task"
 msgstr "Unbekannte Aufgabe"
 
 #: ok_tools/admin_celery.py:155
-#, fuzzy
-#| msgid "Unknown task"
 msgid "Unknown periodic task"
-msgstr "Unbekannte Aufgabe"
+msgstr "Unbekannte periodische Aufgabe"
 
 #: ok_tools/admin_celery.py:195 ok_tools/admin_celery.py:243
 #: ok_tools/admin_celery.py:800
@@ -2117,10 +2099,8 @@ msgid "Task"
 msgstr "Aufgabe"
 
 #: ok_tools/admin_celery.py:217 ok_tools/admin_celery.py:806
-#, fuzzy
-#| msgid "Project Name"
 msgid "Periodic Task Name"
-msgstr "Projektname"
+msgstr "Name der periodischen Aufgabe"
 
 #: ok_tools/admin_celery.py:354
 msgid "licenses"
@@ -2510,7 +2490,7 @@ msgstr "Abmelden"
 
 #: ok_tools/templates/base.html:134
 msgid "Toggle theme"
-msgstr ""
+msgstr "Helle/dunkle Ansicht wechseln"
 
 #: ok_tools/templates/base.html:173 ok_tools/templates/guest_welcome.html:85
 #: registration/forms.py:183 registration/templates/navbar.html:180
@@ -2549,7 +2529,7 @@ msgstr "Verstanden!"
 
 #: ok_tools/templates/base.html:318
 msgid "Collapse sidebar"
-msgstr ""
+msgstr "Seitenleiste einklappen"
 
 #: ok_tools/templates/dashboard.html:5
 msgid "Dashboard - OK Tools"
@@ -2664,10 +2644,8 @@ msgid "Your activity trends over the last 6 months"
 msgstr "Ihre Aktivitätstrends der letzten 6 Monate"
 
 #: ok_tools/templates/dashboard.html:332
-#, fuzzy
-#| msgid "Rental"
 msgid "Rentals"
-msgstr "Ausleihe"
+msgstr "Ausleihen"
 
 #: ok_tools/templates/dashboard.html:334
 msgid "No chart data available"
@@ -2817,11 +2795,11 @@ msgid "Opening hours:"
 msgstr "Öffnungszeiten:"
 
 #: ok_tools/templates/guest_welcome.html:162
-msgid "Datenschutzerklärung"
+msgid "Privacy statement"
 msgstr "Datenschutzerklärung"
 
 #: ok_tools/templates/guest_welcome.html:165
-msgid "Impressum"
+msgid "Legal notice"
 msgstr "Impressum"
 
 #: ok_tools/templates/guest_welcome.html:170
@@ -3109,7 +3087,7 @@ msgid "External venue"
 msgstr "Externer Veranstaltungsort"
 
 #: projects/admin.py:178 projects/models.py:168
-msgid "Jugendmedienschutz"
+msgid "Protection of minors in the media"
 msgstr "Jugendmedienschutz"
 
 #: projects/admin.py:179 projects/models.py:95 projects/models.py:108
@@ -3128,48 +3106,48 @@ msgid "Project leader"
 msgstr "Projektleiter"
 
 #: projects/admin.py:182 projects/models.py:209
-msgid "bis 6 Jahre"
+msgid "up to 6 years"
 msgstr "bis 6 Jahre"
 
 #: projects/admin.py:183 projects/models.py:215
-msgid "7-10 Jahre"
+msgid "7-10 years"
 msgstr "7-10 Jahre"
 
 #: projects/admin.py:184 projects/models.py:221
-msgid "11-14 Jahre"
+msgid "11-14 years"
 msgstr "11-14 Jahre"
 
 #: projects/admin.py:185 projects/models.py:227
-msgid "15-18 Jahre"
+msgid "15-18 years"
 msgstr "15-18 Jahre"
 
 #: projects/admin.py:186 projects/models.py:233
-msgid "19-34 Jahre"
+msgid "19-34 years"
 msgstr "19-34 Jahre"
 
 #: projects/admin.py:187 projects/models.py:239
-msgid "35-50 Jahre"
+msgid "35-50 years"
 msgstr "35-50 Jahre"
 
 #: projects/admin.py:188 projects/models.py:245
-msgid "51-65 Jahre"
+msgid "51-65 years"
 msgstr "51-65 Jahre"
 
 #: projects/admin.py:189 projects/models.py:251
-msgid "über 65 Jahre"
+msgid "over 65 years"
 msgstr "über 65 Jahre"
 
 #: projects/admin.py:190 projects/admin.py:194 projects/models.py:257
 #: projects/models.py:276
-msgid "ohne Angabe"
+msgid "not stated"
 msgstr "ohne Angabe"
 
 #: projects/admin.py:191 projects/models.py:264
-msgid "weiblich"
+msgid "female participants"
 msgstr "weiblich"
 
 #: projects/admin.py:192 projects/models.py:270
-msgid "männlich"
+msgid "male participants"
 msgstr "männlich"
 
 #: projects/admin.py:193 projects/models.py:282 registration/models.py:139
@@ -3246,7 +3224,7 @@ msgstr "%(count)d Projektkopien wurden erfolgreich erstellt."
 
 #: projects/ics_export.py:21
 #, python-format
-msgid "Dauer: %(duration)s"
+msgid "Project duration: %(duration)s"
 msgstr "Dauer: %(duration)s"
 
 #: projects/ics_export.py:34
@@ -3333,13 +3311,16 @@ msgstr "Mitarbeiter"
 
 #: registration/admin.py:75 registration/admin.py:87
 msgid "Staff signature"
-msgstr ""
+msgstr "Unterschrift der Mitarbeitenden"
 
 #: registration/admin.py:77
 msgid ""
 "Draw the staff member's signature below. It appears on Freistellung PDFs "
 "when this user confirms a license."
 msgstr ""
+"Unterschrift der Mitarbeiterin oder des Mitarbeiters hier zeichnen. Sie "
+"erscheint auf Freistellungs-PDFs, wenn diese Person eine Freistellung "
+"bestätigt."
 
 #: registration/admin.py:116
 msgid "ID"
@@ -3557,12 +3538,12 @@ msgstr "Registrierung"
 #: registration/forms.py:39
 msgid "Enter a valid phone number starting with +49, 0049, or 0."
 msgstr ""
+"Bitte eine gültige Telefonnummer eingeben, die mit +49, 0049 oder 0 "
+"beginnt."
 
 #: registration/forms.py:45
-#, fuzzy
-#| msgid "Enter a valid domain name."
 msgid "Enter a valid phone number with 8-15 digits."
-msgstr "Geben Sie einen gültigen Domainnamen ein."
+msgstr "Bitte eine gültige Telefonnummer mit 8 bis 15 Ziffern eingeben."
 
 #: registration/forms.py:53 registration/forms.py:127
 #: venv/lib/python3.14/site-packages/django/db/models/fields/__init__.py:1920
@@ -3619,21 +3600,21 @@ msgstr "Superuser muss is_superuser=True haben."
 
 #: registration/models.py:62
 msgid "Staff signature SVG"
-msgstr ""
+msgstr "Unterschrift der Mitarbeitenden (SVG)"
 
 #: registration/models.py:65
 msgid ""
 "SVG path data of the staff member's hand-drawn signature for Freistellung "
 "PDF."
-msgstr ""
+msgstr "SVG-Pfad der gezeichneten Unterschrift für die Freistellungs-PDF."
 
 #: registration/models.py:68
 msgid "Staff signature points"
-msgstr ""
+msgstr "Punkte der Unterschrift der Mitarbeitenden"
 
 #: registration/models.py:72
 msgid "Biometric stroke points for re-editing the signature on the canvas."
-msgstr ""
+msgstr "Punkte der Linien, um die Unterschrift im Feld wieder zu bearbeiten."
 
 #: registration/models.py:83
 msgid "Users"
@@ -3880,69 +3861,67 @@ msgstr "Art des zu generierenden Registrierungsformulars"
 
 #: registration/models.py:500
 msgid "Baden-Württemberg"
-msgstr ""
+msgstr "Baden-Württemberg"
 
 #: registration/models.py:501
 msgid "Bayern"
-msgstr ""
+msgstr "Bayern"
 
 #: registration/models.py:502
-#, fuzzy
-#| msgid "verliehen"
 msgid "Berlin"
-msgstr "verliehen"
+msgstr "Berlin"
 
 #: registration/models.py:503
 msgid "Brandenburg"
-msgstr ""
+msgstr "Brandenburg"
 
 #: registration/models.py:504
 msgid "Bremen"
-msgstr ""
+msgstr "Bremen"
 
 #: registration/models.py:505
 msgid "Hamburg"
-msgstr ""
+msgstr "Hamburg"
 
 #: registration/models.py:506
 msgid "Hessen"
-msgstr ""
+msgstr "Hessen"
 
 #: registration/models.py:507
 msgid "Mecklenburg-Vorpommern"
-msgstr ""
+msgstr "Mecklenburg-Vorpommern"
 
 #: registration/models.py:508
 msgid "Niedersachsen"
-msgstr ""
+msgstr "Niedersachsen"
 
 #: registration/models.py:509
 msgid "Nordrhein-Westfalen"
-msgstr ""
+msgstr "Nordrhein-Westfalen"
 
 #: registration/models.py:510
 msgid "Rheinland-Pfalz"
-msgstr ""
+msgstr "Rheinland-Pfalz"
 
 #: registration/models.py:511
 msgid "Saarland"
-msgstr ""
+msgstr "Saarland"
 
 #: registration/models.py:512
 msgid "Sachsen"
-msgstr ""
+msgstr "Sachsen"
 
 #: registration/models.py:513
 msgid "Sachsen-Anhalt"
-msgstr ""
+msgstr "Sachsen-Anhalt"
 
 #: registration/models.py:514
 msgid "Schleswig-Holstein"
-msgstr ""
+msgstr "Schleswig-Holstein"
 
 #: registration/models.py:515
 msgid "Thüringen"
-msgstr ""
+msgstr "Thüringen"
 
 #: registration/models.py:546
 msgid "Organization Name"
@@ -4041,8 +4020,8 @@ msgid "Owner/operator identifier (matches MediaAuthority name)"
 msgstr "Träger/Betreiber-Kennung (entspricht MediaAuthority-Name)"
 
 #: registration/models.py:639
-msgid "Bundesland"
-msgstr ""
+msgid "Federal state"
+msgstr "Bundesland"
 
 #: registration/models.py:640
 msgid ""
@@ -4051,12 +4030,12 @@ msgid ""
 msgstr "Bundesland, das in die Austausch-Metadaten geschrieben wird; das Kürzel wird automatisch erzeugt."
 
 #: registration/models.py:647
-msgid "Bundesland Code"
-msgstr ""
+msgid "Federal state code"
+msgstr "Bundesland Code"
 
 #: registration/models.py:648
 msgid "Two-letter federal state code written to exchange metadata"
-msgstr ""
+msgstr "Zweistelliges Kürzel des Bundeslandes für die Metadaten des Austauschs"
 
 #: registration/models.py:654
 msgid "Broadcast Start Time"
@@ -4124,15 +4103,15 @@ msgstr "registrierungsformular.pdf"
 
 #: registration/templates/admin/registration/okuser/change_form.html:108
 msgid "Signature"
-msgstr ""
+msgstr "Unterschrift"
 
 #: registration/templates/admin/registration/okuser/change_form.html:112
 msgid "Draw Signature"
-msgstr ""
+msgstr "Unterschrift zeichnen"
 
 #: registration/templates/admin/registration/okuser/change_form.html:115
 msgid "Sign with Phone (QR)"
-msgstr ""
+msgstr "Mit dem Telefon unterschreiben (QR)"
 
 #: registration/templates/admin/registration/okuser/change_form.html:125
 #: venv/lib/python3.14/site-packages/django/forms/widgets.py:528
@@ -4141,55 +4120,51 @@ msgstr "Löschen"
 
 #: registration/templates/admin/registration/okuser/change_form.html:128
 msgid "Delete Signature"
-msgstr ""
+msgstr "Signatur löschen"
 
 #: registration/templates/admin/registration/okuser/change_form.html:131
 msgid "Sign above using your mouse or stylus"
-msgstr ""
+msgstr "Unterschreiben Sie oben mit der Maus oder dem Stylus"
 
 #: registration/templates/admin/registration/okuser/change_form.html:139
 msgid ""
 "Scan the QR code and sign on your phone. The signature will sync to the "
 "canvas."
 msgstr ""
+"Scannen Sie den QR-Code und unterschreiben Sie auf Ihrem Telefon. Die "
+"Unterschrift wird mit der Zeichenfläche synchronisiert."
 
 #: registration/templates/admin/registration/okuser/change_form.html:148
-#, fuzzy
-#| msgid "Generate slideshow video"
 msgid "Generate QR Session"
-msgstr "Slideshow-Video erzeugen"
+msgstr "QR-Sitzung erstellen"
 
 #: registration/templates/admin/registration/okuser/change_form.html:151
 msgid "Scan QR code and sign on your phone..."
-msgstr ""
+msgstr "QR-Code scannen und auf dem Telefon unterschreiben..."
 
 #: registration/templates/admin/registration/okuser/change_form.html:152
 msgid "Signature synchronized!"
-msgstr ""
+msgstr "Unterschrift synchronisiert!"
 
 #: registration/templates/admin/registration/okuser/change_form.html:153
 msgid "Session expired."
-msgstr ""
+msgstr "Sitzung abgelaufen."
 
 #: registration/templates/admin/registration/okuser/change_form.html:160
 msgid "Scan QR code and sign on your phone."
-msgstr ""
+msgstr "QR-Code scannen und auf dem Telefon unterschreiben."
 
 #: registration/templates/admin/registration/okuser/change_form.html:243
-#, fuzzy
-#| msgid "Loading sets..."
 msgid "Creating session..."
-msgstr "Lade Sets..."
+msgstr "Sitzung wird erstellt..."
 
 #: registration/templates/admin/registration/okuser/change_form.html:273
 msgid "Expires:"
-msgstr ""
+msgstr "Läuft ab am:"
 
 #: registration/templates/admin/registration/okuser/change_form.html:391
-#, fuzzy
-#| msgid "Are you sure you want to delete this inventory item?"
 msgid "Are you sure you want to delete the signature?"
-msgstr "Sind Sie sicher, dass Sie diesen Inventargegenstand löschen möchten?"
+msgstr "Sind Sie sicher, dass Sie die Signatur löschen möchten?"
 
 #: registration/templates/admin/registration_change_form_edit.html:8
 msgid "Print application"
@@ -4298,10 +4273,8 @@ msgid "Mobile number"
 msgstr "Mobilnummer"
 
 #: registration/templates/registration/edit_profile.html:156
-#, fuzzy
-#| msgid "License Information"
 msgid "Address Information"
-msgstr "Freistellungsinformationen"
+msgstr "Anschrift"
 
 #: registration/templates/registration/edit_profile.html:158
 msgid "Your residential address"
@@ -4316,10 +4289,8 @@ msgid "Confirm Changes"
 msgstr "Änderungen bestätigen"
 
 #: registration/templates/registration/edit_profile.html:314
-#, fuzzy
-#| msgid "Are you sure you want to run this task now?"
 msgid "Are you sure you want to reset all changes?"
-msgstr "Sind Sie sicher, dass Sie diese Aufgabe jetzt ausführen möchten?"
+msgstr "Möchten Sie wirklich alle Änderungen zurücksetzen?"
 
 #: registration/templates/registration/login.html:16
 msgid "Welcome Back"
@@ -4536,382 +4507,6 @@ msgstr "Ihr Profil wurde erfolgreich aktualisiert."
 msgid " By %(filter_title)s "
 msgstr " Nach %(filter_title)s "
 
-#: venv/lib/python3.14/site-packages/click/_termui_impl.py:191
-msgid "d"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/_termui_impl.py:693
-#, python-brace-format
-msgid "{editor}: Editing failed"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/_termui_impl.py:697
-#, python-brace-format
-msgid "{editor}: Editing failed: {e}"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/_winconsole.py:156
-#: venv/lib/python3.14/site-packages/click/_winconsole.py:173
-#, python-brace-format
-msgid "Windows error: {error}"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/core.py:98
-#, fuzzy
-#| msgid "Created"
-msgid "deprecated"
-msgstr "Erstellt"
-
-#: venv/lib/python3.14/site-packages/click/core.py:1209
-#, fuzzy
-#| msgid "Actions"
-msgid "Options"
-msgstr "Aktionen"
-
-#: venv/lib/python3.14/site-packages/click/core.py:1284
-#, python-brace-format
-msgid "Got unexpected extra argument ({args})"
-msgid_plural "Got unexpected extra arguments ({args})"
-msgstr[0] ""
-msgstr[1] ""
-
-#: venv/lib/python3.14/site-packages/click/core.py:1300
-msgid "DeprecationWarning: The command {name!r} is deprecated.{extra_message}"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/core.py:1487
-#, fuzzy
-#| msgid "Imported"
-msgid "Aborted!"
-msgstr "Importiert"
-
-#: venv/lib/python3.14/site-packages/click/core.py:1861
-msgid "Commands"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/core.py:1892
-msgid "Missing command."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/core.py:2404
-#, fuzzy
-#| msgid "Value must be valid JSON."
-msgid "Value must be an iterable."
-msgstr "Der Wert muss ein gültiges JSON sein."
-
-#: venv/lib/python3.14/site-packages/click/core.py:2427
-#, python-brace-format
-msgid "Takes {nargs} values but 1 was given."
-msgid_plural "Takes {nargs} values but {len} were given."
-msgstr[0] ""
-msgstr[1] ""
-
-#: venv/lib/python3.14/site-packages/click/core.py:2624
-msgid ""
-"DeprecationWarning: The {param_type} {name!r} is deprecated.{extra_message}"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/core.py:3025
-#, python-brace-format
-msgid "Name '{name}' defined twice"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/core.py:3041
-msgid "Boolean option {decl!r} cannot use the same flag for true/false."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/core.py:3060
-#, fuzzy
-#| msgid "Could not determine headers from the file."
-msgid "Could not determine name for option with declarations {decls!r}"
-msgstr "Konnte die Kopfzeilen in der Datei nicht bestimmen."
-
-#: venv/lib/python3.14/site-packages/click/core.py:3067
-#, python-brace-format
-msgid ""
-"No options defined but a name was passed ({name}). Did you mean to declare "
-"an argument instead? Did you mean to pass '--{name}'?"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/core.py:3144
-#, python-brace-format
-msgid "env var: {var}"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/core.py:3147
-#, python-brace-format
-msgid "default: {default}"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/core.py:3211
-msgid "(dynamic)"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/core.py:3503
-#, python-brace-format
-msgid ""
-"Arguments take exactly one parameter declaration, got {length}: {decls}."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/decorators.py:399
-msgid "Do you want to continue?"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/decorators.py:400
-msgid "Confirm the action without prompting."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/decorators.py:465
-#, python-format
-msgid "%(prog)s, version %(version)s"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/decorators.py:522
-msgid "Show the version and exit."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/decorators.py:548
-msgid "Show this message and exit."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/exceptions.py:29
-#, python-brace-format
-msgid "Did you mean {possibility}?"
-msgid_plural "(Did you mean one of: {possibilities}?)"
-msgstr[0] ""
-msgstr[1] ""
-
-#: venv/lib/python3.14/site-packages/click/exceptions.py:59
-#: venv/lib/python3.14/site-packages/click/exceptions.py:102
-#: venv/lib/python3.14/site-packages/click/termui.py:228
-#, fuzzy, python-brace-format
-#| msgid "Exception message"
-msgid "Error: {message}"
-msgstr "Fehlermeldung"
-
-#: venv/lib/python3.14/site-packages/click/exceptions.py:93
-#, python-brace-format
-msgid "Try '{command} {option}' for help."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/exceptions.py:143
-#, fuzzy, python-brace-format
-#| msgid "Enter a valid value."
-msgid "Invalid value: {message}"
-msgstr "Geben Sie einen gültigen Wert ein."
-
-#: venv/lib/python3.14/site-packages/click/exceptions.py:145
-#, python-brace-format
-msgid "Invalid value for {param_hint}: {message}"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/exceptions.py:203
-#, fuzzy
-#| msgid "Parameter"
-msgid "Missing argument"
-msgstr "Parameter"
-
-#: venv/lib/python3.14/site-packages/click/exceptions.py:205
-#, fuzzy
-#| msgid "Parameter"
-msgid "Missing option"
-msgstr "Parameter"
-
-#: venv/lib/python3.14/site-packages/click/exceptions.py:207
-#, fuzzy
-#| msgid "Parameter"
-msgid "Missing parameter"
-msgstr "Parameter"
-
-#: venv/lib/python3.14/site-packages/click/exceptions.py:209
-#, fuzzy, python-brace-format
-#| msgid "Parameter"
-msgid "Missing {param_type}"
-msgstr "Parameter"
-
-#: venv/lib/python3.14/site-packages/click/exceptions.py:216
-#, fuzzy, python-brace-format
-#| msgid "Parameter"
-msgid "Missing parameter: {param_name}"
-msgstr "Parameter"
-
-#: venv/lib/python3.14/site-packages/click/exceptions.py:235
-msgid "No such option {name!r}."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/exceptions.py:265
-msgid "No such command {name!r}."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/exceptions.py:321
-#, fuzzy
-#| msgid "No errors"
-msgid "unknown error"
-msgstr "Keine Fehler"
-
-#: venv/lib/python3.14/site-packages/click/exceptions.py:328
-msgid "Could not open file {filename!r}: {message}"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/formatting.py:162
-#, fuzzy
-#| msgid "Message"
-msgid "Usage:"
-msgstr "Nachricht"
-
-#: venv/lib/python3.14/site-packages/click/parser.py:145
-#, python-brace-format
-msgid "Invalid start character for option ({option})"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/parser.py:203
-msgid "Argument {name!r} takes {nargs} values."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/parser.py:382
-msgid "Option {name!r} does not take a value."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/parser.py:445
-msgid "Option {name!r} requires an argument."
-msgid_plural "Option {name!r} requires {nargs} arguments."
-msgstr[0] ""
-msgstr[1] ""
-
-#: venv/lib/python3.14/site-packages/click/shell_completion.py:337
-msgid "Shell completion is not supported for Bash versions older than 4.4."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/shell_completion.py:344
-msgid "Couldn't detect Bash version, shell completion is not supported."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/termui.py:212
-#, fuzzy
-#| msgid "Registration Configuration"
-msgid "Repeat for confirmation"
-msgstr "Registrierungskonfiguration"
-
-#: venv/lib/python3.14/site-packages/click/termui.py:239
-msgid "Error: The two entered values do not match."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/termui.py:293
-msgid "Error: invalid input"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/termui.py:675
-#: venv/lib/python3.14/site-packages/click/termui.py:681
-msgid "Unknown color {colour!r}"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/termui.py:930
-msgid "Press any key to continue..."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/types.py:364
-#, python-brace-format
-msgid ""
-"Choose from:\n"
-"\t{choices}"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/types.py:401
-#, fuzzy
-#| msgid "Value %(value)r is not a valid choice."
-msgid "{value!r} is not {choice}."
-msgid_plural "{value!r} is not one of {choices}."
-msgstr[0] "Wert %(value)r ist keine gültige Auswahl."
-msgstr[1] "Wert %(value)r ist keine gültige Auswahl."
-
-#: venv/lib/python3.14/site-packages/click/types.py:407
-#, python-brace-format
-msgid "Choice({choices})"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/types.py:493
-msgid "{value!r} does not match the format {format}."
-msgid_plural "{value!r} does not match the formats {formats}."
-msgstr[0] ""
-msgstr[1] ""
-
-#: venv/lib/python3.14/site-packages/click/types.py:515
-#, fuzzy
-#| msgid "Value %(value)r is not a valid choice."
-msgid "{value!r} is not a valid {number_type}."
-msgstr "Wert %(value)r ist keine gültige Auswahl."
-
-#: venv/lib/python3.14/site-packages/click/types.py:580
-#, fuzzy, python-brace-format
-#| msgid "Value %(value)r is not a valid choice."
-msgid "{value} is not in the range {range}."
-msgstr "Wert %(value)r ist keine gültige Auswahl."
-
-#: venv/lib/python3.14/site-packages/click/types.py:762
-#, fuzzy
-#| msgid "Value %(value)r is not a valid choice."
-msgid "{value!r} is not a valid boolean. Recognized values: {states}"
-msgstr "Wert %(value)r ist keine gültige Auswahl."
-
-#: venv/lib/python3.14/site-packages/click/types.py:788
-#, fuzzy
-#| msgid "“%(value)s” is not a valid UUID."
-msgid "{value!r} is not a valid UUID."
-msgstr "„%(value)s“ ist keine gültige UUID."
-
-#: venv/lib/python3.14/site-packages/click/types.py:998
-#, fuzzy
-#| msgid "Profile"
-msgid "file"
-msgstr "Profil"
-
-#: venv/lib/python3.14/site-packages/click/types.py:1000
-msgid "directory"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/types.py:1002
-#, fuzzy
-#| msgid "File path"
-msgid "path"
-msgstr "Dateipfad"
-
-#: venv/lib/python3.14/site-packages/click/types.py:1048
-msgid "{name} {filename!r} does not exist."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/types.py:1057
-msgid "{name} {filename!r} is a file."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/types.py:1065
-msgid "{name} {filename!r} is a directory."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/types.py:1074
-msgid "{name} {filename!r} is not readable."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/types.py:1083
-msgid "{name} {filename!r} is not writable."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/types.py:1092
-msgid "{name} {filename!r} is not executable."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/click/types.py:1164
-#, python-brace-format
-msgid "{len_type} values are required, but {len_value} was given."
-msgid_plural "{len_type} values are required, but {len_value} were given."
-msgstr[0] ""
-msgstr[1] ""
-
-#: venv/lib/python3.14/site-packages/click/utils.py:345
-#: venv/lib/python3.14/site-packages/click/utils.py:366
-#, python-brace-format
-msgid "Unknown standard stream '{name}'"
-msgstr ""
-
 #: venv/lib/python3.14/site-packages/django/contrib/messages/apps.py:16
 msgid "Messages"
 msgstr "Nachrichten"
@@ -4949,12 +4544,6 @@ msgstr "Diese Seite enthält keine Ergebnisse"
 #: venv/lib/python3.14/site-packages/django/core/validators.py:22
 msgid "Enter a valid value."
 msgstr "Geben Sie einen gültigen Wert ein."
-
-#: venv/lib/python3.14/site-packages/django/core/validators.py:70
-#, fuzzy
-#| msgid "Enter a valid date."
-msgid "Enter a valid domain name."
-msgstr "Geben Sie ein gültiges Datum ein."
 
 #: venv/lib/python3.14/site-packages/django/core/validators.py:153
 #: venv/lib/python3.14/site-packages/django/forms/fields.py:773
@@ -5613,23 +5202,19 @@ msgstr "Aktuell"
 #: venv/lib/python3.14/site-packages/django/tasks/base.py:34
 msgctxt "Task"
 msgid "Ready"
-msgstr ""
+msgstr "Bereit"
 
 #: venv/lib/python3.14/site-packages/django/tasks/base.py:36
 msgctxt "Task"
 msgid "Running"
-msgstr ""
+msgstr "Läuft"
 
 #: venv/lib/python3.14/site-packages/django/tasks/base.py:38
-#, fuzzy
-#| msgid "Failed"
 msgctxt "Task"
 msgid "Failed"
 msgstr "Fehlgeschlagen"
 
 #: venv/lib/python3.14/site-packages/django/tasks/base.py:40
-#, fuzzy
-#| msgid "Successful"
 msgctxt "Task"
 msgid "Successful"
 msgstr "Erfolgreich"
@@ -6178,427 +5763,10 @@ msgstr "Django-Community"
 msgid "Connect, get help, or contribute"
 msgstr "Vernetzen, Hilfe erhalten oder beitragen"
 
-#: venv/lib/python3.14/site-packages/drf_spectacular/openapi.py:1404
-#: venv/lib/python3.14/site-packages/drf_spectacular/openapi.py:1457
-#: venv/lib/python3.14/site-packages/drf_spectacular/openapi.py:1461
-#: venv/lib/python3.14/site-packages/drf_spectacular/openapi.py:1465
-#, fuzzy
-#| msgid "No results yet"
-msgid "No response body"
-msgstr "Noch keine Ergebnisse"
-
-#: venv/lib/python3.14/site-packages/drf_spectacular/openapi.py:1429
-#: venv/lib/python3.14/site-packages/drf_spectacular/openapi.py:1483
-#, fuzzy
-#| msgid "No results yet"
-msgid "Unspecified response body"
-msgstr "Noch keine Ergebnisse"
-
-#: venv/lib/python3.14/site-packages/drf_spectacular/plumbing.py:488
-#, python-format
-msgid "Token-based authentication with required prefix \"%s\""
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/drf_spectacular/views.py:45
-msgid ""
-"\n"
-"    OpenApi3 schema for this API. Format can be selected via content "
-"negotiation.\n"
-"\n"
-"    - YAML: application/vnd.oai.openapi\n"
-"    - JSON: application/vnd.oai.openapi+json\n"
-"    "
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/isort/main.py:161
-msgid "show this help message and exit"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/kombu/transport/qpid.py:1311
-#, python-format
-msgid "Attempting to connect to qpid with SASL mechanism %s"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/kombu/transport/qpid.py:1316
-#, python-format
-msgid "Connected to qpid with SASL mechanism %s"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/kombu/transport/qpid.py:1334
-#, python-format
-msgid "Unable to connect to qpid with SASL mechanism %s"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/mypy/main.py:450
-#, python-format
-msgid "%(prog)s: error: %(message)s\n"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/packageurl/contrib/django/models.py:88
-msgid ""
-"A short code to identify the type of this package. For example: gem for a "
-"Rubygem, docker for a container, pypi for a Python Wheel or Egg, maven for a "
-"Maven Jar, deb for a Debian package, etc."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/packageurl/contrib/django/models.py:99
-msgid ""
-"Package name prefix, such as Maven groupid, Docker image owner, GitHub user "
-"or organization, etc."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/packageurl/contrib/django/models.py:107
-#, fuzzy
-#| msgid "Date out of range"
-msgid "Name of the package."
-msgstr "Datum außerhalb des gültigen Bereichs"
-
-#: venv/lib/python3.14/site-packages/packageurl/contrib/django/models.py:113
-msgid "Version of the package."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/packageurl/contrib/django/models.py:120
-msgid ""
-"Extra qualifying data for a package such as the name of an OS, architecture, "
-"distro, etc."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/packageurl/contrib/django/models.py:128
-msgid "Extra subpath within a package, relative to the package root."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/revproxy/apps.py:9
-msgid "Revproxy"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/timezone_field/rest_framework.py:10
-#, fuzzy
-#| msgid "This field is required."
-msgid "A valid timezone is required."
-msgstr "Dieses Feld ist erforderlich."
-
-#: venv/lib/python3.14/site-packages/zope/schema/_bootstrapinterfaces.py:78
-msgid "Required input is missing."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/_bootstrapinterfaces.py:82
-msgid "Object is of wrong type."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/_bootstrapinterfaces.py:146
-msgid "Value is too big"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/_bootstrapinterfaces.py:152
-msgid "Value is too small"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/_bootstrapinterfaces.py:166
-msgid "Value is too long"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/_bootstrapinterfaces.py:172
-msgid "Value is too short"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/_bootstrapinterfaces.py:178
-#, fuzzy
-#| msgid "Enter a valid value."
-msgid "Invalid value"
-msgstr "Geben Sie einen gültigen Wert ein."
-
-#: venv/lib/python3.14/site-packages/zope/schema/_bootstrapinterfaces.py:182
-msgid "Constraint not satisfied"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/_bootstrapinterfaces.py:186
-msgid "Not a container"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/_bootstrapinterfaces.py:190
-msgid "Not an iterator"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/_bootstrapinterfaces.py:194
-msgid "Wrong contained type"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/_bootstrapinterfaces.py:214
-msgid "An object failed schema or invariant validation."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/_bootstrapinterfaces.py:240
-msgid "Schema not fully implemented"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/_bootstrapinterfaces.py:244
-#, fuzzy
-#| msgid "Yes - if date_to not provided"
-msgid "Schema not provided"
-msgstr "Ja - wenn date_to nicht angegeben"
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:169
-msgid "One or more entries of sequence are not unique."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:173
-#, fuzzy
-#| msgid "This field cannot be null."
-msgid "The specified URI is not valid."
-msgstr "Dieses Feld darf nicht Null sein."
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:177
-#, fuzzy
-#| msgid "This field cannot be null."
-msgid "The specified id is not valid."
-msgstr "Dieses Feld darf nicht Null sein."
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:181
-msgid "The specified dotted name is not valid."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:185
-#, fuzzy
-#| msgid "This field cannot be null."
-msgid "The field is not bound."
-msgstr "Dieses Feld darf nicht Null sein."
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:228
-msgid "A short summary or label"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:235
-msgid "A description of the field"
-msgstr ""
-
 #: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:241
 #: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:404
 msgid "Required"
 msgstr "Erforderlich"
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:242
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:405
-msgid "Tells whether a field requires its value to exist."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:246
-msgid "Read Only"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:247
-msgid "If true, the field's value cannot be changed."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:252
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:399
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:498
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:524
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:550
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:577
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:603
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:633
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:666
-msgid "Default Value"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:253
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:400
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:499
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:525
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:551
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:578
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:604
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:634
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:667
-msgid ""
-"The field default value may be None or a legal\n"
-"                        field value"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:258
-#, fuzzy
-#| msgid "Parameter"
-msgid "Missing Value"
-msgstr "Parameter"
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:259
-msgid ""
-"If input for this Field is missing, and that's ok,\n"
-"                          then this is the value to use"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:264
-#, fuzzy
-#| msgid "Order"
-msgid "Field Order"
-msgstr "Bestellung"
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:265
-msgid ""
-"\n"
-"        The order attribute can be used to determine the order in\n"
-"        which fields in a schema were defined. If one field is created\n"
-"        after another (in the same thread), its order will be\n"
-"        greater.\n"
-"\n"
-"        (Fields in separate threads could have the same order.)\n"
-"        "
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:351
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:486
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:512
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:538
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:565
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:591
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:621
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:654
-#, fuzzy
-#| msgid "Date out of range"
-msgid "Start of the range"
-msgstr "Datum außerhalb des gültigen Bereichs"
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:357
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:492
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:518
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:544
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:571
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:597
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:627
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:660
-msgid "End of the range (including the value itself)"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:367
-msgid "Minimum length"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:368
-msgid ""
-"\n"
-"        Value after whitespace processing cannot have less than\n"
-"        `min_length` characters (if a string type) or elements (if\n"
-"        another sequence type). If `min_length` is ``None``, there is\n"
-"        no minimum.\n"
-"        "
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:379
-msgid "Maximum length"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:380
-msgid ""
-"\n"
-"        Value after whitespace processing cannot have greater\n"
-"        or equal than `max_length` characters (if a string type) or\n"
-"        elements (if another sequence type). If `max_length` is\n"
-"        ``None``, there is no maximum."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:725
-msgid "Minimum number of dots"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:732
-msgid "Maximum number of dots (should not be less than min_dots)"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:752
-msgid "Vocabulary or source providing values"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:753
-msgid ""
-"The ISource, IContextSourceBinder or IBaseVocabulary object that provides "
-"values for this field."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:760
-msgid "Vocabulary name"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:761
-msgid "Vocabulary name to lookup in the vocabulary registry"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:779
-msgid "Value Type"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:780
-msgid ""
-"Field value items must conform to the given type, expressed via a Field."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:784
-#, fuzzy
-#| msgid "Member"
-msgid "Unique Members"
-msgstr "Mitglied"
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:785
-msgid "Specifies whether the members of the collection must be unique."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:857
-msgid "The Interface that defines the Fields comprising the Object."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:862
-msgid "Validate Invariants"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:863
-msgid ""
-"A boolean that says whether ``schema.validateInvariants`` is called from "
-"``self.validate()``. The default is true."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:880
-msgid "Field keys must conform to the given type, expressed via a Field."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/interfaces.py:886
-msgid "Field values must conform to the given type, expressed via a Field."
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/tests/test__bootstrapfields.py:1456
-msgid "Boss"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/tests/test__bootstrapfields.py:1457
-#, fuzzy
-#| msgid "Description"
-msgid "Boss description"
-msgstr "Beschreibung"
-
-#: venv/lib/python3.14/site-packages/zope/schema/tests/test__bootstrapfields.py:1462
-#, fuzzy
-#| msgid "Member"
-msgid "Member List"
-msgstr "Mitglied"
-
-#: venv/lib/python3.14/site-packages/zope/schema/tests/test__bootstrapfields.py:1463
-#, fuzzy
-#| msgid "title, topic, description"
-msgid "Member list description"
-msgstr "Titel, Thema, Beschreibung"
-
-#: venv/lib/python3.14/site-packages/zope/schema/tests/test__bootstrapfields.py:1471
-msgid "Unit"
-msgstr ""
-
-#: venv/lib/python3.14/site-packages/zope/schema/tests/test__bootstrapfields.py:1472
-#, fuzzy
-#| msgid "Description"
-msgid "Unit description"
-msgstr "Beschreibung"
-
-#: venv/lib/python3.14/site-packages/zope/schema/tests/test__messageid.py:30
-#: venv/lib/python3.14/site-packages/zope/schema/tests/test__messageid.py:42
-msgid "test string"
-msgstr ""
 
 #: inventory/admin.py
 msgid "Photo"
@@ -7591,3 +6759,157 @@ msgstr "Ende und Ton der Videodateien prüfen"
 
 msgid "The server stopped while it was working on this."
 msgstr "Der Server wurde unterbrochen, während er daran gearbeitet hat."
+
+#: inventory/inventory_import.py
+#, python-format
+msgid "%(number)s: %(error)s"
+msgstr "%(number)s: %(error)s"
+
+#: ok_tools/templates/rental_dashboard.html
+msgid "Current Rentals"
+msgstr "Aktuelle Ausleihen"
+
+#: ok_tools/templates/rental_dashboard.html
+msgid "Returned Rentals"
+msgstr "Zurückgegebene Ausleihen"
+
+#: ok_tools/templates/rental_dashboard.html
+msgid "Expired Rentals"
+msgstr "Überfällige Ausleihen"
+
+#: registration/templates/base.html
+msgid "Footer navigation"
+msgstr "Navigation in der Fußzeile"
+
+#: registration/templates/base.html
+msgid "Skip to main content"
+msgstr "Zum Hauptinhalt springen"
+
+#: registration/templates/base.html
+msgid "Skip to navigation"
+msgstr "Zur Navigation springen"
+
+#: registration/templates/base.html
+msgid "Data protection"
+msgstr "Datenschutz"
+
+#: registration/templates/base.html
+msgid "Accessibility statement"
+msgstr "Erklärung zur Barrierefreiheit"
+
+#: registration/templates/base.html
+msgid "Report a barrier"
+msgstr "Barriere melden"
+
+#: registration/templates/navbar.html
+msgid "Main navigation"
+msgstr "Hauptnavigation"
+
+#: registration/templates/navbar.html
+msgid "Profile menu"
+msgstr "Profil Menü"
+
+#: registration/templates/navbar.html
+msgid "Licenses menu"
+msgstr "Lizenzen Menü"
+
+#: ok_tools/templates/admin/base_site.html
+msgid "Number:"
+msgstr "Nummer:"
+
+#: ok_tools/templates/admin/base_site.html
+msgid "Duration:"
+msgstr "Dauer:"
+
+#: ok_tools/templates/admin/base_site.html
+msgid "Storage:"
+msgstr "Speicherort:"
+
+#: ok_tools/templates/admin/base_site.html
+msgid "Size:"
+msgstr "Größe:"
+
+#: ok_tools/templates/admin/base_site.html
+msgid "Bitrate:"
+msgstr "Bitrate:"
+
+#: ok_tools/templates/admin/base_site.html
+msgid "Your browser cannot play this video."
+msgstr "Ihr Browser kann dieses Video nicht abspielen."
+
+#: inventory/admin.py
+#, python-format
+msgid "Photo rescan failed: %(error)s"
+msgstr "Die Fotos konnten nicht neu eingelesen werden: %(error)s"
+
+#: inventory/admin.py
+#, python-format
+msgid "The import of %(name)s could not be started: %(error)s"
+msgstr "Der Import von %(name)s konnte nicht gestartet werden: %(error)s"
+
+#: inventory/admin.py
+#, python-format
+msgid "Error importing %(name)s: %(error)s"
+msgstr "Fehler beim Import von %(name)s: %(error)s"
+
+#: registration/views.py
+#, python-format
+msgid "The e-mail address %(email)s already exists."
+msgstr "Die E-Mail-Adresse %(email)s ist bereits vergeben."
+
+#: registration/views.py
+#, python-format
+msgid "Successfully created user %(email)s"
+msgstr "Das Benutzerkonto %(email)s wurde angelegt."
+
+#: ok_tools/admin_custom.py
+msgid "Staff membership"
+msgstr "Mitarbeit"
+
+#: ok_tools/admin_custom.py
+msgid "Membership"
+msgstr "Mitgliedsstatus"
+
+#: ok_tools/admin_custom.py
+msgid "Staff members"
+msgstr "Mitarbeitende"
+
+#: ok_tools/admin_custom.py
+msgid "Not staff"
+msgstr "Keine Mitarbeitenden"
+
+#: ok_tools/admin_custom.py
+msgid "Members"
+msgstr "Mitglieder"
+
+#: ok_tools/admin_custom.py
+msgid "Non-members"
+msgstr "Keine Mitglieder"
+
+#: ok_tools
+msgid "Django site admin"
+msgstr "Django-Systemverwaltung"
+
+#: ok_tools
+msgid "Further involved persons"
+msgstr "Weitere beteiligte Personen"
+
+#: ok_tools
+msgid "Notification settings"
+msgstr "Benachrichtigungseinstellungen"
+
+#: ok_tools
+msgid "My notifications"
+msgstr "Meine Benachrichtigungen"
+
+#: ok_tools
+msgid "My subscriptions"
+msgstr "Meine Abonnements"
+
+#: ok_tools
+msgid "Notification statistics"
+msgstr "Benachrichtigungsstatistik"
+
+#: ok_tools/unfold_templates/unfold/helpers/navigation_header.html
+msgid "Search apps and models..."
+msgstr "Seiten suchen …"

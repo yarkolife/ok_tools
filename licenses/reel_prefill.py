@@ -48,7 +48,7 @@ def button_label(license_obj) -> str:
         from tools.services.reels import attach_existing
         reel = attach_existing(license_obj)
     if reel is None:
-        return _('Reel erstellen')
+        return _('Create reel')
     if reel.render_state == Reel.RENDERING:
         return _('Reel (being made)')
     return _('Reel (finished)') if reel.filename else _('Reel (draft)')

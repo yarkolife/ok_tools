@@ -164,8 +164,8 @@ class ReelEditView(_StudioPage):
                 ('day', _('TV day')), ('time', _('TV time')), ('description', _('Description'))],
             'strip': range(reel_parts.STRIP_FRAMES), 'steps': [('-5', '−5 s'), ('-1', '−1 s'), ('1', '+1 s'), ('5', '+5 s')],
             'hook_types': [
-                ('frage', 'Frage'), ('intrige', 'Intrige'), ('kontrast', 'Kontrast'), ('naehe', 'Lokale Nähe'),
-                ('emotion', 'Emotion'), ('sachlich', 'Sachlich (redaktionell)')],
+                ('frage', _('Question')), ('intrige', _('Curiosity')), ('kontrast', _('Contrast')), ('naehe', _('Local ties')),
+                ('emotion', _('Emotion')), ('sachlich', _('Factual (editorial)'))],
         })
         return context
 

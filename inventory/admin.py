@@ -523,7 +523,7 @@ class InventoryItemAdmin(ExportMixin, ModelAdmin):
             self.message_user(request, _('Photo rescan complete.'))
         except Exception as e:
             self.message_user(
-                request, f'Photo rescan failed: {e}', level=messages.ERROR)
+                request, _('Photo rescan failed: %(error)s') % {'error': e}, level=messages.ERROR)
 
     def get_form(self, request, obj=None, **kwargs):
         """Customize form fields for InventoryItem."""
@@ -564,7 +564,7 @@ class InventoryItemAdmin(ExportMixin, ModelAdmin):
             'items_count': queryset.count()
         })
 
-    print_barcodes_action.short_description = _('Barcodes drucken')
+    print_barcodes_action.short_description = _('Print barcodes')
 
 
 @admin.register(Manufacturer)
@@ -753,7 +753,7 @@ class InventoryImportAdmin(RunImportButtonMixin, ModelAdmin):
                     }
                 )
             except Exception as e:
-                self.message_user(request, f'Error starting import for {import_obj.file.name}: {str(e)}', level=messages.ERROR)
+                self.message_user(request, _('The import of %(name)s could not be started: %(error)s') % {'name': import_obj.file.name, 'error': e}, level=messages.ERROR)
     
     @admin.action(description=_('Import selected inventory files synchronously'))
     def import_files_sync(self, request, queryset):
@@ -779,7 +779,7 @@ class InventoryImportAdmin(RunImportButtonMixin, ModelAdmin):
                     }
                 )
             except Exception as e:
-                self.message_user(request, f'Error importing {import_obj.file.name}: {str(e)}', level=messages.ERROR)
+                self.message_user(request, _('Error importing %(name)s: %(error)s') % {'name': import_obj.file.name, 'error': e}, level=messages.ERROR)
 
 
 @admin.register(Inspection)
@@ -881,7 +881,7 @@ class InspectionImportAdmin(RunImportButtonMixin, ModelAdmin):
                     }
                 )
             except Exception as e:
-                self.message_user(request, f'Error importing {import_obj.file.name}: {str(e)}', level=messages.ERROR)
+                self.message_user(request, _('Error importing %(name)s: %(error)s') % {'name': import_obj.file.name, 'error': e}, level=messages.ERROR)
 
 
 class InventoryImageConfigForm(forms.ModelForm):

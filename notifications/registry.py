@@ -36,7 +36,7 @@ MODULE_LABELS: Dict[str, Any] = {
     'rental': _('Rental'),
     'licenses': _('Licenses'),
     'media_files': _('Media files'),
-    'austausch': _('Austausch'),
+    'austausch': _('Content exchange'),
     'planung': _('Planning'),
     'registration': _('Registration'),
     'tools': _('Tools'),

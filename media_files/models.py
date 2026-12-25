@@ -562,6 +562,7 @@ class VideoFile(models.Model):
         if self.file_size:
             return round(self.file_size / (1024 * 1024), 2)
         return None
+    file_size_mb.fget.short_description = _('File size (MB)')
 
     @property
     def bitrate_mbps(self):
@@ -1053,58 +1054,54 @@ class MediaFilesConfig(models.Model):
     # --- Cover / thumbnail auto-generation ---
     cover_enabled = models.BooleanField(
         default=False,
-        verbose_name=_('Cover-Generierung aktiviert'),
-        help_text=_('Erzeugt automatisch Cover-Bilder (Thumbnails) aus einem '
-                    'Videobild sowie Lizenz-Metadaten und Branding.')
+        verbose_name=_('Generate covers'),
+        help_text=_('Generates cover images (thumbnails) automatically from a frame of the '
+                    'video, the data of the license and the branding.')
     )
     cover_logo = models.ImageField(
         upload_to='cover_branding/',
         blank=True,
         null=True,
-        verbose_name=_('Cover-Logo'),
-        help_text=_('Logo (PNG mit Transparenz), das auf die Cover gezeichnet '
-                    'wird — hier direkt hochladen. Leer: Logo der Organisation, '
-                    'sonst das Logo des Servers; ohne beides kein Logo.')
+        verbose_name=_('Logo on covers'),
+        help_text=_('Logo (PNG with transparency) drawn on the covers; upload it here. Empty: '
+                    'the logo of the organization, else the logo of the server; without both no '
+                    'logo.')
     )
     cover_logo_path = models.CharField(
         max_length=500,
         blank=True,
-        verbose_name=_('Cover-Logo-Pfad (manuell)'),
-        help_text=_('Optionaler absoluter Server-Pfad als Alternative zum '
-                    'Upload. Wird nur verwendet, wenn oben kein Logo hochgeladen '
-                    'ist.')
+        verbose_name=_('Path of the cover logo (manual)'),
+        help_text=_('Optional absolute path on the server instead of an upload. Only used when '
+                    'no logo is uploaded above.')
     )
     cover_title_font_path = models.CharField(
         max_length=500,
         blank=True,
-        verbose_name=_('Cover-Schriftart Titel'),
-        help_text=_('Absoluter Pfad zu einer .ttf-Schrift für Überschriften. '
-                    'Leer lassen, um die mitgelieferte Standardschrift (Roboto-Bold) '
-                    'zu verwenden.')
+        verbose_name=_('Cover font for titles'),
+        help_text=_('Absolute path of a .ttf font for headings. Leave empty to use the font that '
+                    'comes with OK-Tools (Roboto-Bold).')
     )
     cover_body_font_path = models.CharField(
         max_length=500,
         blank=True,
-        verbose_name=_('Cover-Schriftart Fließtext'),
-        help_text=_('Absoluter Pfad zu einer .ttf-Schrift für Fließtext (Autor, '
-                    'Untertitel). Leer lassen, um die mitgelieferte Standardschrift '
-                    '(Roboto-Regular) zu verwenden.')
+        verbose_name=_('Cover font for body text'),
+        help_text=_('Absolute path of a .ttf font for body text (author, subtitle). Leave empty '
+                    'to use the font that comes with OK-Tools (Roboto-Regular).')
     )
     cover_category_colors = models.JSONField(
         null=True,
         blank=True,
-        verbose_name=_('Cover-Kategoriefarben'),
-        help_text=_('Optionale Zuordnung von Kategoriename zu Akzentfarbe (Hex), z. B. '
-                    '{"Magazin": "#E6007E"}. Nicht gelistete Kategorien verwenden eine '
-                    'Standardpalette.')
+        verbose_name=_('Cover colors of the categories'),
+        help_text=_('Optional accent color (hex) for a category name, e.g. {"Magazin": '
+                    '"#E6007E"}. Categories not listed use a standard palette.')
     )
     cover_template_rules = models.JSONField(
         null=True,
         blank=True,
-        verbose_name=_('Cover-Vorlagenregeln'),
-        help_text=_('Optionale Zuordnung von Kategoriename zu Cover-Vorlage, z. B. '
-                    '{"Trailer": "trailer"}. Verfügbar: base, journal, trailer. '
-                    'Nicht gelistete Kategorien verwenden die Vorlage "base".')
+        verbose_name=_('Cover template rules'),
+        help_text=_('Optional cover template for a category name, e.g. {"Trailer": "trailer"}. '
+                    'Available: base, journal, trailer. Categories not listed use the template '
+                    '"base".')
     )
     cover_output_storage = models.ForeignKey(
         StorageLocation,
@@ -1112,24 +1109,22 @@ class MediaFilesConfig(models.Model):
         null=True,
         blank=True,
         related_name='cover_output_configs',
-        verbose_name=_('Cover-Speicherort'),
-        help_text=_('Verbundener Speicherort, in den die Cover geschrieben werden. '
-                    'Bevorzugt gegenüber einem manuellen Pfad.')
+        verbose_name=_('Storage location of covers'),
+        help_text=_('Connected storage location the covers are written to. Preferred to a manual path.')
     )
     cover_output_subdir = models.CharField(
         max_length=255,
         blank=True,
-        verbose_name=_('Cover-Unterordner'),
-        help_text=_('Optionaler Unterordner innerhalb des gewählten Speicherorts '
-                    '(z. B. "covers").')
+        verbose_name=_('Subfolder for covers'),
+        help_text=_('Optional subfolder in the chosen storage location (e.g. "covers").')
     )
     cover_output_dir = models.CharField(
         max_length=500,
         blank=True,
-        verbose_name=_('Cover-Ausgabeverzeichnis (manuell)'),
-        help_text=_('Manueller Pfad als Alternative zum Speicherort. Wird nur '
-                    'verwendet, wenn kein Cover-Speicherort gewählt ist. Leer lassen, '
-                    'um den Thumbnail-Pfad des austausch-Exports zu verwenden.')
+        verbose_name=_('Output folder of covers (manual)'),
+        help_text=_('Manual path instead of a storage location. Only used when no storage '
+                    'location for covers is chosen. Leave empty to use the thumbnail path of the '
+                    'exchange export.')
     )
 
     class Meta:
@@ -1161,57 +1156,56 @@ class CoverTemplate(models.Model):
     """
 
     SCOPE_CHOICES = [
-        ('series', _('Serie (Regex auf Titel)')),
-        ('category', _('Kategorie (Regex auf Kategoriename)')),
-        ('channel', _('Kanal-Standard (trifft immer zu)')),
+        ('series', _('Series (regex on the title)')),
+        ('category', _('Category (regex on the category name)')),
+        ('channel', _('Standard of the channel (always matches)')),
     ]
     TEMPLATE_CHOICES = [
-        ('base', _('Basis')),
-        ('journal', _('Journal (große Folgennummer)')),
-        ('trailer', _('Trailer (cineastisch)')),
+        ('base', _('Basic')),
+        ('journal', _('Journal (large episode number)')),
+        ('trailer', _('Trailer (cinematic)')),
     ]
 
     name = models.CharField(
         max_length=255,
         verbose_name=_('Name'),
-        help_text=_('Sprechende Bezeichnung für diese Regel.'),
+        help_text=_('A name that tells what this rule is for.'),
     )
     scope = models.CharField(
         max_length=20,
         choices=SCOPE_CHOICES,
         default='category',
-        verbose_name=_('Geltungsbereich'),
+        verbose_name=_('Applies to'),
     )
     match_pattern = models.CharField(
         max_length=500,
         blank=True,
-        verbose_name=_('Suchmuster'),
-        help_text=_('Regulärer Ausdruck. Bei "Serie" wird gegen den Lizenztitel '
-                    'geprüft, bei "Kategorie" gegen den Kategorienamen. Für eine '
-                    'Kanal-Standardregel leer lassen.'),
+        verbose_name=_('Search pattern'),
+        help_text=_('Regular expression. "Series" is compared with the title of the license, '
+                    '"Category" with the name of the category. Leave empty for a standard rule '
+                    'of the channel.'),
     )
     template = models.CharField(
         max_length=20,
         choices=TEMPLATE_CHOICES,
         default='base',
-        verbose_name=_('Vorlage'),
+        verbose_name=_('Cover template'),
     )
     theme = models.JSONField(
         null=True,
         blank=True,
-        verbose_name=_('Theme-Überschreibungen'),
-        help_text=_('Optionale Überschreibungen, z. B. {"accent": "#FF6B00", '
-                    '"background_style": "cinematic"}. background_style: '
-                    'bottom, bottom_left oder cinematic.'),
+        verbose_name=_('Theme overrides'),
+        help_text=_('Optional overrides, e.g. {"accent": "#FF6B00", "background_style": '
+                    '"cinematic"}. background_style: bottom, bottom_left or cinematic.'),
     )
     priority = models.IntegerField(
         default=100,
-        verbose_name=_('Priorität'),
-        help_text=_('Kleinere Zahlen werden zuerst ausgewertet (höhere Priorität).'),
+        verbose_name=_('Order of precedence'),
+        help_text=_('Smaller numbers are evaluated first (higher priority).'),
     )
     is_active = models.BooleanField(
         default=True,
-        verbose_name=_('Aktiv'),
+        verbose_name=_('In use'),
     )
 
     created_at = models.DateTimeField(auto_now_add=True)
@@ -1220,8 +1214,8 @@ class CoverTemplate(models.Model):
     class Meta:
         """Meta options for CoverTemplate."""
 
-        verbose_name = _('Cover-Vorlagenregel')
-        verbose_name_plural = _('Cover-Vorlagenregeln')
+        verbose_name = _('Cover template rule')
+        verbose_name_plural = _('Cover template rules')
         ordering = ['priority', 'id']
 
     def __str__(self):
@@ -1245,98 +1239,94 @@ class CoverOverlay(models.Model):
         max_length=100,
         db_index=True,
         verbose_name=_('Pool'),
-        help_text=_('Gruppenname, z. B. "podcast". Eine Regel ordnet ein '
-                    'Suchmuster diesem Pool zu.'),
+        help_text=_('Name of the group, e.g. "podcast". A rule links a search pattern to this pool.'),
     )
     image = models.FileField(
         upload_to='cover_overlays/',
-        verbose_name=_('Grafik (PNG/SVG)'),
-        help_text=_('Transparentes PNG oder SVG, 16:9 (z. B. 1280×720).'),
+        verbose_name=_('Graphic (PNG/SVG)'),
+        help_text=_('Transparent PNG or SVG, 16:9 (e.g. 1280×720).'),
     )
     text_area = models.JSONField(
         null=True,
         blank=True,
-        verbose_name=_('Textbereich'),
-        help_text=_('Optional, wo Titel/Autor gezeichnet werden, z. B. '
-                    '{"x": 56, "y": 470, "w": 1168, "h": 180, "align": "left", '
-                    '"color": "#FFFFFF"}. Leer = unten zentriert.'),
+        verbose_name=_('Text area'),
+        help_text=_('Optional: where title and author are drawn, e.g. {"x": 56, "y": 470, "w": '
+                    '1168, "h": 180, "align": "left", "color": "#FFFFFF"}. Empty = centered at '
+                    'the bottom.'),
     )
     logo_area = models.JSONField(
         null=True,
         blank=True,
-        verbose_name=_('Logo-Bereich'),
-        help_text=_('Optional, Position/Größe des Logos, z. B. '
-                    '{"x": 950, "y": 40, "w": 260}. Leer = oben rechts.'),
+        verbose_name=_('Logo area'),
+        help_text=_('Optional: position and size of the logo, e.g. {"x": 950, "y": 40, "w": '
+                    '260}. Empty = top right.'),
     )
     accent = models.CharField(
         max_length=20,
         blank=True,
-        verbose_name=_('Akzentfarbe'),
-        help_text=_('Optionaler Hex-Wert, z. B. "#E6007E".'),
+        verbose_name=_('Accent color'),
+        help_text=_('Optional hex value, e.g. "#E6007E".'),
     )
     use_video_frame = models.BooleanField(
         default=True,
-        verbose_name=_('Videobild verwenden'),
-        help_text=_('Aus: Grafik auf einfarbigem Hintergrund statt auf einem '
-                    'Videobild (für vollflächige Designs).'),
+        verbose_name=_('Use a frame of the video'),
+        help_text=_('Off: the graphic on a plain background instead of a frame of the video (for '
+                    'designs that fill the picture).'),
     )
     darken_frame = models.BooleanField(
         default=True,
-        verbose_name=_('Videobild abdunkeln'),
-        help_text=_('Unteren Bildbereich abdunkeln, damit Text lesbar bleibt.'),
+        verbose_name=_('Darken the frame'),
+        help_text=_('Darken the lower part of the picture so that text stays readable.'),
     )
     draw_logo = models.BooleanField(
         default=True,
-        verbose_name=_('Logo zeichnen'),
-        help_text=_('Aus, wenn die Grafik bereits ein Logo enthält.'),
+        verbose_name=_('Draw the logo'),
+        help_text=_('Off if the graphic already contains a logo.'),
     )
     draw_title = models.BooleanField(
         default=True,
-        verbose_name=_('Titel zeichnen'),
-        help_text=_('Aus, wenn die Grafik bereits Text enthält oder dieser '
-                    'Cover-Typ ohne Lizenz-Titel gerendert werden soll.'),
+        verbose_name=_('Draw the title'),
+        help_text=_('Off if the graphic already contains text or this kind of cover should have '
+                    'no license title.'),
     )
     # --- Typography of this overlay (empty = the installation's cover fonts) ---
     title_font = models.FileField(
         upload_to='cover_fonts/',
         blank=True,
-        verbose_name=_('Schrift Titel'),
-        help_text=_('Optional, TTF/OTF nur für diese Grafik. Leer = Schrift aus den '
-                    'Media-Files-Einstellungen.'),
+        verbose_name=_('Font of the title'),
+        help_text=_('Optional TTF/OTF for this graphic only. Empty = font from the media files settings.'),
     )
     body_font = models.FileField(
         upload_to='cover_fonts/',
         blank=True,
-        verbose_name=_('Schrift Autor'),
-        help_text=_('Optional, TTF/OTF für die Zeile unter dem Titel.'),
+        verbose_name=_('Font of the author'),
+        help_text=_('Optional TTF/OTF for the line below the title.'),
     )
     subtitle_color = models.CharField(
         max_length=20,
         blank=True,
-        verbose_name=_('Farbe Autor'),
-        help_text=_('Optionaler Hex-Wert für die Zeile unter dem Titel. Leer = '
-                    'Farbe des Titels.'),
+        verbose_name=_('Color of the author'),
+        help_text=_('Optional hex value for the line below the title. Empty = color of the title.'),
     )
     uppercase = models.BooleanField(
         default=False,
-        verbose_name=_('Titel in Großbuchstaben'),
+        verbose_name=_('Title in capital letters'),
     )
     text_outline = models.BooleanField(
         default=True,
-        verbose_name=_('Kontur um hellen Text'),
-        help_text=_('Aus, wenn der Text auf einer eigenen Fläche der Grafik steht '
-                    'und keine Kontur braucht.'),
+        verbose_name=_('Outline around light text'),
+        help_text=_('Off if the text stands on an area of its own in the graphic and needs no outline.'),
     )
     title_max_size = models.PositiveSmallIntegerField(
         null=True,
         blank=True,
-        verbose_name=_('Größte Titelschrift (px)'),
-        help_text=_('Optional. Leer = so groß, wie der Textbereich erlaubt.'),
+        verbose_name=_('Largest title font size (px)'),
+        help_text=_('Optional. Empty = as large as the text area allows.'),
     )
 
     is_active = models.BooleanField(
         default=True,
-        verbose_name=_('Aktiv'),
+        verbose_name=_('In use'),
     )
 
     created_at = models.DateTimeField(auto_now_add=True)
@@ -1344,8 +1334,8 @@ class CoverOverlay(models.Model):
     class Meta:
         """Meta options for CoverOverlay."""
 
-        verbose_name = _('Cover-Grafik')
-        verbose_name_plural = _('Cover-Grafiken')
+        verbose_name = _('Cover graphic')
+        verbose_name_plural = _('Cover graphics')
         ordering = ['pool', 'name']
 
     def __str__(self):
@@ -1358,8 +1348,8 @@ class CoverOverlayRule(models.Model):
 
     SCOPE_CHOICES = CoverTemplate.SCOPE_CHOICES
     MODE_CHOICES = [
-        ('random', _('Zufällig (ein stabiler Treffer pro Nummer)')),
-        ('all', _('Alle (Varianten + Kontaktbogen zur Auswahl)')),
+        ('random', _('Random (always the same one for a number)')),
+        ('all', _('All (variants and a contact sheet to choose from)')),
     ]
 
     name = models.CharField(
@@ -1370,52 +1360,51 @@ class CoverOverlayRule(models.Model):
         max_length=20,
         choices=SCOPE_CHOICES,
         default='series',
-        verbose_name=_('Geltungsbereich'),
+        verbose_name=_('Applies to'),
     )
     match_pattern = models.CharField(
         max_length=500,
         blank=True,
-        verbose_name=_('Suchmuster'),
-        help_text=_('Regulärer Ausdruck, z. B. "Podcast". Bei "Serie" gegen den '
-                    'Titel, bei "Kategorie" gegen den Kategorienamen.'),
+        verbose_name=_('Search pattern'),
+        help_text=_('Regular expression, e.g. "Podcast". "Series" is compared with the title, '
+                    '"Category" with the name of the category.'),
     )
     pool = models.CharField(
         max_length=100,
         blank=True,
         verbose_name=_('Pool'),
-        help_text=_('Cover-Grafik-Pool (Gruppenname). Wird verwendet, wenn unten '
-                    'keine konkreten Grafiken ausgewählt sind.'),
+        help_text=_('Pool of cover graphics (name of the group). Used when no graphics are chosen below.'),
     )
     overlays = models.ManyToManyField(
         CoverOverlay,
         blank=True,
         related_name='rules',
-        verbose_name=_('Grafiken (konkret)'),
-        help_text=_('Konkrete Grafiken für diese Regel. Wenn gesetzt, hat dies '
-                    'Vorrang vor dem Pool — so kann dieselbe Grafik in mehreren '
-                    'Regeln vorkommen (z. B. 1, 3, 5 für Podcasts; 2, 3 für Familie).'),
+        verbose_name=_('Particular graphics'),
+        help_text=_('Particular graphics for this rule. They take precedence over the pool, so '
+                    'one graphic can be used in several rules (e.g. 1, 3, 5 for podcasts; 2, 3 '
+                    'for family).'),
     )
     selection_mode = models.CharField(
         max_length=10,
         choices=MODE_CHOICES,
         default='random',
-        verbose_name=_('Auswahlmodus'),
+        verbose_name=_('Way of choosing'),
     )
     priority = models.IntegerField(
         default=50,
-        verbose_name=_('Priorität'),
-        help_text=_('Kleinere Zahlen zuerst. Grafikregeln gehen Vorlagenregeln vor.'),
+        verbose_name=_('Order of precedence'),
+        help_text=_('Smaller numbers first. Graphic rules come before template rules.'),
     )
     is_active = models.BooleanField(
         default=True,
-        verbose_name=_('Aktiv'),
+        verbose_name=_('In use'),
     )
 
     class Meta:
         """Meta options for CoverOverlayRule."""
 
-        verbose_name = _('Cover-Grafikregel')
-        verbose_name_plural = _('Cover-Grafikregeln')
+        verbose_name = _('Cover graphic rule')
+        verbose_name_plural = _('Cover graphic rules')
         ordering = ['priority', 'id']
 
     def __str__(self):

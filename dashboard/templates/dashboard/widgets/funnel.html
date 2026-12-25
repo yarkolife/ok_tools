@@ -11,7 +11,7 @@
         <form id="filtersForm" method="GET">
             <div class="row">
                 <div class="col-md-3">
-                    <label for="dateRange" class="form-label">{% trans "Datumsbereich" %}</label>
+                    <label for="dateRange" class="form-label">{% trans "Date range" %}</label>
                     <select class="form-select" id="dateRange" name="days">
                         <option value="7">{% trans "Last 7 days" %}</option>
                         <option value="30">{% trans "Last 30 days" %}</option>
@@ -22,15 +22,15 @@
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <label for="customStartDate" class="form-label">{% trans "Startdatum" %}</label>
+                    <label for="customStartDate" class="form-label">{% trans "Start date" %}</label>
                     <input type="date" class="form-control" id="customStartDate" name="start_date" style="display: none;">
                 </div>
                 <div class="col-md-3">
-                    <label for="customEndDate" class="form-label">{% trans "Enddatum" %}</label>
+                    <label for="customEndDate" class="form-label">{% trans "End date" %}</label>
                     <input type="date" class="form-control" id="customEndDate" name="end_date" style="display: none;">
                 </div>
                 <div class="col-md-3">
-                    <label for="mediaAuthority" class="form-label">{% trans "Bürgermedium" %}</label>
+                    <label for="mediaAuthority" class="form-label">{% trans "Community media organisation" %}</label>
                     <select class="form-select" id="mediaAuthority" name="media_authority">
                         <option value="">{% trans "All Authorities" %}</option>
                     </select>
@@ -58,15 +58,15 @@
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <label for="categoryFilter" class="form-label">{% trans "Kategorie" %}</label>
+                    <label for="categoryFilter" class="form-label">{% trans "Category" %}</label>
                     <select class="form-select" id="categoryFilter" name="category">
-                        <option value="">{% trans "Alle Kategorien" %}</option>
+                        <option value="">{% trans "All categories" %}</option>
                     </select>
                 </div>
                 <div class="col-md-3">
                     <label for="statusFilter" class="form-label">{% trans "Status" %}</label>
                     <select class="form-select" id="statusFilter" name="status">
-                        <option value="">{% trans "Alle Status" %}</option>
+                        <option value="">{% trans "Any status" %}</option>
                         <option value="verified">{% trans "Verified" %}</option>
                         <option value="unverified">{% trans "Unverified" %}</option>
                         <option value="member">{% trans "Member" %}</option>

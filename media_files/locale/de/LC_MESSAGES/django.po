@@ -209,10 +209,8 @@ msgid "25 fps (Broadcast Standard)"
 msgstr "25 fps (Sende-Standard)"
 
 #: media_files/admin.py:851
-#, fuzzy
-#| msgid "Not 25 fps (⚠ Warning)"
 msgid "Not 25 fps (Warning)"
-msgstr "Nicht 25 fps (⚠ Warnung)"
+msgstr "Nicht 25 fps (Warnung)"
 
 #: media_files/admin.py:852
 msgid "FPS not set"
@@ -302,15 +300,15 @@ msgstr "Laden des Kodierungsvoreinstellungsprofils fehlgeschlagen: {err}"
 #: media_files/admin.py:1142
 #, python-brace-format
 msgid ""
-"Queued plain encoding: {n} video(s). Track progress in File Operations / "
-"Task Results."
+"Queued for conversion: {n} video(s). See their state under Tools → Jobs."
 msgstr ""
+"Umwandlung eingereiht: {n} Video(s). Den Stand sehen Sie unter Werkzeuge "
+"→ Aufträge."
 
 #: media_files/admin.py:1148
-#, fuzzy, python-brace-format
-#| msgid "Failed to start rendering: {n}"
+#, python-brace-format
 msgid "Failed to queue encoding: {n}"
-msgstr "Starten des Renderings fehlgeschlagen: {n}"
+msgstr "Umwandlung konnte nicht eingereiht werden: {n}"
 
 #: media_files/admin.py:1152
 msgid "Render preview (10s)"
@@ -438,7 +436,7 @@ msgstr "Freistellung"
 
 #: media_files/admin.py:1699
 msgid "Preview clip (not a version)"
-msgstr ""
+msgstr "Vorschau-Clip (keine Version)"
 
 #: media_files/admin.py:1706
 msgid "Unique - no duplicates"
@@ -479,24 +477,20 @@ msgstr "DUPLIKAT"
 
 #: media_files/admin.py:1810 media_files/admin.py:1832
 #: media_files/admin.py:1845 media_files/admin.py:1849
-#, fuzzy
-#| msgid "Error queueing task"
 msgid "Error determining status"
-msgstr "Fehler beim Einreihen der Aufgabe"
+msgstr "Der Status konnte nicht ermittelt werden"
 
 #: media_files/admin.py:1812
 msgid "Versions"
 msgstr "Versionen"
 
 #: media_files/admin.py:1822
-#, fuzzy
-#| msgid "Preview"
 msgid "Preview clip"
-msgstr "Vorschau"
+msgstr "Vorschau-Clip"
 
 #: media_files/admin.py:1823
 msgid "Not linked to license; not counted as a version."
-msgstr ""
+msgstr "Nicht mit einer Freistellung verknüpft; zählt nicht als Version."
 
 #: media_files/admin.py:1898
 msgid "DUPLICATE VERSION"
@@ -509,6 +503,8 @@ msgstr "Duplikatstatus"
 #: media_files/admin.py:1917
 msgid "This record is a preview clip (not linked to license). Full versions:"
 msgstr ""
+"Dieser Eintrag ist ein Vorschau-Clip (nicht mit einer Freistellung "
+"verknüpft). Vollständige Versionen:"
 
 #: media_files/admin.py:1922
 msgid "No other versions"
@@ -516,7 +512,7 @@ msgstr "Keine weiteren Versionen"
 
 #: media_files/admin.py:1924
 msgid "No full versions for this number."
-msgstr ""
+msgstr "Zu dieser Nummer gibt es keine vollständigen Versionen."
 
 #: media_files/admin.py:1996
 msgid "Created"
@@ -596,10 +592,8 @@ msgid "Delete duplicate versions (keep best quality)"
 msgstr "Duplizierte Versionen löschen (beste Qualität behalten)"
 
 #: media_files/admin.py:2505
-#, fuzzy
-#| msgid "Delete duplicate versions (keep best quality)"
 msgid "Delete archive duplicate versions (keep best archive)"
-msgstr "Archiv-Duplikatversionen löschen (bestes Archiv behalten)"
+msgstr "Doppelte Versionen im Archiv löschen (die beste bleibt)"
 
 #: media_files/admin.py:2511 media_files/admin.py:2860
 #: media_files/admin.py:2908
@@ -825,8 +819,8 @@ msgid "System Management"
 msgstr "Systemverwaltung"
 
 #: media_files/admin.py:3723
-msgid "Vorschau"
-msgstr ""
+msgid "Preview picture"
+msgstr "Vorschau"
 
 #: media_files/admin_commands.py:51
 msgid "Permission denied"
@@ -1167,14 +1161,16 @@ msgstr "Neue VideoFile-ID: {id}"
 #: media_files/migrations/0029_coveroverlay_draw_title.py:21
 #: media_files/models.py:1030
 msgid ""
-"Aus, wenn die Grafik bereits Text enthält oder dieser Cover-Typ ohne Lizenz-"
-"Titel gerendert werden soll."
+"Off if the graphic already contains text or this kind of cover should "
+"have no license title."
 msgstr ""
+"Aus, wenn die Grafik bereits Text enthält oder dieser Cover-Typ ohne "
+"Lizenz-Titel gerendert werden soll."
 
 #: media_files/migrations/0029_coveroverlay_draw_title.py:23
 #: media_files/models.py:1029
-msgid "Titel zeichnen"
-msgstr ""
+msgid "Draw the title"
+msgstr "Titel zeichnen"
 
 #: media_files/models.py:15
 #: media_files/templates/admin/media_files/preset_editor.html:872
@@ -1426,15 +1422,15 @@ msgid "Manually marked as primary version (overrides automatic selection)"
 msgstr "Manuell als Hauptversion markiert (überschreibt automatische Auswahl)"
 
 #: media_files/models.py:189
-#, fuzzy
-#| msgid "Primary versions"
 msgid "Preview version"
-msgstr "Primärversionen"
+msgstr "Vorschau-Version"
 
 #: media_files/models.py:190
 msgid ""
 "Short preview clip (e.g. 10s); not a full version, not linked to license"
 msgstr ""
+"Kurzer Vorschau-Clip (z. B. 10 s); keine vollständige Version, nicht mit "
+"einer Freistellung verknüpft"
 
 #: media_files/models.py:207
 msgid "Last Scanned"
@@ -1801,108 +1797,132 @@ msgstr ""
 "(tools.VideoEncodePreset oder JSON)."
 
 #: media_files/models.py:790
-msgid "Cover-Generierung aktiviert"
-msgstr ""
+msgid "Generate covers"
+msgstr "Cover-Generierung aktiviert"
 
 #: media_files/models.py:791
 msgid ""
+"Generates cover images (thumbnails) automatically from a frame of the "
+"video, the data of the license and the branding."
+msgstr ""
 "Erzeugt automatisch Cover-Bilder (Thumbnails) aus einem Videobild sowie "
 "Lizenz-Metadaten und Branding."
-msgstr ""
 
 #: media_files/models.py:798
-msgid "Cover-Logo"
-msgstr ""
+msgid "Logo on covers"
+msgstr "Cover-Logo"
 
 #: media_files/models.py:799
 msgid ""
-"Logo (PNG mit Transparenz), das auf die Cover gezeichnet wird — hier direkt "
-"hochladen. Leer: Logo der Organisation, sonst das Logo des Servers; ohne "
-"beides kein Logo."
+"Logo (PNG with transparency) drawn on the covers; upload it here. Empty: "
+"the logo of the organization, else the logo of the server; without both "
+"no logo."
 msgstr ""
+"Logo (PNG mit Transparenz), das auf die Cover gezeichnet wird — hier "
+"direkt hochladen. Leer: Logo der Organisation, sonst das Logo des "
+"Servers; ohne beides kein Logo."
 
 #: media_files/models.py:806
-msgid "Cover-Logo-Pfad (manuell)"
-msgstr ""
+msgid "Path of the cover logo (manual)"
+msgstr "Cover-Logo-Pfad (manuell)"
 
 #: media_files/models.py:807
 msgid ""
+"Optional absolute path on the server instead of an upload. Only used when "
+"no logo is uploaded above."
+msgstr ""
 "Optionaler absoluter Server-Pfad als Alternative zum Upload. Wird nur "
 "verwendet, wenn oben kein Logo hochgeladen ist."
-msgstr ""
 
 #: media_files/models.py:814
-msgid "Cover-Schriftart Titel"
-msgstr ""
+msgid "Cover font for titles"
+msgstr "Cover-Schriftart Titel"
 
 #: media_files/models.py:815
 msgid ""
-"Absoluter Pfad zu einer .ttf-Schrift für Überschriften. Leer lassen, um die "
-"mitgelieferte Standardschrift (Roboto-Bold) zu verwenden."
+"Absolute path of a .ttf font for headings. Leave empty to use the font "
+"that comes with OK-Tools (Roboto-Bold)."
 msgstr ""
+"Absoluter Pfad zu einer .ttf-Schrift für Überschriften. Leer lassen, um "
+"die mitgelieferte Standardschrift (Roboto-Bold) zu verwenden."
 
 #: media_files/models.py:822
-msgid "Cover-Schriftart Fließtext"
-msgstr ""
+msgid "Cover font for body text"
+msgstr "Cover-Schriftart Fließtext"
 
 #: media_files/models.py:823
 msgid ""
-"Absoluter Pfad zu einer .ttf-Schrift für Fließtext (Autor, Untertitel). Leer "
-"lassen, um die mitgelieferte Standardschrift (Roboto-Regular) zu verwenden."
+"Absolute path of a .ttf font for body text (author, subtitle). Leave "
+"empty to use the font that comes with OK-Tools (Roboto-Regular)."
 msgstr ""
+"Absoluter Pfad zu einer .ttf-Schrift für Fließtext (Autor, Untertitel). "
+"Leer lassen, um die mitgelieferte Standardschrift (Roboto-Regular) zu "
+"verwenden."
 
 #: media_files/models.py:830
-msgid "Cover-Kategoriefarben"
-msgstr ""
+msgid "Cover colors of the categories"
+msgstr "Cover-Kategoriefarben"
 
 #: media_files/models.py:831
+#, python-brace-format
 msgid ""
+"Optional accent color (hex) for a category name, e.g. {\"Magazin\": "
+"\"#E6007E\"}. Categories not listed use a standard palette."
+msgstr ""
 "Optionale Zuordnung von Kategoriename zu Akzentfarbe (Hex), z. B. "
 "{\"Magazin\": \"#E6007E\"}. Nicht gelistete Kategorien verwenden eine "
 "Standardpalette."
-msgstr ""
 
 #: media_files/models.py:838 media_files/models.py:958
-msgid "Cover-Vorlagenregeln"
-msgstr ""
+msgid "Cover template rules"
+msgstr "Cover-Vorlagenregeln"
 
 #: media_files/models.py:839
+#, python-brace-format
 msgid ""
+"Optional cover template for a category name, e.g. {\"Trailer\": \"trailer\"}. "
+"Available: base, journal, trailer. Categories not listed use the template "
+"\"base\"."
+msgstr ""
 "Optionale Zuordnung von Kategoriename zu Cover-Vorlage, z. B. {\"Trailer\": "
 "\"trailer\"}. Verfügbar: base, journal, trailer. Nicht gelistete Kategorien "
 "verwenden die Vorlage \"base\"."
-msgstr ""
 
 #: media_files/models.py:849
-msgid "Cover-Speicherort"
-msgstr ""
+msgid "Storage location of covers"
+msgstr "Cover-Speicherort"
 
 #: media_files/models.py:850
 msgid ""
+"Connected storage location the covers are written to. Preferred to a "
+"manual path."
+msgstr ""
 "Verbundener Speicherort, in den die Cover geschrieben werden. Bevorzugt "
 "gegenüber einem manuellen Pfad."
-msgstr ""
 
 #: media_files/models.py:856
-msgid "Cover-Unterordner"
-msgstr ""
+msgid "Subfolder for covers"
+msgstr "Cover-Unterordner"
 
 #: media_files/models.py:857
-msgid ""
+msgid "Optional subfolder in the chosen storage location (e.g. \"covers\")."
+msgstr ""
 "Optionaler Unterordner innerhalb des gewählten Speicherorts (z. B. "
 "\"covers\")."
-msgstr ""
 
 #: media_files/models.py:863
-msgid "Cover-Ausgabeverzeichnis (manuell)"
-msgstr ""
+msgid "Output folder of covers (manual)"
+msgstr "Cover-Ausgabeverzeichnis (manuell)"
 
 #: media_files/models.py:864
 msgid ""
-"Manueller Pfad als Alternative zum Speicherort. Wird nur verwendet, wenn "
-"kein Cover-Speicherort gewählt ist. Leer lassen, um den Thumbnail-Pfad des "
-"austausch-Exports zu verwenden."
+"Manual path instead of a storage location. Only used when no storage "
+"location for covers is chosen. Leave empty to use the thumbnail path of "
+"the exchange export."
 msgstr ""
+"Manueller Pfad als Alternative zum Speicherort. Wird nur verwendet, wenn "
+"kein Cover-Speicherort gewählt ist. Leer lassen, um den Thumbnail-Pfad "
+"des austausch-Exports zu verwenden."
 
 #: media_files/models.py:870 media_files/models.py:871
 #: media_files/models.py:875
@@ -1910,207 +1930,231 @@ msgid "Media Files Configuration"
 msgstr "Mediendateien-Konfiguration"
 
 #: media_files/models.py:898
-msgid "Serie (Regex auf Titel)"
-msgstr ""
+msgid "Series (regex on the title)"
+msgstr "Serie (Regex auf Titel)"
 
 #: media_files/models.py:899
-msgid "Kategorie (Regex auf Kategoriename)"
-msgstr ""
+msgid "Category (regex on the category name)"
+msgstr "Kategorie (Regex auf Kategoriename)"
 
 #: media_files/models.py:900
-msgid "Kanal-Standard (trifft immer zu)"
-msgstr ""
+msgid "Standard of the channel (always matches)"
+msgstr "Kanal-Standard (trifft immer zu)"
 
 #: media_files/models.py:903
-msgid "Basis"
-msgstr ""
+msgid "Basic"
+msgstr "Basis"
 
 #: media_files/models.py:904
-msgid "Journal (große Folgennummer)"
-msgstr ""
+msgid "Journal (large episode number)"
+msgstr "Journal (große Folgennummer)"
 
 #: media_files/models.py:905
-msgid "Trailer (cineastisch)"
-msgstr ""
+msgid "Trailer (cinematic)"
+msgstr "Trailer (cineastisch)"
 
 #: media_files/models.py:911
-msgid "Sprechende Bezeichnung für diese Regel."
-msgstr ""
+msgid "A name that tells what this rule is for."
+msgstr "Sprechende Bezeichnung für diese Regel."
 
 #: media_files/models.py:917 media_files/models.py:1069
-msgid "Geltungsbereich"
-msgstr ""
+msgid "Applies to"
+msgstr "Geltungsbereich"
 
 #: media_files/models.py:922 media_files/models.py:1074
-msgid "Suchmuster"
-msgstr ""
+msgid "Search pattern"
+msgstr "Suchmuster"
 
 #: media_files/models.py:923
 msgid ""
+"Regular expression. \"Series\" is compared with the title of the license, "
+"\"Category\" with the name of the category. Leave empty for a standard rule "
+"of the channel."
+msgstr ""
 "Regulärer Ausdruck. Bei \"Serie\" wird gegen den Lizenztitel geprüft, bei "
 "\"Kategorie\" gegen den Kategorienamen. Für eine Kanal-Standardregel leer "
 "lassen."
-msgstr ""
 
 #: media_files/models.py:931
-msgid "Vorlage"
-msgstr ""
+msgid "Cover template"
+msgstr "Vorlage"
 
 #: media_files/models.py:936
-msgid "Theme-Überschreibungen"
-msgstr ""
+msgid "Theme overrides"
+msgstr "Theme-Überschreibungen"
 
 #: media_files/models.py:937
+#, python-brace-format
 msgid ""
+"Optional overrides, e.g. {\"accent\": \"#FF6B00\", \"background_style\": "
+"\"cinematic\"}. background_style: bottom, bottom_left or cinematic."
+msgstr ""
 "Optionale Überschreibungen, z. B. {\"accent\": \"#FF6B00\", "
 "\"background_style\": \"cinematic\"}. background_style: bottom, bottom_left "
 "oder cinematic."
-msgstr ""
 
 #: media_files/models.py:943 media_files/models.py:1102
-msgid "Priorität"
-msgstr ""
+msgid "Order of precedence"
+msgstr "Priorität"
 
 #: media_files/models.py:944
-msgid "Kleinere Zahlen werden zuerst ausgewertet (höhere Priorität)."
-msgstr ""
+msgid "Smaller numbers are evaluated first (higher priority)."
+msgstr "Kleinere Zahlen werden zuerst ausgewertet (höhere Priorität)."
 
 #: media_files/models.py:948 media_files/models.py:1035
 #: media_files/models.py:1107
-msgid "Aktiv"
-msgstr ""
+msgid "In use"
+msgstr "Aktiv"
 
 #: media_files/models.py:957
-msgid "Cover-Vorlagenregel"
-msgstr ""
+msgid "Cover template rule"
+msgstr "Cover-Vorlagenregel"
 
 #: media_files/models.py:981 media_files/models.py:1081
 msgid "Pool"
-msgstr ""
+msgstr "Pool"
 
 #: media_files/models.py:982
 msgid ""
-"Gruppenname, z. B. \"podcast\". Eine Regel ordnet ein Suchmuster diesem Pool "
-"zu."
+"Name of the group, e.g. \"podcast\". A rule links a search pattern to this "
+"pool."
 msgstr ""
+"Gruppenname, z. B. \"podcast\". Eine Regel ordnet ein Suchmuster diesem "
+"Pool zu."
 
 #: media_files/models.py:987
-msgid "Grafik (PNG/SVG)"
-msgstr ""
+msgid "Graphic (PNG/SVG)"
+msgstr "Grafik (PNG/SVG)"
 
 #: media_files/models.py:988
-msgid "Transparentes PNG oder SVG, 16:9 (z. B. 1280×720)."
-msgstr ""
+msgid "Transparent PNG or SVG, 16:9 (e.g. 1280×720)."
+msgstr "Transparentes PNG oder SVG, 16:9 (z. B. 1280×720)."
 
 #: media_files/models.py:993
-msgid "Textbereich"
-msgstr ""
+msgid "Text area"
+msgstr "Textbereich"
 
 #: media_files/models.py:994
+#, python-brace-format
 msgid ""
-"Optional, wo Titel/Autor gezeichnet werden, z. B. {\"x\": 56, \"y\": 470, "
-"\"w\": 1168, \"h\": 180, \"align\": \"left\", \"color\": \"#FFFFFF\"}. Leer "
-"= unten zentriert."
+"Optional: where title and author are drawn, e.g. {\"x\": 56, \"y\": 470, \"w\": "
+"1168, \"h\": 180, \"align\": \"left\", \"color\": \"#FFFFFF\"}. Empty = centered at "
+"the bottom."
 msgstr ""
+"Optional, wo Titel/Autor gezeichnet werden, z. B. {\"x\": 56, \"y\": 470, "
+"\"w\": 1168, \"h\": 180, \"align\": \"left\", \"color\": \"#FFFFFF\"}. Leer = unten "
+"zentriert."
 
 #: media_files/models.py:1001
-msgid "Logo-Bereich"
-msgstr ""
+msgid "Logo area"
+msgstr "Logo-Bereich"
 
 #: media_files/models.py:1002
+#, python-brace-format
 msgid ""
-"Optional, Position/Größe des Logos, z. B. {\"x\": 950, \"y\": 40, \"w\": "
-"260}. Leer = oben rechts."
+"Optional: position and size of the logo, e.g. {\"x\": 950, \"y\": 40, \"w\": "
+"260}. Empty = top right."
 msgstr ""
+"Optional, Position/Größe des Logos, z. B. {\"x\": 950, \"y\": 40, \"w\": 260}. "
+"Leer = oben rechts."
 
 #: media_files/models.py:1008
-msgid "Akzentfarbe"
-msgstr ""
+msgid "Accent color"
+msgstr "Akzentfarbe"
 
 #: media_files/models.py:1009
-msgid "Optionaler Hex-Wert, z. B. \"#E6007E\"."
-msgstr ""
+msgid "Optional hex value, e.g. \"#E6007E\"."
+msgstr "Optionaler Hex-Wert, z. B. \"#E6007E\"."
 
 #: media_files/models.py:1013
-msgid "Videobild verwenden"
-msgstr ""
+msgid "Use a frame of the video"
+msgstr "Videobild verwenden"
 
 #: media_files/models.py:1014
 msgid ""
+"Off: the graphic on a plain background instead of a frame of the video "
+"(for designs that fill the picture)."
+msgstr ""
 "Aus: Grafik auf einfarbigem Hintergrund statt auf einem Videobild (für "
 "vollflächige Designs)."
-msgstr ""
 
 #: media_files/models.py:1019
-msgid "Videobild abdunkeln"
-msgstr ""
+msgid "Darken the frame"
+msgstr "Videobild abdunkeln"
 
 #: media_files/models.py:1020
-msgid "Unteren Bildbereich abdunkeln, damit Text lesbar bleibt."
-msgstr ""
+msgid "Darken the lower part of the picture so that text stays readable."
+msgstr "Unteren Bildbereich abdunkeln, damit Text lesbar bleibt."
 
 #: media_files/models.py:1024
-msgid "Logo zeichnen"
-msgstr ""
+msgid "Draw the logo"
+msgstr "Logo zeichnen"
 
 #: media_files/models.py:1025
-msgid "Aus, wenn die Grafik bereits ein Logo enthält."
-msgstr ""
+msgid "Off if the graphic already contains a logo."
+msgstr "Aus, wenn die Grafik bereits ein Logo enthält."
 
 #: media_files/models.py:1043
-msgid "Cover-Grafik"
-msgstr ""
+msgid "Cover graphic"
+msgstr "Cover-Grafik"
 
 #: media_files/models.py:1044
-msgid "Cover-Grafiken"
-msgstr ""
+msgid "Cover graphics"
+msgstr "Cover-Grafiken"
 
 #: media_files/models.py:1057
-msgid "Zufällig (ein stabiler Treffer pro Nummer)"
-msgstr ""
+msgid "Random (always the same one for a number)"
+msgstr "Zufällig (ein stabiler Treffer pro Nummer)"
 
 #: media_files/models.py:1058
-msgid "Alle (Varianten + Kontaktbogen zur Auswahl)"
-msgstr ""
+msgid "All (variants and a contact sheet to choose from)"
+msgstr "Alle (Varianten + Kontaktbogen zur Auswahl)"
 
 #: media_files/models.py:1075
 msgid ""
+"Regular expression, e.g. \"Podcast\". \"Series\" is compared with the title, "
+"\"Category\" with the name of the category."
+msgstr ""
 "Regulärer Ausdruck, z. B. \"Podcast\". Bei \"Serie\" gegen den Titel, bei "
 "\"Kategorie\" gegen den Kategorienamen."
-msgstr ""
 
 #: media_files/models.py:1082
 msgid ""
-"Cover-Grafik-Pool (Gruppenname). Wird verwendet, wenn unten keine konkreten "
-"Grafiken ausgewählt sind."
+"Pool of cover graphics (name of the group). Used when no graphics are "
+"chosen below."
 msgstr ""
+"Cover-Grafik-Pool (Gruppenname). Wird verwendet, wenn unten keine "
+"konkreten Grafiken ausgewählt sind."
 
 #: media_files/models.py:1089
-msgid "Grafiken (konkret)"
-msgstr ""
+msgid "Particular graphics"
+msgstr "Grafiken (konkret)"
 
 #: media_files/models.py:1090
 msgid ""
-"Konkrete Grafiken für diese Regel. Wenn gesetzt, hat dies Vorrang vor dem "
-"Pool — so kann dieselbe Grafik in mehreren Regeln vorkommen (z. B. 1, 3, 5 "
-"für Podcasts; 2, 3 für Familie)."
+"Particular graphics for this rule. They take precedence over the pool, so "
+"one graphic can be used in several rules (e.g. 1, 3, 5 for podcasts; 2, 3 "
+"for family)."
 msgstr ""
+"Konkrete Grafiken für diese Regel. Wenn gesetzt, hat dies Vorrang vor dem "
+"Pool — so kann dieselbe Grafik in mehreren Regeln vorkommen (z. B. 1, 3, "
+"5 für Podcasts; 2, 3 für Familie)."
 
 #: media_files/models.py:1098
-msgid "Auswahlmodus"
-msgstr ""
+msgid "Way of choosing"
+msgstr "Auswahlmodus"
 
 #: media_files/models.py:1103
-msgid "Kleinere Zahlen zuerst. Grafikregeln gehen Vorlagenregeln vor."
-msgstr ""
+msgid "Smaller numbers first. Graphic rules come before template rules."
+msgstr "Kleinere Zahlen zuerst. Grafikregeln gehen Vorlagenregeln vor."
 
 #: media_files/models.py:1113
-msgid "Cover-Grafikregel"
-msgstr ""
+msgid "Cover graphic rule"
+msgstr "Cover-Grafikregel"
 
 #: media_files/models.py:1114
-msgid "Cover-Grafikregeln"
-msgstr ""
+msgid "Cover graphic rules"
+msgstr "Cover-Grafikregeln"
 
 #: media_files/rendering/ffmpeg.py:102
 #, python-brace-format
@@ -2162,7 +2206,7 @@ msgstr "Videodauer für Vorschau-Rendering konnte nicht bestimmt werden."
 
 #: media_files/rendering/templates.py:71
 #: media_files/templates/media_files/render_video_admin.html:611
-msgid "Sendeverantwortung"
+msgid "Broadcast responsibility"
 msgstr "Sendeverantwortung"
 
 #: media_files/templates/admin/media_files/preset_editor.html:4
@@ -2325,10 +2369,8 @@ msgid "Unknown error"
 msgstr "Unbekannter Fehler"
 
 #: media_files/templates/admin/media_files/storagelocation/change_list.html:115
-#, fuzzy
-#| msgid "View Task Results"
 msgid "Task Results"
-msgstr "Aufgabenergebnisse anzeigen"
+msgstr "Aufgabenergebnisse"
 
 #: media_files/templates/admin/media_files/storagelocation/change_list.html:116
 msgid "Open task results page?"
@@ -2344,7 +2386,7 @@ msgstr "Abbrechen"
 
 #: media_files/templates/admin/media_files/storagelocation/change_list.html:119
 msgid "Open"
-msgstr ""
+msgstr "Offen"
 
 #: media_files/templates/admin/media_files/storagelocation/change_list.html:144
 msgid "Scanning..."
@@ -2466,73 +2508,6 @@ msgstr "Scan starten"
 msgid "Home"
 msgstr "Start"
 
-#: media_files/templates/admin/media_files/storagelocation/delete_confirmation.html:43
-msgid "Insufficient permissions"
-msgstr ""
-
-#: media_files/templates/admin/media_files/storagelocation/delete_confirmation.html:48
-#, fuzzy, python-format
-#| msgid ""
-#| "Deleting the selected %(objects_name)s would result in deleting related "
-#| "objects, but your account doesn't have permission to delete the following "
-#| "types of objects:"
-msgid ""
-"Deleting the %(object_name)s '%(escaped_object)s' would result in deleting "
-"related objects, but your account doesn't have permission to delete the "
-"following types of objects:"
-msgstr ""
-"Das Löschen der ausgewählten %(objects_name)s würde zum Löschen verknüpfter "
-"Objekte führen, aber Ihr Konto hat keine Genehmigung zum Löschen der "
-"folgenden Objekttypen:"
-
-#: media_files/templates/admin/media_files/storagelocation/delete_confirmation.html:55
-#: media_files/templates/admin/media_files/storagelocation/delete_confirmation.html:79
-msgid "Go back"
-msgstr ""
-
-#: media_files/templates/admin/media_files/storagelocation/delete_confirmation.html:66
-#, fuzzy
-#| msgid "Confirm and delete"
-msgid "Cannot delete"
-msgstr "Genehmigen und löschen"
-
-#: media_files/templates/admin/media_files/storagelocation/delete_confirmation.html:71
-#: media_files/templates/admin/media_files/storagelocation/delete_confirmation.html:94
-#, fuzzy
-#| msgid "Objects"
-msgid "Object"
-msgstr "Objekte"
-
-#: media_files/templates/admin/media_files/storagelocation/delete_confirmation.html:72
-#, fuzzy, python-format
-#| msgid ""
-#| "Deleting the selected %(objects_name)s would require deleting the "
-#| "following protected related objects:"
-msgid ""
-"Deleting the %(object_name)s '%(escaped_object)s' would require deleting the "
-"following protected related objects:"
-msgstr ""
-"Das Löschen der ausgewählten %(objects_name)s erfordert das Löschen der "
-"folgenden geschützten verknüpften Objekte:"
-
-#: media_files/templates/admin/media_files/storagelocation/delete_confirmation.html:89
-#, fuzzy
-#| msgid "Confirm and delete"
-msgid "Confirm deletion"
-msgstr "Genehmigen und löschen"
-
-#: media_files/templates/admin/media_files/storagelocation/delete_confirmation.html:95
-#, fuzzy, python-format
-#| msgid ""
-#| "Are you sure you want to delete the selected %(objects_name)s? All of the "
-#| "following objects and their related items will be deleted:"
-msgid ""
-"Are you sure you want to delete the %(object_name)s \"%(escaped_object)s\"? "
-"All of the following related items will be deleted:"
-msgstr ""
-"Sind Sie sicher, dass Sie die ausgewählten %(objects_name)s löschen möchten? "
-"Alle unten aufgeführten Objekte und dazugehörigen Einträge werden gelöscht:"
-
 #: media_files/templates/admin/media_files/storagelocation/delete_confirmation.html:105
 #: media_files/templates/admin/media_files/videofile/delete_selected_confirmation.html:56
 msgid "No, take me back"
@@ -2649,12 +2624,6 @@ msgstr "Geplante Löschungen"
 #: media_files/templates/admin/media_files/videofile/force_archive_delete_confirm.html:19
 msgid "file(s)"
 msgstr "Datei(en)"
-
-#: media_files/templates/admin/media_files/videofile/force_archive_delete_confirm.html:19
-#, fuzzy
-#| msgid "Number"
-msgid "number(s)"
-msgstr "Nummer(n)"
 
 #: media_files/templates/admin/media_files/videofile/force_archive_delete_confirm.html:37
 msgid "Confirm and delete"
@@ -3555,6 +3524,212 @@ msgstr "Die Datei ist gerade nicht auf dem Speicher erreichbar."
 #: media_files/broadcast_check.py
 msgid "The conversion could not be started."
 msgstr "Die Umwandlung ließ sich nicht starten."
+
+#: media_files/models.py
+msgid "Font of the title"
+msgstr "Schrift Titel"
+
+#: media_files/models.py
+msgid ""
+"Optional TTF/OTF for this graphic only. Empty = font from the media files "
+"settings."
+msgstr ""
+"Optional, TTF/OTF nur für diese Grafik. Leer = Schrift aus den "
+"Media-Files-Einstellungen."
+
+#: media_files/models.py
+msgid "Font of the author"
+msgstr "Schrift Autor"
+
+#: media_files/models.py
+msgid "Optional TTF/OTF for the line below the title."
+msgstr "Optional, TTF/OTF für die Zeile unter dem Titel."
+
+#: media_files/models.py
+msgid "Color of the author"
+msgstr "Farbe Autor"
+
+#: media_files/models.py
+msgid ""
+"Optional hex value for the line below the title. Empty = color of the "
+"title."
+msgstr ""
+"Optionaler Hex-Wert für die Zeile unter dem Titel. Leer = Farbe des "
+"Titels."
+
+#: media_files/models.py
+msgid "Title in capital letters"
+msgstr "Titel in Großbuchstaben"
+
+#: media_files/models.py
+msgid "Outline around light text"
+msgstr "Kontur um hellen Text"
+
+#: media_files/models.py
+msgid ""
+"Off if the text stands on an area of its own in the graphic and needs no "
+"outline."
+msgstr ""
+"Aus, wenn der Text auf einer eigenen Fläche der Grafik steht und keine "
+"Kontur braucht."
+
+#: media_files/models.py
+msgid "Largest title font size (px)"
+msgstr "Größte Titelschrift (px)"
+
+#: media_files/models.py
+msgid "Optional. Empty = as large as the text area allows."
+msgstr "Optional. Leer = so groß, wie der Textbereich erlaubt."
+
+#: media_files/admin.py
+msgid "Choose a picture or save to mark the areas."
+msgstr "Bild auswählen oder speichern, um die Bereiche zu markieren."
+
+#: media_files/admin.py
+msgid "Alignment"
+msgstr "Ausrichtung"
+
+#: media_files/admin.py
+msgid "left"
+msgstr "links"
+
+#: media_files/admin.py
+msgid "centered"
+msgstr "zentriert"
+
+#: media_files/admin.py
+msgid "right"
+msgstr "rechts"
+
+#: media_files/admin.py
+msgid "Vertical"
+msgstr "Vertikal"
+
+#: media_files/admin.py
+msgid "at the top"
+msgstr "oben"
+
+#: media_files/admin.py
+msgid "in the middle"
+msgstr "Mitte"
+
+#: media_files/admin.py
+msgid "at the bottom"
+msgstr "unten"
+
+#: media_files/admin.py
+msgid "Color"
+msgstr "Farbe"
+
+#: media_files/admin.py
+msgid "Logo"
+msgstr "Logo"
+
+#: media_files/admin.py
+msgid "Preview of the title"
+msgstr "Titel-Vorschau"
+
+#: media_files/admin.py
+#, python-format
+msgid "%(name)s: connection works"
+msgstr "%(name)s: Verbindung funktioniert"
+
+#: media_files/admin.py
+#, python-format
+msgid "%(name)s: the path cannot be opened"
+msgstr "%(name)s: Der Pfad ist nicht erreichbar"
+
+#: media_files/admin.py
+#, python-format
+msgid "%(number)s: cannot be copied – %(reason)s"
+msgstr "%(number)s: Kopieren nicht möglich – %(reason)s"
+
+#: media_files/admin.py
+#, python-format
+msgid "%(count)s video(s) copied to playout."
+msgstr "%(count)s Video(s) zur Sendeabwicklung kopiert."
+
+#: media_files/admin.py
+#, python-format
+msgid "%(count)s video(s) failed or are already in playout."
+msgstr "%(count)s Video(s) fehlgeschlagen oder schon in der Sendeabwicklung."
+
+#: media_files/admin.py
+#, python-format
+msgid "Metadata of %(count)s video(s) updated."
+msgstr "Metadaten von %(count)s Video(s) aktualisiert."
+
+#: media_files/admin.py
+#, python-format
+msgid "%(count)s error(s) occurred."
+msgstr "%(count)s Fehler aufgetreten."
+
+#: media_files/admin.py
+#, python-format
+msgid "%(number)s: no checksum stored"
+msgstr "%(number)s: Keine Prüfsumme gespeichert"
+
+#: media_files/admin.py
+#, python-format
+msgid "%(count)s video(s) checked, all unchanged."
+msgstr "%(count)s Video(s) geprüft und unverändert."
+
+#: media_files/admin.py
+#, python-format
+msgid "%(count)s video(s) failed the check."
+msgstr "%(count)s Video(s) haben die Prüfung nicht bestanden."
+
+#: media_files/admin.py
+#, python-format
+msgid "%(count)s duplicate(s) deleted, %(kept)s primary version(s) kept."
+msgstr "%(count)s Duplikat(e) gelöscht, %(kept)s Hauptversion(en) behalten."
+
+#: media_files/admin.py
+#, python-format
+msgid "%(number)s: not in the playout storage, skipped"
+msgstr "%(number)s: Liegt nicht in der Sendeabwicklung, übersprungen"
+
+#: media_files/admin.py
+#, python-format
+msgid "%(number)s: still in use by the playout system"
+msgstr "%(number)s: Wird noch von der Sendeabwicklung verwendet"
+
+#: media_files/admin.py
+#, python-format
+msgid "%(number)s: the file is locked, still in use"
+msgstr "%(number)s: Die Datei ist gesperrt und wird noch verwendet"
+
+#: media_files/admin.py
+#, python-format
+msgid "%(count)s video(s) moved to the archive."
+msgstr "%(count)s Video(s) ins Archiv verschoben."
+
+#: media_files/admin.py
+#, python-format
+msgid "%(count)s video(s) skipped (still in use)."
+msgstr "%(count)s Video(s) übersprungen (werden noch verwendet)."
+
+#: media_files/admin.py
+#, python-format
+msgid "%(count)s video(s) could not be moved."
+msgstr "%(count)s Video(s) konnten nicht verschoben werden."
+
+#: media_files/admin.py
+#, python-format
+msgid "%(number)s: error: %(error)s"
+msgstr "%(number)s: Fehler: %(error)s"
+
+#: media_files/models.py
+msgid "File size (MB)"
+msgstr "Dateigröße (MB)"
+
+#: media_files/admin.py
+msgid "Corner"
+msgstr "Ecke"
+
+#: media_files/admin.py
+msgid "Put the logo into this corner"
+msgstr "Logo in diese Ecke"
 
 #~ msgid "Check task results for progress"
 #~ msgstr "Überprüfen Sie die Aufgabenresultate für den Fortschritt"

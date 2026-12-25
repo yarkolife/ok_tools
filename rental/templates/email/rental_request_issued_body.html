@@ -5,21 +5,21 @@
 <meta charset="utf-8">
 </head>
 <body style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-<h2>{% blocktrans with user_name=user_name %}Hallo {{ user_name }},{% endblocktrans %}</h2>
+<h2>{% blocktrans with user_name=user_name %}Hello {{ user_name }},{% endblocktrans %}</h2>
 
-<p>{% blocktrans with rental_id=rental_id ok_name=ok_name %}Deine Ausleihe #{{ rental_id }} im {{ ok_name }} wurde ausgegeben und ist zur Abholung bereit.{% endblocktrans %}</p>
+<p>{% blocktrans with rental_id=rental_id ok_name=ok_name %}Your rental #{{ rental_id }} at {{ ok_name }} has been issued and is ready for pickup.{% endblocktrans %}</p>
 
-<h3>{% trans "Ausleihdetails" %}:</h3>
+<h3>{% trans "Details of the rental" %}:</h3>
 <table style="border-collapse: collapse; width: 100%;">
-<tr><td style="padding: 4px 8px;"><strong>{% trans "Projekt" %}:</strong></td><td style="padding: 4px 8px;">{{ project_name }}</td></tr>
-<tr><td style="padding: 4px 8px;"><strong>{% trans "Zeitraum" %}:</strong></td><td style="padding: 4px 8px;">{{ start|date:"d.m.Y H:i" }} – {{ end|date:"d.m.Y H:i" }}</td></tr>
+<tr><td style="padding: 4px 8px;"><strong>{% trans "Project" %}:</strong></td><td style="padding: 4px 8px;">{{ project_name }}</td></tr>
+<tr><td style="padding: 4px 8px;"><strong>{% trans "Rental period" %}:</strong></td><td style="padding: 4px 8px;">{{ start|date:"d.m.Y H:i" }} – {{ end|date:"d.m.Y H:i" }}</td></tr>
 {% if actual_start %}
-<tr><td style="padding: 4px 8px;"><strong>{% trans "Ausgegeben am" %}:</strong></td><td style="padding: 4px 8px;">{{ actual_start|date:"d.m.Y H:i" }}</td></tr>
+<tr><td style="padding: 4px 8px;"><strong>{% trans "Issued on" %}:</strong></td><td style="padding: 4px 8px;">{{ actual_start|date:"d.m.Y H:i" }}</td></tr>
 {% endif %}
 </table>
 
 {% if items %}
-<h3>{% blocktrans with items_total=items_total %}Equipment ({{ items_total }} Geräte):{% endblocktrans %}</h3>
+<h3>{% blocktrans with items_total=items_total %}Equipment ({{ items_total }} devices):{% endblocktrans %}</h3>
 <ul>
 {% for item in items %}
 <li>{{ item.quantity }} x {{ item.name }}</li>
@@ -28,7 +28,7 @@
 {% endif %}
 
 {% if rooms %}
-<h3>{% blocktrans with rooms_total=rooms_total %}Räume ({{ rooms_total }}):{% endblocktrans %}</h3>
+<h3>{% blocktrans with rooms_total=rooms_total %}Rooms ({{ rooms_total }}):{% endblocktrans %}</h3>
 <ul>
 {% for room in rooms %}
 <li>{{ room.name }}{% if room.start and room.end %}, {{ room.start|date:"d.m.Y H:i" }} – {{ room.end|date:"d.m.Y H:i" }}{% endif %}</li>
@@ -36,13 +36,13 @@
 </ul>
 {% endif %}
 
-<p><strong>{% trans "Bitte gehe sorgfältig mit dem Equipment um und gib es rechtzeitig zurück." %}</strong></p>
+<p><strong>{% trans "Please handle the equipment with care and return it on time." %}</strong></p>
 {% if end %}
-<p>{% blocktrans with end=end %}Rückgabe bis: {{ end }}{% endblocktrans %}</p>
+<p>{% blocktrans with end=end %}Return by: {{ end }}{% endblocktrans %}</p>
 {% endif %}
 
-<p>{% trans "Bei Fragen kontaktiere uns bitte." %}<br>
-{% if contact_email %}{% blocktrans with contact_email=contact_email %}E-Mail: {{ contact_email }}{% endblocktrans %}<br>{% endif %}
+<p>{% trans "If you have questions, please contact us." %}<br>
+{% if contact_email %}{% blocktrans with contact_email=contact_email %}Email: {{ contact_email }}{% endblocktrans %}<br>{% endif %}
 {% if ok_phone %}{% blocktrans with ok_phone=ok_phone %}Tel: {{ ok_phone }}{% endblocktrans %}<br>{% endif %}
 {% if ok_address %}{{ ok_address }}<br>{% endif %}
 {% if ok_website %}{% blocktrans with ok_website=ok_website %}Web: {{ ok_website }}{% endblocktrans %}<br>{% endif %}

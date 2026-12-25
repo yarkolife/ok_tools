@@ -114,7 +114,7 @@ function EquipmentSetsScreen({ initial }) {
                     className="btn btn-ghost btn-sm ms-2"
                     style={{padding: '2px 8px', fontSize: 12}}
                     onClick={() => handleDelete(s.id, s.name)}
-                    title={t('sets.delete', 'Löschen')}
+                    title={t('sets.delete', 'Delete')}
                   >
                     <i className="fas fa-trash" style={{color: 'var(--accent-red)'}}></i>
                   </button>
@@ -222,7 +222,7 @@ function CreateSetForm({ urls, onCreated, onCancel, submitting, setSubmitting })
     <div className="surface mb-3" style={{padding: 20, borderRadius: 12}}>
       <div className="section-head mb-3">
         <i className="fas fa-layer-group me-2" style={{color: 'var(--brand)'}}></i>
-        <span>{t('sets.create_title', 'Gerätesatz erstellen')}</span>
+        <span>{t('sets.create_title', 'Create Equipment Set')}</span>
       </div>
 
       {formError && (
@@ -269,7 +269,7 @@ function CreateSetForm({ urls, onCreated, onCancel, submitting, setSubmitting })
 
         {searchLoading && (
           <div className="muted tiny mt-2">
-            <i className="fas fa-spinner fa-spin me-1"></i>{t('loading', 'Suchen…')}
+            <i className="fas fa-spinner fa-spin me-1"></i>{t('loading', 'Loading…')}
           </div>
         )}
 
@@ -287,7 +287,7 @@ function CreateSetForm({ urls, onCreated, onCancel, submitting, setSubmitting })
                   <div className="muted tiny">{item.num} · {item.cat}</div>
                 </div>
                 <button className="btn btn-ghost btn-sm" style={{fontSize: 12, padding: '2px 8px'}}>
-                  <i className="fas fa-plus me-1"></i>{t('sets.add', 'Hinzufügen')}
+                  <i className="fas fa-plus me-1"></i>{t('sets.add', 'Add')}
                 </button>
               </div>
             ))}
@@ -301,7 +301,7 @@ function CreateSetForm({ urls, onCreated, onCancel, submitting, setSubmitting })
 
       {selectedItems.length > 0 && (
         <div className="mb-4">
-          <label className="form-label">{t('sets.selected_items', 'Ausgewählte Artikel')}</label>
+          <label className="form-label">{t('sets.selected_items', 'Selected items')}</label>
           <div style={{border: '1px solid var(--line)', borderRadius: 8, background:'var(--bg-elev)'}}>
             {selectedItems.map((si, idx) => (
               <div

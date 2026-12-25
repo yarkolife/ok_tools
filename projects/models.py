@@ -165,7 +165,7 @@ class Project(models.Model):
     )
 
     jugendmedienschutz = models.BooleanField(
-        _('Jugendmedienschutz'),
+        _('Protection of minors in the media'),
         blank=False,
         null=False,
     )
@@ -206,74 +206,74 @@ class Project(models.Model):
     )
 
     tn_0_bis_6 = models.IntegerField(
-        _('bis 6 Jahre'),
+        _('up to 6 years'),
         blank=False,
         null=False,
         default=0
     )
     tn_7_bis_10 = models.IntegerField(
-        _('7-10 Jahre'),
+        _('7-10 years'),
         blank=False,
         null=False,
         default=0
     )
     tn_11_bis_14 = models.IntegerField(
-        _('11-14 Jahre'),
+        _('11-14 years'),
         blank=False,
         null=False,
         default=0
     )
     tn_15_bis_18 = models.IntegerField(
-        _('15-18 Jahre'),
+        _('15-18 years'),
         blank=False,
         null=False,
         default=0
     )
     tn_19_bis_34 = models.IntegerField(
-        _('19-34 Jahre'),
+        _('19-34 years'),
         blank=False,
         null=False,
         default=0
     )
     tn_35_bis_50 = models.IntegerField(
-        _('35-50 Jahre'),
+        _('35-50 years'),
         blank=False,
         null=False,
         default=0
     )
     tn_51_bis_65 = models.IntegerField(
-        _('51-65 Jahre'),
+        _('51-65 years'),
         blank=False,
         null=False,
         default=0
     )
     tn_ueber_65 = models.IntegerField(
-        _('über 65 Jahre'),
+        _('over 65 years'),
         blank=False,
         null=False,
         default=0
     )
     tn_age_not_given = models.IntegerField(
-        _('ohne Angabe'),
+        _('not stated'),
         blank=False,
         null=False,
         default=0
     )
 
     tn_female = models.IntegerField(
-        _('weiblich'),
+        _('female participants'),
         blank=False,
         null=False,
         default=0
     )
     tn_male = models.IntegerField(
-        _('männlich'),
+        _('male participants'),
         blank=False,
         null=False,
         default=0
     )
     tn_gender_not_given = models.IntegerField(
-        _('ohne Angabe'),
+        _('not stated'),
         blank=False,
         null=False,
         default=0

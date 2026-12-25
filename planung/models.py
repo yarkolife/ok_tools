@@ -44,7 +44,7 @@ class PlanTemplate(models.Model):
     name = models.CharField(max_length=120, unique=True)
     description = models.TextField(blank=True)
     json_plan = models.JSONField(default=dict, blank=True)
-    is_active = models.BooleanField(default=True)
+    is_active = models.BooleanField(_('Active'), default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

@@ -204,15 +204,15 @@
               // Helper function for translations
               const t = (key) => {
                 const translations = {
-                  'Rental Details': 'Buchungsdetails',
-                  'User': 'Benutzer',
-                  'Project': 'Projekt',
-                  'Status': 'Status',
-                  'Period': 'Zeitraum',
-                  'Start': 'Start',
-                  'End': 'Ende',
-                  'Close': 'Schließen',
-                  'Go to Rental Process': 'Zum Buchungsprozess'
+                  'Rental Details': '{% trans "Rental Details" %}',
+                  'User': '{% trans "User" %}',
+                  'Project': '{% trans "Project" %}',
+                  'Status': '{% trans "Status" %}',
+                  'Period': '{% trans "Period" %}',
+                  'Start': '{% trans "Start" %}',
+                  'End': '{% trans "End" %}',
+                  'Close': '{% trans "Close" %}',
+                  'Go to Rental Process': '{% trans "Go to Rental Process" %}'
                 };
                 return translations[key] || key;
               };
@@ -377,15 +377,15 @@
               // Helper function for translations
               const t = (key) => {
                 const translations = {
-                  'Rental Details': 'Buchungsdetails',
-                  'User': 'Benutzer',
-                  'Project': 'Projekt',
-                  'Status': 'Status',
-                  'Period': 'Zeitraum',
-                  'Start': 'Start',
-                  'End': 'Ende',
-                  'Close': 'Schließen',
-                  'Go to Rental Process': 'Zum Buchungsprozess'
+                  'Rental Details': '{% trans "Rental Details" %}',
+                  'User': '{% trans "User" %}',
+                  'Project': '{% trans "Project" %}',
+                  'Status': '{% trans "Status" %}',
+                  'Period': '{% trans "Period" %}',
+                  'Start': '{% trans "Start" %}',
+                  'End': '{% trans "End" %}',
+                  'Close': '{% trans "Close" %}',
+                  'Go to Rental Process': '{% trans "Go to Rental Process" %}'
                 };
                 return translations[key] || key;
               };
@@ -623,7 +623,7 @@
           const grid = document.getElementById('singleInvWeekGrid');
           
           if(!data.success || !data.schedule || data.schedule.length === 0){
-            grid.innerHTML = '<div class="text-center text-muted p-3">Keine Daten verfügbar</div>';
+            grid.innerHTML = '<div class="text-center text-muted p-3">{% trans "No data available" %}</div>';
             return;
           }
           
@@ -654,7 +654,7 @@
           weekDays.forEach(dayData => {
             let className = 'slot-free';
             let content = '';
-            let title = `${dayData.day_name}, ${new Date(dayData.date).toLocaleDateString('de-DE')}\nVerfügbar`;
+            let title = `${dayData.day_name}, ${new Date(dayData.date).toLocaleDateString('de-DE')}\n{% trans "Available" %}`;
             
             // Check if any slot in the day (10-19h) is occupied
             const workingHours = dayData.slots ? dayData.slots.filter(slot => {
@@ -674,16 +674,16 @@
               
               if(userStatus === 'reserved'){
                 className = 'table-warning';
-                title = `${dayData.day_name}, ${new Date(dayData.date).toLocaleDateString('de-DE')}\nReserviert: ${userName}\n${occupiedHours}/${totalWorkingHours} Stunden`;
+                title = `${dayData.day_name}, ${new Date(dayData.date).toLocaleDateString('de-DE')}\n{% trans "Reserved" %}: ${userName}\n${occupiedHours}/${totalWorkingHours} {% trans "hours" %}`;
                 content = `<strong>R</strong><br><small>${initials || 'R'}</small><br><small>${occupiedHours}h</small>`;
               } else if(userStatus === 'issued'){
                 className = 'slot-busy';
-                title = `${dayData.day_name}, ${new Date(dayData.date).toLocaleDateString('de-DE')}\nAusgegeben: ${userName}\n${occupiedHours}/${totalWorkingHours} Stunden`;
+                title = `${dayData.day_name}, ${new Date(dayData.date).toLocaleDateString('de-DE')}\n{% trans "Issued" %}: ${userName}\n${occupiedHours}/${totalWorkingHours} {% trans "hours" %}`;
                 content = `<strong>A</strong><br><small>${initials || 'A'}</small><br><small>${occupiedHours}h</small>`;
               } else {
                 // Fallback if status is unclear
                 className = 'slot-busy';
-                title = `${dayData.day_name}, ${new Date(dayData.date).toLocaleDateString('de-DE')}\nBelegt: ${userName}\n${occupiedHours}/${totalWorkingHours} Stunden`;
+                title = `${dayData.day_name}, ${new Date(dayData.date).toLocaleDateString('de-DE')}\n{% trans "Occupied" %}: ${userName}\n${occupiedHours}/${totalWorkingHours} {% trans "hours" %}`;
                 content = `<strong>B</strong><br><small>${initials || 'B'}</small><br><small>${occupiedHours}h</small>`;
               }
             } else {
@@ -700,7 +700,7 @@
           const grid = document.getElementById('singleInvMonthGrid');
           
           if(!data.success || !data.schedule || data.schedule.length === 0){
-            grid.innerHTML = '<div class="text-center text-muted p-3">Keine Daten verfügbar</div>';
+            grid.innerHTML = '<div class="text-center text-muted p-3">{% trans "No data available" %}</div>';
             return;
           }
           
@@ -741,7 +741,7 @@
             
             let className = 'slot-free';
             let content = `<div class="date">${dayNum}</div><div style="font-size: 10px;">${dayName}</div>`;
-            let title = `${current.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}\nVerfügbar`;
+            let title = `${current.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}\n{% trans "Available" %}`;
             
             if(!isCurrentMonth) {
               className += ' text-muted';
@@ -764,11 +764,11 @@
                 
                 if(firstOccupied.info.status === 'reserved'){
                   className = 'table-warning';
-                  title = `${current.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}\nReserviert: ${userName}\n${occupiedHours}/${totalWorkingHours} Stunden`;
+                  title = `${current.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}\n{% trans "Reserved" %}: ${userName}\n${occupiedHours}/${totalWorkingHours} {% trans "hours" %}`;
                   content = `<div class="date">${dayNum}</div><div style="font-size: 10px;">${dayName}</div><small><strong>R</strong><br>${initials || 'R'}</small>`;
                 } else if(firstOccupied.info.status === 'issued'){
                   className = 'slot-busy';
-                  title = `${current.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}\nAusgegeben: ${userName}\n${occupiedHours}/${totalWorkingHours} Stunden`;
+                  title = `${current.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}\n{% trans "Issued" %}: ${userName}\n${occupiedHours}/${totalWorkingHours} {% trans "hours" %}`;
                   content = `<div class="date">${dayNum}</div><div style="font-size: 10px;">${dayName}</div><small><strong>A</strong><br>${initials || 'A'}</small>`;
                 }
                 
@@ -1112,7 +1112,7 @@
                                 </table>
                             </div>
                             <div class="d-flex justify-content-between align-items-center mt-3">
-                                <div id="rentalsInfo">Lade...</div>
+                                <div id="rentalsInfo">{% trans "Loading..." %}</div>
                                 <nav>
                                     <ul class="pagination pagination-sm mb-0" id="rentalsPagination"></ul>
                                 </nav>
@@ -1185,7 +1185,7 @@
                                 </table>
                             </div>
                             <div class="mt-3">
-                                <div id="inventoryInfo">Lade...</div>
+                                <div id="inventoryInfo">{% trans "Loading..." %}</div>
                             </div>
                         </div>
                     </div>

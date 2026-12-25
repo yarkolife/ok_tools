@@ -268,7 +268,7 @@ class EditProfileView(generic.View):
                 used = User.objects.filter(email=email)
                 if used and used[0].id != user.id:
                     messages.error(
-                        request, f'The e-mail address {email} already exists.')
+                        request, _('The e-mail address %(email)s already exists.') % {'email': email})
                     return self.get(request)
 
                 user.email = email
@@ -304,7 +304,7 @@ class RegisterView(generic.CreateView):
         # Does the user already exist?
         if user_model.objects.filter(email=email):
             messages.error(
-                request, f'The e-mail address {email} already exists.')
+                request, _('The e-mail address %(email)s already exists.') % {'email': email})
             return render(request, self.template_name, {"form": form})
 
         user = user_model.objects.create_user(email=email)
@@ -326,7 +326,7 @@ class RegisterView(generic.CreateView):
         profile.save()
 
         send_auth_mail(email, request.get_host())
-        messages.success(request, f'Successfully created user {user.email}')
+        messages.success(request, _('Successfully created user %(email)s') % {'email': user.email})
         return redirect('registration:user_created')
 
 

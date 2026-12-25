@@ -1,3 +1,14 @@
+2026-12-25 (Version 4.113.1)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: Migration
+
+* Fixed: about 300 texts were shown in English on the German pages, among them the message after starting a conversion ("Queued plain encoding ..."), the messages of the storage check, signing a license, the return of rentals, the hints for noisy sound and the mail about a video in the media library. They are German now; the message after starting a conversion names the page *Aufträge*.
+* Fixed: a few words came out in the wrong sense or in English on servers where a module is switched off, because their translation belonged to another module. Every module has its own now.
+* Fixed: the storage connection check showed the source of its icon instead of the icon.
+* Internal: German texts written into the code (cover settings, cover variants, rental mails, statistics, manual pages) are English there and German in the `.po` files; what the pages show stays the same. A test reports missing translations and German texts in the code. The migrations only change labels, no data.
+
 2026-12-25 (Version 4.113.0)
 ============================
 

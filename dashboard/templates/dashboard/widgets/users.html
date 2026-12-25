@@ -1253,8 +1253,8 @@ window.initializeCharts = function() {
         // Get real data from API
         const ageGenderDistribution = window.chartData.ageGenderDistribution || {};
         
-        const genderLabels = ['weiblich', 'männlich', 'divers', 'ohne Angabe'];
-        const ageGroupLabels = ['Unter 34', '35 bis 50', '51 bis 65', 'Über 65', 'ohne Angabe'];
+        const genderLabels = ['{% trans "Female" %}', '{% trans "Male" %}', '{% trans "Diverse" %}', '{% trans "Not specified" %}'];
+        const ageGroupLabels = ['{% trans "Up to 34" %}', '35–50', '51–65', '{% trans "Over 65" %}', '{% trans "Not specified" %}'];
         
         // Use real data from API
         const genderAgeData = {
@@ -1294,35 +1294,35 @@ window.initializeCharts = function() {
                 labels: genderLabels, // Y-axis: genders
                 datasets: [
                     {
-                        label: ageGroupLabels[0], // Unter 34
+                        label: ageGroupLabels[0],
                         data: [genderAgeData.female[0], genderAgeData.male[0], genderAgeData.diverse[0], genderAgeData.unspecified[0]],
                         backgroundColor: '#1e40af', // Dark blue
                         borderColor: '#1e40af',
                         borderWidth: 1
                     },
                     {
-                        label: ageGroupLabels[1], // 35 bis 50
+                        label: ageGroupLabels[1],
                         data: [genderAgeData.female[1], genderAgeData.male[1], genderAgeData.diverse[1], genderAgeData.unspecified[1]],
                         backgroundColor: '#ea580c', // Orange
                         borderColor: '#ea580c',
                         borderWidth: 1
                     },
                     {
-                        label: ageGroupLabels[2], // 51 bis 65
+                        label: ageGroupLabels[2],
                         data: [genderAgeData.female[2], genderAgeData.male[2], genderAgeData.diverse[2], genderAgeData.unspecified[2]],
                         backgroundColor: '#ca8a04', // Yellow
                         borderColor: '#ca8a04',
                         borderWidth: 1
                     },
                     {
-                        label: ageGroupLabels[3], // Über 65
+                        label: ageGroupLabels[3],
                         data: [genderAgeData.female[3], genderAgeData.male[3], genderAgeData.diverse[3], genderAgeData.unspecified[3]],
                         backgroundColor: '#16a34a', // Green
                         borderColor: '#16a34a',
                         borderWidth: 1
                     },
                     {
-                        label: ageGroupLabels[4], // ohne Angabe
+                        label: ageGroupLabels[4],
                         data: [genderAgeData.female[4], genderAgeData.male[4], genderAgeData.diverse[4], genderAgeData.unspecified[4]],
                         backgroundColor: '#dc2626', // Dark red
                         borderColor: '#dc2626',
@@ -1370,14 +1370,14 @@ window.initializeCharts = function() {
                         beginAtZero: true,
                         title: {
                             display: true,
-                            text: 'Anzahl der Benutzer'
+                            text: '{% trans "Number of users" %}'
                         }
                     },
                     y: {
                         stacked: true,
                         title: {
                             display: true,
-                            text: 'Geschlecht'
+                            text: '{% trans "Gender" %}'
                         }
                     }
                 },

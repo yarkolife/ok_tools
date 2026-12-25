@@ -18,7 +18,7 @@ def ics_export(queryset) -> FileResponse:
         description = (
             topic
             + '\n\n'
-            + _('Dauer: %(duration)s')
+            + _('Project duration: %(duration)s')
             % {'duration': project.duration}
         )
 

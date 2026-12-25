@@ -95,12 +95,12 @@ class ExchangeItem(models.Model):
     bundesland = models.CharField(
         max_length=64,
         blank=True,
-        verbose_name=_('Bundesland')
+        verbose_name=_('Federal state')
     )
     bundesland_code = models.CharField(
         max_length=2,
         blank=True,
-        verbose_name=_('Bundesland Code')
+        verbose_name=_('Federal state code')
     )
     
     # Status

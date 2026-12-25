@@ -1,4 +1,4 @@
-{% load static %}
+{% load i18n static %}
 
 <!DOCTYPE html>
 <html lang="de">
@@ -33,15 +33,14 @@
   </head>
   <body>
     <!-- Skip Navigation -->
-    <a href="#main-content" class="skip-link">Zum Hauptinhalt springen</a>
-    <a href="#navigation" class="skip-link">Zur Navigation springen</a>
+    <a href="#main-content" class="skip-link">{% trans 'Skip to main content' %}</a>
+    <a href="#navigation" class="skip-link">{% trans 'Skip to navigation' %}</a>
 
     <header role="banner">
       {% include 'navbar.html' %}
     </header>
 
     <div class="container">
-      <!-- Website-Titel wurde für bessere Semantik in den Header verschoben -->
       <div class="container">
         <br />
         <div class="col-10">
@@ -55,11 +54,11 @@
 
     <footer role="contentinfo" class="accessibility-footer">
       <div class="container">
-        <nav aria-label="Footer Navigation">
+        <nav aria-label="{% trans 'Footer navigation' %}">
           <ul class="footer-links">
-            <li><a href="{% url 'privacy_policy' %}">Datenschutz</a></li>
-            <li><a href="{% url 'accessibility_statement' %}">Erklärung zur Barrierefreiheit</a></li>
-            <li><a href="{% url 'accessibility_feedback' %}">Barriere melden</a></li>
+            <li><a href="{% url 'privacy_policy' %}">{% trans 'Data protection' %}</a></li>
+            <li><a href="{% url 'accessibility_statement' %}">{% trans 'Accessibility statement' %}</a></li>
+            <li><a href="{% url 'accessibility_feedback' %}">{% trans 'Report a barrier' %}</a></li>
           </ul>
         </nav>
       </div>

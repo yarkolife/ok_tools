@@ -732,10 +732,10 @@ class ImportService:
                 if not category:
                     # Create default category if none exists
                     from django.utils.translation import gettext_lazy as _
-                    category = Category.objects.get_or_create(name=_('Gastbeitrag'))[0]
+                    category = Category.objects.get_or_create(name='Gastbeitrag')[0]
             except Category.DoesNotExist:
                 from django.utils.translation import gettext_lazy as _
-                category = Category.objects.get_or_create(name=_('Gastbeitrag'))[0]
+                category = Category.objects.get_or_create(name='Gastbeitrag')[0]
 
         new_number = self._generate_next_license_number()
 
@@ -863,10 +863,10 @@ class ImportService:
             category = Category.objects.first()
             if not category:
                 from django.utils.translation import gettext_lazy as _
-                category = Category.objects.get_or_create(name=_('Gastbeitrag'))[0]
+                category = Category.objects.get_or_create(name='Gastbeitrag')[0]
         except Category.DoesNotExist:
             from django.utils.translation import gettext_lazy as _
-            category = Category.objects.get_or_create(name=_('Gastbeitrag'))[0]
+            category = Category.objects.get_or_create(name='Gastbeitrag')[0]
         
         new_number = self._generate_next_license_number()
         

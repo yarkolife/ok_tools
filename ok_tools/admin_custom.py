@@ -1,5 +1,6 @@
 from django.contrib import admin
 from django.contrib.auth import get_user_model
+from django.utils.translation import gettext_lazy as _
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.admin import SimpleListFilter
 from django.db.models import Q
@@ -20,13 +21,13 @@ User = get_user_model()
 class StaffFilter(SimpleListFilter):
     """Filter users by staff status."""
     
-    title = 'Staff Status'
+    title = _('Staff membership')
     parameter_name = 'is_staff'
     
     def lookups(self, request, model_admin):
         return (
-            ('staff', 'Staff members'),
-            ('non_staff', 'Non-staff'),
+            ('staff', _('Staff members')),
+            ('non_staff', _('Not staff')),
         )
     
     def queryset(self, request, queryset):
@@ -39,13 +40,13 @@ class StaffFilter(SimpleListFilter):
 class MemberFilter(SimpleListFilter):
     """Filter users by member status."""
     
-    title = 'Member Status'
+    title = _('Membership')
     parameter_name = 'is_member'
     
     def lookups(self, request, model_admin):
         return (
-            ('member', 'Members'),
-            ('non_member', 'Non-members'),
+            ('member', _('Members')),
+            ('non_member', _('Non-members')),
         )
     
     def queryset(self, request, queryset):
@@ -74,7 +75,7 @@ class TokenAdmin(BaseTokenAdmin, ModelAdmin):
     def user_email(self, obj):
         """Display user email."""
         return obj.user.email
-    user_email.short_description = 'Email'
+    user_email.short_description = _('Email')
     user_email.admin_order_field = 'user__email'
     
     def user_name(self, obj):
@@ -85,7 +86,7 @@ class TokenAdmin(BaseTokenAdmin, ModelAdmin):
             return f"{profile.first_name} {profile.last_name}"
         except Profile.DoesNotExist:
             return "-"
-    user_name.short_description = 'Name'
+    user_name.short_description = _('Name')
     
     def api_link(self, obj):
         """Display API documentation link."""

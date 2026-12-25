@@ -161,20 +161,16 @@ msgid "Copy plan"
 msgstr "Plan kopieren"
 
 #: planung/static/planung/js/calendar_weeks.js:1449
-#, fuzzy
-#| msgid "Select a day first"
 msgid "Select source date"
-msgstr "Zuerst einen Tag auswählen"
+msgstr "Quelldatum wählen"
 
 #: planung/static/planung/js/calendar_weeks.js:1452
-#, fuzzy
-#| msgid "Source date (YYYY-MM-DD)"
 msgid "Source date"
-msgstr "Quelldatum (JJJJ-MM-TT)"
+msgstr "Quelldatum"
 
 #: planung/static/planung/js/calendar_weeks.js:1453
 msgid "Copy from date"
-msgstr ""
+msgstr "Von Datum kopieren"
 
 #: planung/static/planung/js/calendar_weeks.js:1464
 msgid "Plan copied successfully."
@@ -197,10 +193,8 @@ msgid "Error applying template."
 msgstr "Fehler beim Anwenden der Vorlage."
 
 #: planung/static/planung/js/calendar_weeks.js:1536
-#, fuzzy
-#| msgid "Delete plan for this day?"
 msgid "Delete plan"
-msgstr "Plan für diesen Tag löschen?"
+msgstr "Plan löschen"
 
 #: planung/static/planung/js/calendar_weeks.js:1537
 msgid "Delete plan for this day?"
@@ -208,7 +202,7 @@ msgstr "Plan für diesen Tag löschen?"
 
 #: planung/static/planung/js/calendar_weeks.js:1539
 msgid "Delete"
-msgstr ""
+msgstr "Löschen"
 
 #: planung/static/planung/js/calendar_weeks.js:1548
 msgid "Plan deleted!"
@@ -423,7 +417,6 @@ msgid ""
 msgstr ""
 "Jugendschutz: Diese Beiträge dürfen zur geplanten Zeit nicht gesendet werden, "
 "der Tag kann nicht gespeichert werden:"
-
 
 msgid "Replace license number"
 msgstr "Freistellungsnummer ersetzen"

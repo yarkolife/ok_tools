@@ -86,7 +86,7 @@
   }
 </style>
 
-<nav class="navbar navbar-expand-lg navbar-light bg-light" id="navigation" role="navigation" aria-label="Hauptnavigation">
+<nav class="navbar navbar-expand-lg navbar-light bg-light" id="navigation" role="navigation" aria-label="{% trans 'Main navigation' %}">
   <a class="navbar-brand" id="home-link-id" href="{% url 'home'%}">
     <img src="{% static 'img/logo.png'%}" alt="{{OK_NAME_SHORT}} Logo" />
     <span class="site-title">{{ OK_NAME_SHORT }}</span>
@@ -98,7 +98,7 @@
     data-bs-target="#navbarSupportedContent"
     aria-controls="navbarSupportedContent"
     aria-expanded="false"
-    aria-label="Navigation umschalten"
+    aria-label="{% trans 'Toggle navigation' %}"
   >
     <span class="navbar-toggler-icon"></span>
   </button>
@@ -114,7 +114,7 @@
           role="button"
           data-bs-toggle="dropdown"
           aria-expanded="false"
-          aria-label="Profil Menü"
+          aria-label="{% trans 'Profile menu' %}"
         >
           {%translate 'Profile'%}
         </a>
@@ -145,7 +145,7 @@
           role="button"
           data-bs-toggle="dropdown"
           aria-expanded="false"
-          aria-label="Lizenzen Menü"
+          aria-label="{% trans 'Licenses menu' %}"
         >
           {%translate 'Licenses'%}
         </a>
@@ -169,7 +169,7 @@
       <ul class="navbar-nav me-auto">
         {%if user.is_authenticated %}
         <li class="nav-item active">
-          <a class="nav-link" href="{% url 'logout' %}" aria-label="Abmelden">
+          <a class="nav-link" href="{% url 'logout' %}" aria-label="{% trans 'Logout' %}">
             <img src="{% static 'img/box-arrow-left.svg'%}" alt="" aria-hidden="true" />
             {%translate 'Logout' %}
           </a>
@@ -181,7 +181,7 @@
         >
         </li>
         <li class="nav-item active">
-        <a class="nav-link" href="{% url 'login' %}" aria-label="Anmelden">
+        <a class="nav-link" href="{% url 'login' %}" aria-label="{% trans 'Login' %}">
           <img src="{% static 'img/box-arrow-in-right.svg'%}" alt="" aria-hidden="true" />
           {%translate 'Login' %}
         </a>

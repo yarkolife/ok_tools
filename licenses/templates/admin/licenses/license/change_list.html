@@ -184,27 +184,27 @@
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="videoPlayerModalLabel">Video Player</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                <h5 class="modal-title" id="videoPlayerModalLabel">{% trans 'Video Player' %}</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% trans 'Close' %}"></button>
             </div>
             <div class="modal-body">
                 <div id="videoPlayerContainer">
                     <video id="videoPlayer" controls style="width: 100%; height: auto;">
                         <source id="videoSource" src="" type="video/mp4">
-                        Your browser does not support the video tag.
+                        {% trans 'Your browser cannot play this video.' %}
                     </video>
                 </div>
                 <div id="videoInfo" style="margin-top: 15px;">
-                    <p><strong>Filename:</strong> <span id="videoFilename"></span></p>
-                    <p><strong>Number:</strong> <span id="videoNumber"></span></p>
-                    <p><strong>Storage:</strong> <span id="videoStorage"></span></p>
-                    <p><strong>Duration:</strong> <span id="videoDuration"></span></p>
-                    <p><strong>Size:</strong> <span id="videoSize"></span></p>
-                    <p><strong>Bitrate:</strong> <span id="videoBitrate"></span></p>
+                    <p><strong>{% trans 'Filename:' %}</strong> <span id="videoFilename"></span></p>
+                    <p><strong>{% trans 'Number:' %}</strong> <span id="videoNumber"></span></p>
+                    <p><strong>{% trans 'Storage:' %}</strong> <span id="videoStorage"></span></p>
+                    <p><strong>{% trans 'Duration:' %}</strong> <span id="videoDuration"></span></p>
+                    <p><strong>{% trans 'Size:' %}</strong> <span id="videoSize"></span></p>
+                    <p><strong>{% trans 'Bitrate:' %}</strong> <span id="videoBitrate"></span></p>
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{% trans 'Close' %}</button>
             </div>
         </div>
     </div>

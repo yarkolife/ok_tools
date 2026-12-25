@@ -763,8 +763,9 @@ def _i18n_bundle():
         'sets.creating': str(_('Creating…')),
         'sets.create': str(_('Create set')),
         'sets.cancel': str(_('Cancel')),
-        'sets.empty_title': str(_('No equipment sets yet.')),
-        'sets.empty_desc': str(_('Create your first set using the button above.')),
+        'sets.delete': str(_('Delete')),
+        'sets.empty': str(_('No equipment sets yet.')),
+        'sets.empty_sub': str(_('Create your first set using the button above.')),
         # Room calendar (day timeline)
         'auth_required': str(_('Please log in to view the schedule')),
         'available': str(_('Available')),
@@ -6381,10 +6382,10 @@ def api_get_user_rental_details(request):
                 # Safely get inventory item info
                 inventory_item = item.inventory_item
                 if inventory_item:
-                    description = inventory_item.description or 'No description'
+                    description = inventory_item.description or str(_('No description'))
                     inventory_number = inventory_item.inventory_number or 'N/A'
                 else:
-                    description = 'Unknown item'
+                    description = str(_('Unknown item'))
                     inventory_number = 'N/A'
 
                 rental_items.append({

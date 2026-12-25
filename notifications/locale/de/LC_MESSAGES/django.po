@@ -32,7 +32,7 @@ msgstr ""
 
 #: admin.py:125
 msgid "Meta"
-msgstr ""
+msgstr "Meta"
 
 #: admin.py:133 models.py:454
 msgid "Repeat"
@@ -915,31 +915,31 @@ msgstr "Jeden Monat"
 
 #: models.py:424
 msgid "Monday"
-msgstr ""
+msgstr "Montag"
 
 #: models.py:425
 msgid "Tuesday"
-msgstr ""
+msgstr "Dienstag"
 
 #: models.py:426
 msgid "Wednesday"
-msgstr ""
+msgstr "Mittwoch"
 
 #: models.py:427
 msgid "Thursday"
-msgstr ""
+msgstr "Donnerstag"
 
 #: models.py:428
 msgid "Friday"
-msgstr ""
+msgstr "Freitag"
 
 #: models.py:429
 msgid "Saturday"
-msgstr ""
+msgstr "Samstag"
 
 #: models.py:430
 msgid "Sunday"
-msgstr ""
+msgstr "Sonntag"
 
 #: models.py:434 views.py:77
 msgid "Title"
@@ -962,7 +962,7 @@ msgstr "Optional: Was genau zu tun ist."
 
 #: models.py:445
 msgid "Link"
-msgstr ""
+msgstr "Link"
 
 #: models.py:447
 msgid "Optional: where the work is done."
@@ -1030,19 +1030,19 @@ msgid "Notification read states"
 msgstr "Benachrichtigungs-Lesestände"
 
 #: presets.py:14
-msgid "Verleih"
+msgid "Rental desk"
 msgstr "Verleih"
 
 #: presets.py:15
-msgid "Redaktion"
+msgid "Editorial team"
 msgstr "Redaktion"
 
 #: presets.py:16
-msgid "Technik"
+msgid "Technical team"
 msgstr "Technik"
 
 #: presets.py:17
-msgid "Verwaltung"
+msgid "Administration office"
 msgstr "Verwaltung"
 
 #: registry.py:26 views.py:579
@@ -1070,7 +1070,7 @@ msgid "Media files"
 msgstr "Mediendateien"
 
 #: registry.py:39
-msgid "Austausch"
+msgid "Content exchange"
 msgstr "Austausch"
 
 #: registry.py:40

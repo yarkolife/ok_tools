@@ -1,12 +1,12 @@
 {% extends "admin/base_site.html" %}
-{% load static %}
+{% load i18n static %}
 
 {% block extrastyle %}{{ block.super }}<link rel="stylesheet" href="{% static 'handbuch/handbuch.css' %}">{% endblock %}
 
 {% block content %}
 <div class="hb">
-  <p class="hb-muted">Anleitungen zu OK-Tools. Installiert ist OK-Tools {{ OK_VERSION }}. Jedes Kapitel zeigt, für welche Version es geschrieben wurde.
-    Eigene Hinweise eures Kanals können unter jedem Kapitel ergänzt werden.</p>
+  <p class="hb-muted">{% blocktrans %}Instructions for OK-Tools. Installed is OK-Tools {{ OK_VERSION }}. Every chapter shows the version it was written for.{% endblocktrans %}
+    {% trans 'Notes of your channel can be added below every chapter.' %}</p>
 
   {% if chapters %}
     <div class="hb-cards">
@@ -17,12 +17,12 @@
             {{ entry.kapitel.title }}
           </span>
           <span class="hb-card__text">{{ entry.kapitel.summary }}</span>
-          <span class="hb-card__meta">Stand: OK-Tools {{ entry.kapitel.version }} · {{ entry.kapitel.stand|date:"d.m.Y" }}{% if entry.kapitel.older_than_installed %} · <em>installiert: {{ OK_VERSION }}</em>{% endif %}{% if entry.notes %} · {{ entry.notes }} Hinweis{{ entry.notes|pluralize:"e" }}{% endif %}</span>
+          <span class="hb-card__meta">{% trans 'As of:' %} OK-Tools {{ entry.kapitel.version }} · {{ entry.kapitel.stand|date:"d.m.Y" }}{% if entry.kapitel.older_than_installed %} · <em>{% trans 'installed:' %} {{ OK_VERSION }}</em>{% endif %}{% if entry.notes %} · {% blocktrans count counter=entry.notes %}{{ counter }} note{% plural %}{{ counter }} notes{% endblocktrans %}{% endif %}</span>
         </a>
       {% endfor %}
     </div>
   {% else %}
-    <p class="hb-muted">Für die Module dieser Installation gibt es noch keine Kapitel.</p>
+    <p class="hb-muted">{% trans 'There are no chapters yet for the modules of this installation.' %}</p>
   {% endif %}
 </div>
 {% endblock %}

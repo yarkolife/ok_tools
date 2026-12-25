@@ -694,67 +694,67 @@ function updateActiveFiltersDisplay() {
     const endDate = urlParams.get('end_date');
     
     if (days === 'all') {
-        filters.push({ label: 'Datumsbereich', value: 'Gesamter Zeitraum' });
+        filters.push({ label: '{% trans "Date range" %}', value: '{% trans "Whole period" %}' });
     } else if (days === '365') {
-        filters.push({ label: 'Datumsbereich', value: 'Letztes Jahr' });
+        filters.push({ label: '{% trans "Date range" %}', value: '{% trans "Past year" %}' });
     } else if (days === '90') {
-        filters.push({ label: 'Datumsbereich', value: 'Letzte 90 Tage' });
+        filters.push({ label: '{% trans "Date range" %}', value: '{% trans "Past 90 days" %}' });
     } else if (days === '30') {
-        filters.push({ label: 'Datumsbereich', value: 'Letzte 30 Tage' });
+        filters.push({ label: '{% trans "Date range" %}', value: '{% trans "Past 30 days" %}' });
     } else if (days === '7') {
-        filters.push({ label: 'Datumsbereich', value: 'Letzte 7 Tage' });
+        filters.push({ label: '{% trans "Date range" %}', value: '{% trans "Past 7 days" %}' });
     } else if (startDate && endDate) {
-        filters.push({ label: 'Datumsbereich', value: `${startDate} - ${endDate}` });
+        filters.push({ label: '{% trans "Date range" %}', value: `${startDate} - ${endDate}` });
     }
     
     // Media authority
     const mediaAuthority = urlParams.get('media_authority');
     if (mediaAuthority) {
-        filters.push({ label: 'Bürgermedium', value: mediaAuthority });
+        filters.push({ label: '{% trans "Community media organisation" %}', value: mediaAuthority });
     }
     
     // Gender
     const gender = urlParams.get('gender');
     if (gender) {
-        const genderMap = { 'm': 'Männlich', 'f': 'Weiblich', 'd': 'Divers' };
-        filters.push({ label: 'Geschlecht', value: genderMap[gender] || gender });
+        const genderMap = { 'm': '{% trans "Male" %}', 'f': '{% trans "Female" %}', 'd': '{% trans "Diverse" %}' };
+        filters.push({ label: '{% trans "Gender" %}', value: genderMap[gender] || gender });
     }
     
     // Age group
     const ageGroup = urlParams.get('age_group');
     if (ageGroup) {
         const ageGroupMap = { 
-            'up_to_34': 'Up to 34', 
+            'up_to_34': '{% trans "Up to 34" %}', 
             '35_50': '35-50', 
             '51_65': '51-65', 
-            'over_65': 'Over 65', 
-            'unknown': 'Unbekannt' 
+            'over_65': '{% trans "Over 65" %}', 
+            'unknown': '{% trans "Unknown" %}' 
         };
-        filters.push({ label: 'Altersgruppe', value: ageGroupMap[ageGroup] || ageGroup });
+        filters.push({ label: '{% trans "Age group" %}', value: ageGroupMap[ageGroup] || ageGroup });
     }
     
     // Member status
     const member = urlParams.get('member');
     if (member === 'true') {
-        filters.push({ label: 'Mitgliedsstatus', value: 'Nur Mitglieder' });
+        filters.push({ label: '{% trans "Membership" %}', value: '{% trans "Members only" %}' });
     } else if (member === 'false') {
-        filters.push({ label: 'Mitgliedsstatus', value: 'Nur Nicht-Mitglieder' });
+        filters.push({ label: '{% trans "Membership" %}', value: '{% trans "Non-members only" %}' });
     }
     
     // Verification
     const verified = urlParams.get('verified');
     if (verified === 'true') {
-        filters.push({ label: 'Verifizierung', value: 'Nur verifiziert' });
+        filters.push({ label: '{% trans "Verification status" %}', value: '{% trans "Verified only" %}' });
     } else if (verified === 'false') {
-        filters.push({ label: 'Verifizierung', value: 'Nicht verifiziert' });
+        filters.push({ label: '{% trans "Verification status" %}', value: '{% trans "Not verified" %}' });
     }
     
     // Global Producer
     const globalProducer = urlParams.get('global_producer');
     if (globalProducer === 'true') {
-        filters.push({ label: 'Global Producer', value: 'Ja' });
+        filters.push({ label: '{% trans "Global Producer" %}', value: '{% trans "Yes" %}' });
     } else if (globalProducer === 'false') {
-        filters.push({ label: 'Global Producer', value: 'Nein' });
+        filters.push({ label: '{% trans "Global Producer" %}', value: '{% trans "No" %}' });
     }
     
     // Category
@@ -764,7 +764,7 @@ function updateActiveFiltersDisplay() {
         const categorySelect = document.getElementById('categoryFilter');
         const selectedOption = Array.from(categorySelect.options).find(opt => opt.value === category);
         if (selectedOption) {
-            filters.push({ label: 'Kategorie', value: selectedOption.text });
+            filters.push({ label: '{% trans "Category" %}', value: selectedOption.text });
         }
     }
     

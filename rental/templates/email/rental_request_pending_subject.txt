@@ -1,1 +1,1 @@
-{% load i18n %}{% blocktrans with rental_id=rental_id %}Ausleihe #{{ rental_id }} wartet auf Genehmigung{% endblocktrans %}
+{% load i18n %}{% blocktrans with rental_id=rental_id %}Rental #{{ rental_id }} is waiting for approval{% endblocktrans %}

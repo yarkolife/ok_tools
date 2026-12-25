@@ -25,15 +25,15 @@
 
   {% if frames %}
     <section class="ok-card">
-      <h2 class="ok-card__title">{% trans "Frame aus dem Video wählen" %}</h2>
-      <p class="ok-card__help">{% blocktrans %}Ein anderer Frame erzeugt alle Varianten neu auf diesem Standbild.{% endblocktrans %}</p>
+      <h2 class="ok-card__title">{% trans "Choose a frame of the video" %}</h2>
+      <p class="ok-card__help">{% blocktrans %}Another frame generates all variants again with that still image.{% endblocktrans %}</p>
       <div class="cc-frames">
         {% for f in frames %}
           <form method="post">
             {% csrf_token %}
             <input type="hidden" name="kind" value="frame">
             <input type="hidden" name="frame" value="{{ f.index }}">
-            <button type="submit" class="cc-frame" title="{% trans 'Diesen Frame verwenden' %}">
+            <button type="submit" class="cc-frame" title="{% trans 'Use this frame' %}">
               <img src="{{ f.url }}" alt="frame {{ f.index }}">
             </button>
           </form>
@@ -44,16 +44,16 @@
 
   {% if stream_url and browser_compatible %}
     <section class="ok-card">
-      <h2 class="ok-card__title">{% trans "Genauer Zeitpunkt" %}</h2>
-      <p class="ok-card__help">{% blocktrans %}Spulen Sie im Video zum gewünschten Moment und übernehmen Sie das aktuelle Bild — die Varianten werden darauf neu erzeugt.{% endblocktrans %}</p>
+      <h2 class="ok-card__title">{% trans "Exact time" %}</h2>
+      <p class="ok-card__help">{% blocktrans %}Wind the video to the moment you want and take the current picture — the variants are generated again with it.{% endblocktrans %}</p>
       <video id="tc-video" class="cc-media" src="{{ stream_url }}" controls preload="metadata"></video>
       <div class="cc-pos">
-        <span>{% trans "Aktuelle Position" %}: <strong id="tc-label">0:00</strong></span>
+        <span>{% trans "Current position" %}: <strong id="tc-label">0:00</strong></span>
         <form method="post" style="margin: 0;">
           {% csrf_token %}
           <input type="hidden" name="kind" value="timecode">
           <input type="hidden" name="seconds" id="tc-seconds" value="0">
-          <button type="submit" class="ok-btn" style="margin-top: 0;">{% trans "Aktuelles Bild übernehmen" %}</button>
+          <button type="submit" class="ok-btn" style="margin-top: 0;">{% trans "Take the current picture" %}</button>
         </form>
       </div>
     </section>
@@ -71,17 +71,17 @@
     </script>
   {% elif duration %}
     <section class="ok-card">
-      <h2 class="ok-card__title">{% trans "Genauer Zeitpunkt" %}</h2>
-      <p class="ok-card__help">{% blocktrans %}Der Codec dieses Videos ist nicht browser-tauglich — der Frame wird serverseitig erzeugt. Regler bewegen, Vorschau prüfen, übernehmen.{% endblocktrans %}</p>
+      <h2 class="ok-card__title">{% trans "Exact time" %}</h2>
+      <p class="ok-card__help">{% blocktrans %}The browser cannot play the codec of this video — the server makes the frame. Move the slider, check the preview, then take it.{% endblocktrans %}</p>
       <div class="cc-timecode">
         <div>
           <input type="range" id="tc-range" min="0" max="{{ duration }}" value="0" step="1">
-          <div class="cc-pos">{% trans "Zeitpunkt" %}: <strong id="tc-label">0:00</strong> / {{ duration }} s</div>
+          <div class="cc-pos">{% trans "Point in time" %}: <strong id="tc-label">0:00</strong> / {{ duration }} s</div>
           <form method="post" style="margin-top: 12px;">
             {% csrf_token %}
             <input type="hidden" name="kind" value="timecode">
             <input type="hidden" name="seconds" id="tc-seconds" value="0">
-            <button type="submit" class="ok-btn" style="margin-top: 0;">{% trans "Diesen Zeitpunkt verwenden" %}</button>
+            <button type="submit" class="ok-btn" style="margin-top: 0;">{% trans "Use this time" %}</button>
           </form>
         </div>
         <img id="tc-preview" class="cc-preview" src="{% url 'admin:licenses_license_cover_frame' number %}?t=0" alt="">
@@ -106,8 +106,8 @@
 
   {% if items %}
     <section class="ok-card">
-      <h2 class="ok-card__title">{% trans "Variante übernehmen" %}</h2>
-      <p class="ok-card__help">{% blocktrans %}Wählen Sie die gewünschte Cover-Variante. Die übrigen bleiben im Kandidatenordner.{% endblocktrans %}</p>
+      <h2 class="ok-card__title">{% trans "Take a variant" %}</h2>
+      <p class="ok-card__help">{% blocktrans %}Choose the cover variant you want. The others stay in the folder of the candidates.{% endblocktrans %}</p>
       <div class="cc-variants">
         {% for item in items %}
           <div class="cc-variant">
@@ -117,7 +117,7 @@
               {% csrf_token %}
               <input type="hidden" name="kind" value="variant">
               <input type="hidden" name="variant" value="{{ item.variant }}">
-              <button type="submit" class="ok-btn">{% trans "Als Cover übernehmen" %}</button>
+              <button type="submit" class="ok-btn">{% trans "Use as cover" %}</button>
             </form>
           </div>
         {% endfor %}
@@ -125,18 +125,18 @@
     </section>
   {% else %}
     <section class="ok-card">
-      <h2 class="ok-card__title">{% trans "Varianten übernehmen" %}</h2>
-      <p class="ok-card__help">{% blocktrans %}Noch keine Varianten erzeugt.{% endblocktrans %}</p>
+      <h2 class="ok-card__title">{% trans "Take variants" %}</h2>
+      <p class="ok-card__help">{% blocktrans %}No variants generated yet.{% endblocktrans %}</p>
       <form method="post" style="margin: 0;">
         {% csrf_token %}
         <input type="hidden" name="kind" value="generate">
-        <button type="submit" class="ok-btn" style="margin-top: 0;">{% trans "Cover-Varianten erzeugen" %}</button>
+        <button type="submit" class="ok-btn" style="margin-top: 0;">{% trans "Generate cover variants" %}</button>
       </form>
     </section>
   {% endif %}
 
   <div class="ok-actions">
-    <a href="{% url 'admin:licenses_license_changelist' %}" class="ok-btn ok-btn--secondary">{% trans "Zurück" %}</a>
+    <a href="{% url 'admin:licenses_license_changelist' %}" class="ok-btn ok-btn--secondary">{% trans "Go back" %}</a>
   </div>
 </div>
 {% endblock %}

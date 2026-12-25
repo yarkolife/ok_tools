@@ -423,7 +423,7 @@ def example(part: dict, size=(640, 360)) -> Image.Image:
     """A part with short texts, for the gallery."""
     part = copy.deepcopy(part)
     texts = {'title': str(_('Title')), 'subtitle': str(_('Subtitle')),
-             'responsibility': str(_('Sendeverantwortung')), 'channel': str(_('Channel, year'))}
+             'responsibility': str(_('Broadcast responsibility')), 'channel': str(_('Channel, year'))}
     layer = Image.new('RGBA', size, (0, 0, 0, round(255 * DARKER)) if part['blur'] else (0, 0, 0, 0))
     for group in part['groups']:
         group['scale'] = min(2.5, group['scale'] * 1.6)

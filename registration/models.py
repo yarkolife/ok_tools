@@ -661,7 +661,7 @@ class OrganizationConfig(models.Model):
         max_length=64,
         choices=BUNDESLAND_CHOICES,
         default='Sachsen-Anhalt',
-        verbose_name=_('Bundesland'),
+        verbose_name=_('Federal state'),
         help_text=_('German federal state written to exchange metadata; code is generated automatically')
     )
 
@@ -669,7 +669,7 @@ class OrganizationConfig(models.Model):
         max_length=2,
         choices=BUNDESLAND_CODE_CHOICES,
         default='ST',
-        verbose_name=_('Bundesland Code'),
+        verbose_name=_('Federal state code'),
         help_text=_('Two-letter federal state code written to exchange metadata')
     )
     

@@ -11,10 +11,10 @@ from typing import Tuple
 
 
 PRESETS: Dict[str, Tuple[object, List[str]]] = {
-    'verleih': (_('Verleih'), ['rental']),
-    'redaktion': (_('Redaktion'), ['licenses', 'planung', 'austausch']),
-    'technik': (_('Technik'), ['media_files', 'tools', 'system']),
-    'verwaltung': (_('Verwaltung'), ['registration']),
+    'verleih': (_('Rental desk'), ['rental']),
+    'redaktion': (_('Editorial team'), ['licenses', 'planung', 'austausch']),
+    'technik': (_('Technical team'), ['media_files', 'tools', 'system']),
+    'verwaltung': (_('Administration office'), ['registration']),
 }
 
 

@@ -1,1 +1,1 @@
-{% load i18n %}{% blocktrans with rental_id=rental_id %}Erinnerung: Ausleihe #{{ rental_id }}{% endblocktrans %}
+{% load i18n %}{% blocktrans with rental_id=rental_id %}Reminder: rental #{{ rental_id }}{% endblocktrans %}

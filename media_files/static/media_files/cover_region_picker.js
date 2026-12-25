@@ -106,6 +106,7 @@
     if (!textField) return;
     var nativeW = parseInt(picker.dataset.nativeW, 10) || 1280;
     var nativeH = parseInt(picker.dataset.nativeH, 10) || 720;
+    var words = JSON.parse(picker.dataset.words);
     textField.classList.add('crp-json');
 
     var stage = document.createElement('div');
@@ -116,18 +117,18 @@
 
     var note = document.createElement('div');
     note.className = 'crp-note';
-    note.textContent = 'Bild auswählen oder speichern, um die Bereiche zu markieren.';
+    note.textContent = words.hint;
 
     var ctrl = document.createElement('div');
     ctrl.className = 'crp-ctrl';
     ctrl.innerHTML =
-      '<span style="color:#e6007e;font-weight:bold;">■</span> Text · Ausrichtung: ' +
-      '<select class="crp-align"><option value="left">links</option>' +
-      '<option value="center">zentriert</option><option value="right">rechts</option></select>' +
-      ' Vertikal: <select class="crp-valign"><option value="top">oben</option>' +
-      '<option value="middle">Mitte</option><option value="bottom">unten</option></select>' +
-      ' Farbe: <input type="color" class="crp-color">' +
-      ' &nbsp; <span style="color:#2e8b2e;font-weight:bold;">■</span> Logo';
+      '<span style="color:#e6007e;font-weight:bold;">■</span> ' + words.text + ' · ' + words.align + ': ' +
+      '<select class="crp-align"><option value="left">' + words.left + '</option>' +
+      '<option value="center">' + words.center + '</option><option value="right">' + words.right + '</option></select>' +
+      ' ' + words.vertical + ': <select class="crp-valign"><option value="top">' + words.top + '</option>' +
+      '<option value="middle">' + words.middle + '</option><option value="bottom">' + words.bottom + '</option></select>' +
+      ' ' + words.color + ': <input type="color" class="crp-color">' +
+      ' &nbsp; <span style="color:#2e8b2e;font-weight:bold;">■</span> ' + words.logo;
 
     picker.insertBefore(note, textField);
     picker.insertBefore(stage, textField);
@@ -140,7 +141,7 @@
     function getScale() { return scale; }
 
     var textZone = setupZone(stage, textField, {
-      color: '#e6007e', fill: 'rgba(230,0,126,0.18)', label: 'Titel-Vorschau',
+      color: '#e6007e', fill: 'rgba(230,0,126,0.18)', label: words.sample,
       isText: true, nativeW: nativeW, nativeH: nativeH,
       defaults: {
         x: Math.round(nativeW * 0.06), y: Math.round(nativeH * 0.70),
@@ -163,14 +164,14 @@
       // One-click corner presets for the logo zone.
       var presets = document.createElement('span');
       presets.style.marginLeft = '6px';
-      presets.innerHTML = ' Ecke: ';
+      presets.innerHTML = ' ' + words.corner + ': ';
       var margin = 40;
       [['↖', 'l', 't'], ['↗', 'r', 't'],
        ['↙', 'l', 'b'], ['↘', 'r', 'b']].forEach(function (c) {
         var btn = document.createElement('button');
         btn.type = 'button';
         btn.textContent = c[0];
-        btn.title = 'Logo in diese Ecke';
+        btn.title = words.to_corner;
         btn.style.margin = '0 2px';
         btn.addEventListener('click', function () {
           var d = logoZone.data;

@@ -1458,27 +1458,23 @@ msgid "User Participation Funnel"
 msgstr "Nutzer-Teilnahmetrichter"
 
 #: dashboard/templates/dashboard/widgets/funnel.html:14
-msgid "Datumsbereich"
+msgid "Date range"
 msgstr "Datumsbereich"
 
 #: dashboard/templates/dashboard/widgets/funnel.html:25
-msgid "Startdatum"
+msgid "Start date"
 msgstr "Startdatum"
 
 #: dashboard/templates/dashboard/widgets/funnel.html:29
-msgid "Enddatum"
+msgid "End date"
 msgstr "Enddatum"
 
 #: dashboard/templates/dashboard/widgets/funnel.html:33
-msgid "Bürgermedium"
+msgid "Community media organisation"
 msgstr "Bürgermedium"
 
-#: dashboard/templates/dashboard/widgets/funnel.html:61
-msgid "Kategorie"
-msgstr "Kategorie"
-
 #: dashboard/templates/dashboard/widgets/funnel.html:63
-msgid "Alle Kategorien"
+msgid "All categories"
 msgstr "Alle Kategorien"
 
 #: dashboard/templates/dashboard/widgets/funnel.html:67
@@ -1493,7 +1489,7 @@ msgid "Status"
 msgstr "Status"
 
 #: dashboard/templates/dashboard/widgets/funnel.html:69
-msgid "Alle Status"
+msgid "Any status"
 msgstr "Alle Status"
 
 #: dashboard/templates/dashboard/widgets/funnel.html:71
@@ -2903,3 +2899,55 @@ msgstr "Mediendatenstatistik"
 #: dashboard/widgets/inventory.py:699 dashboard/widgets/inventory.py:713
 msgid "User {}"
 msgstr "Nutzer {}"
+
+#: dashboard/templates/dashboard/widgets/media_data.html
+msgid "Whole period"
+msgstr "Gesamter Zeitraum"
+
+#: dashboard/templates/dashboard/widgets/media_data.html
+msgid "Past year"
+msgstr "Letztes Jahr"
+
+#: dashboard/templates/dashboard/widgets/media_data.html
+msgid "Past 90 days"
+msgstr "Letzte 90 Tage"
+
+#: dashboard/templates/dashboard/widgets/media_data.html
+msgid "Past 30 days"
+msgstr "Letzte 30 Tage"
+
+#: dashboard/templates/dashboard/widgets/media_data.html
+msgid "Past 7 days"
+msgstr "Letzte 7 Tage"
+
+#: dashboard/templates/dashboard/widgets/media_data.html
+msgid "Members only"
+msgstr "Nur Mitglieder"
+
+#: dashboard/templates/dashboard/widgets/media_data.html
+msgid "Non-members only"
+msgstr "Nur Nicht-Mitglieder"
+
+#: dashboard/templates/dashboard/widgets/media_data.html
+msgid "Verified only"
+msgstr "Nur verifiziert"
+
+#: dashboard/templates/dashboard/widgets/media_data.html
+msgid "Not verified"
+msgstr "Nicht verifiziert"
+
+#: dashboard/templates/dashboard/widgets/media_data.html
+msgid "Age group"
+msgstr "Altersgruppe"
+
+#: dashboard/templates/dashboard/widgets/media_data.html
+msgid "Verification status"
+msgstr "Verifizierung"
+
+#: dashboard/templates/dashboard/widgets/users.html
+msgid "Number of users"
+msgstr "Anzahl der Benutzer"
+
+#: dashboard/templates/dashboard/widgets/users.html
+msgid "Not specified"
+msgstr "Ohne Angabe"

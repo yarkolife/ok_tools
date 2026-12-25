@@ -398,7 +398,7 @@ def photo_url(foto, variant: str) -> str:
 def _require_https(url: str) -> str:
     if not url.startswith('https://'):
         raise ValidationError(
-            'SITE_BASE_URL must be a public https address; Instagram and Facebook download the photos from there.')
+            _('SITE_BASE_URL must be a public https address; Instagram and Facebook download the photos from there.'))
     return url
 
 

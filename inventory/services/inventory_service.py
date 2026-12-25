@@ -932,12 +932,12 @@ class InventoryService:
 
                     # Convert German status to English
                     status_map = {
-                        _('in Betrieb'): 'in_stock',
-                        _('defekt'): 'defect',
-                        _('ausgemustert'): 'written_off',
-                        _('ausgesondert'): 'retired',
-                        _('verliehen'): 'rented',
-                        _('Ausleihe'): 'rented'
+                        'in Betrieb': 'in_stock',
+                        'defekt': 'defect',
+                        'ausgemustert': 'written_off',
+                        'ausgesondert': 'retired',
+                        'verliehen': 'rented',
+                        'Ausleihe': 'rented'
                     }
                     raw_status = str(row[6].value or '').strip()
                     status = status_map.get(raw_status, 'in_stock')

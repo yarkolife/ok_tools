@@ -1,5 +1,6 @@
 """Admin interface for media files."""
 
+import json
 import logging
 import os
 from datetime import timedelta
@@ -820,11 +821,11 @@ class StorageLocationAdmin(ModelAdmin):
         
         for storage in queryset:
             if os.path.exists(storage.path) and os.path.isdir(storage.path):
-                self.message_user(request, f'<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="16" height="16" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: text-bottom;"><polyline points="20 6 9 17 4 12"></polyline></svg> {storage.name}: Connection OK')
+                self.message_user(request, _('%(name)s: connection works') % {'name': storage.name})
             else:
                 self.message_user(
                     request,
-                    f'<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="16" height="16" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: text-bottom;"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg> {storage.name}: Cannot access path',
+                    _('%(name)s: the path cannot be opened') % {'name': storage.name},
                     level='error'
                 )
     test_connection.short_description = _('Test connection to storage')
@@ -1349,7 +1350,7 @@ class VideoFileAdmin(ModelAdmin):
         if rendered:
             self.message_user(
                 request,
-                _("Queued plain encoding: {n} video(s). Track progress in File Operations / Task Results.").format(n=rendered),
+                _('Queued for conversion: {n} video(s). See their state under Tools → Jobs.').format(n=rendered),
                 level=messages.SUCCESS,
             )
         if failed:
@@ -2203,7 +2204,7 @@ class VideoFileAdmin(ModelAdmin):
                 if is_dup:
                     self.message_user(
                         request,
-                        f'{video.number}: Cannot copy - {msg}',
+                        _('%(number)s: cannot be copied – %(reason)s') % {'number': video.number, 'reason': msg},
                         level='error'
                     )
                     error_count += 1
@@ -2218,11 +2219,11 @@ class VideoFileAdmin(ModelAdmin):
                     self.message_user(request, f'{video.number}: {message}', level='warning')
         
         if success_count > 0:
-            self.message_user(request, f'Successfully copied {success_count} video(s) to playout')
+            self.message_user(request, _('%(count)s video(s) copied to playout.') % {'count': success_count})
         if error_count > 0:
             self.message_user(
                 request,
-                f'{error_count} video(s) failed or already in playout',
+                _('%(count)s video(s) failed or are already in playout.') % {'count': error_count},
                 level='warning'
             )
     copy_to_playout_action.short_description = _('Copy to playout storage')
@@ -2271,9 +2272,9 @@ class VideoFileAdmin(ModelAdmin):
                 logger.error(f'Error updating metadata for {video.number}: {str(e)}')
         
         if success_count > 0:
-            self.message_user(request, f'Updated metadata for {success_count} video(s)')
+            self.message_user(request, _('Metadata of %(count)s video(s) updated.') % {'count': success_count})
         if error_count > 0:
-            self.message_user(request, f'{error_count} error(s) occurred', level='error')
+            self.message_user(request, _('%(count)s error(s) occurred.') % {'count': error_count}, level='error')
     update_metadata_action.short_description = _('Update metadata')
     
     def verify_integrity_action(self, request, queryset):
@@ -2285,7 +2286,7 @@ class VideoFileAdmin(ModelAdmin):
             if not video.checksum:
                 self.message_user(
                     request,
-                    f'{video.number}: No checksum stored',
+                    _('%(number)s: no checksum stored') % {'number': video.number},
                     level='warning'
                 )
                 continue
@@ -2302,9 +2303,9 @@ class VideoFileAdmin(ModelAdmin):
                 )
         
         if success_count > 0:
-            self.message_user(request, f'{success_count} video(s) verified successfully')
+            self.message_user(request, _('%(count)s video(s) checked, all unchanged.') % {'count': success_count})
         if error_count > 0:
-            self.message_user(request, f'{error_count} video(s) failed verification', level='error')
+            self.message_user(request, _('%(count)s video(s) failed the check.') % {'count': error_count}, level='error')
     verify_integrity_action.short_description = _('Verify file integrity')
     
     @admin.action(description=_('Mark selected as primary version'))
@@ -2388,7 +2389,7 @@ class VideoFileAdmin(ModelAdmin):
         
         self.message_user(
             request,
-            f'Deleted {deleted_count} duplicate(s), kept {kept_count} primary version(s)',
+            _('%(count)s duplicate(s) deleted, %(kept)s primary version(s) kept.') % {'count': deleted_count, 'kept': kept_count},
             level='success'
         )
 
@@ -2851,7 +2852,7 @@ class VideoFileAdmin(ModelAdmin):
             if video.storage_location.storage_type != 'PLAYOUT':
                 self.message_user(
                     request,
-                    f'{video.number}: Not in playout storage, skipping',
+                    _('%(number)s: not in the playout storage, skipped') % {'number': video.number},
                     level='warning'
                 )
                 skipped_count += 1
@@ -2861,7 +2862,7 @@ class VideoFileAdmin(ModelAdmin):
             if has_system_attributes(video.full_path):
                 self.message_user(
                     request,
-                    f'{video.number}: Has system attributes - still in use by playout system',
+                    _('%(number)s: still in use by the playout system') % {'number': video.number},
                     level='warning'
                 )
                 skipped_count += 1
@@ -2870,7 +2871,7 @@ class VideoFileAdmin(ModelAdmin):
             if is_file_in_use(video.full_path):
                 self.message_user(
                     request,
-                    f'{video.number}: File is locked - still in use',
+                    _('%(number)s: the file is locked, still in use') % {'number': video.number},
                     level='warning'
                 )
                 skipped_count += 1
@@ -2884,11 +2885,11 @@ class VideoFileAdmin(ModelAdmin):
                 self.message_user(request, f'{video.number}: {message}', level='error')
         
         if success_count > 0:
-            self.message_user(request, f'Successfully moved {success_count} video(s) to archive')
+            self.message_user(request, _('%(count)s video(s) moved to the archive.') % {'count': success_count})
         if skipped_count > 0:
-            self.message_user(request, f'{skipped_count} video(s) skipped (still in use)', level='warning')
+            self.message_user(request, _('%(count)s video(s) skipped (still in use).') % {'count': skipped_count}, level='warning')
         if error_count > 0:
-            self.message_user(request, f'{error_count} video(s) failed to move', level='error')
+            self.message_user(request, _('%(count)s video(s) could not be moved.') % {'count': error_count}, level='error')
     
     @admin.action(description=_('Cleanup records for files missing from disk'), permissions=['delete'])
     def cleanup_missing_files_action(self, request, queryset):
@@ -2954,7 +2955,7 @@ class VideoFileAdmin(ModelAdmin):
                 logger.error(f'Error checking/deleting {video.filename}: {str(e)}')
                 self.message_user(
                     request,
-                    f'Error processing {video.number}: {str(e)}',
+                    _('%(number)s: error: %(error)s') % {'number': video.number, 'error': e},
                     level='error'
                 )
         
@@ -3548,10 +3549,25 @@ class CoverRegionWidget(forms.Textarea):
         """Wrap the JSON textarea in a picker container holding the image URL."""
         base = super().render(name, value, attrs, renderer)
         image_url = self.attrs.get('data-image-url', '')
+        words = {
+            'hint': str(_('Choose a picture or save to mark the areas.')),
+            'text': str(_('Text')),
+            'align': str(_('Alignment')),
+            'left': str(_('left')),
+            'center': str(_('centered')),
+            'right': str(_('right')),
+            'vertical': str(_('Vertical')),
+            'top': str(_('at the top')),
+            'middle': str(_('in the middle')),
+            'bottom': str(_('at the bottom')),
+            'color': str(_('Color')),
+            'logo': str(_('Logo')), 'corner': str(_('Corner')),
+            'to_corner': str(_('Put the logo into this corner')),
+            'sample': str(_('Preview of the title'))}
         return format_html(
-            '<div class="cover-region-picker" data-image-url="{}" '
+            '<div class="cover-region-picker" data-image-url="{}" data-words="{}" '
             'data-native-w="1280" data-native-h="720">{}</div>',
-            image_url, base)
+            image_url, json.dumps(words), base)
 
 
 class CoverOverlayForm(forms.ModelForm):
@@ -3623,7 +3639,7 @@ class CoverOverlayAdmin(CoverFeatureGateMixin, ModelAdmin):
         content_type = mimetypes.guess_type(image_path)[0] or 'application/octet-stream'
         return FileResponse(open(image_path, 'rb'), content_type=content_type)
 
-    @admin.display(description=_('Vorschau'))
+    @admin.display(description=_('Preview picture'))
     def preview(self, obj):
         """Small inline preview of the uploaded overlay."""
         if not obj.pk or not obj.image:

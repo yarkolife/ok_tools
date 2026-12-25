@@ -67,7 +67,7 @@ def build_template_context(
         license_created_year=int(license_obj.created_at.year),
         labels={
             # Keep msgids in English (project rule) and rely on locale .po for output language.
-            "broadcast_responsibility": _("Sendeverantwortung"),
+            "broadcast_responsibility": _('Broadcast responsibility'),
         },
         custom_title=custom_title,
         custom_subtitle=custom_subtitle,

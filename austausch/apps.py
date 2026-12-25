@@ -9,5 +9,5 @@ class AustauschConfig(AppConfig):
     
     default_auto_field = 'django.db.models.BigAutoField'
     name = 'austausch'
-    verbose_name = _('Austausch')
+    verbose_name = _('Content exchange')
 

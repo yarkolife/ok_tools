@@ -115,10 +115,8 @@ msgid "Legacy"
 msgstr "Legacy"
 
 #: austausch/admin.py:231 austausch/templates/austausch/feed.html:130
-#, fuzzy
-#| msgid "File Type"
 msgid "Type"
-msgstr "Dateityp"
+msgstr "Typ"
 
 #: austausch/admin.py:239 austausch/models.py:152
 msgid "Imported License"
@@ -180,7 +178,7 @@ msgstr "Fehlermeldung"
 #: austausch/templates/austausch/export_to_server_result.html:7
 #: austausch/templates/austausch/export_to_server_step1.html:7
 #: austausch/templates/austausch/export_to_server_step2.html:7
-msgid "Austausch"
+msgid "Content exchange"
 msgstr "Austausch"
 
 #: austausch/models.py:17
@@ -266,32 +264,28 @@ msgid "Sender Responsible"
 msgstr "Sendeverantwortlicher"
 
 #: austausch/models.py:87
-#, fuzzy
-#| msgid "Exchange SA"
 msgid "Allow Exchange"
-msgstr "Austausch SA"
+msgstr "Austausch erlauben"
 
 #: austausch/models.py:88
 msgid "Visible for exchange within the same federal state"
-msgstr ""
+msgstr "Für den Austausch im selben Bundesland sichtbar"
 
 #: austausch/models.py:92
-#, fuzzy
-#| msgid "Exchange Other"
 msgid "Allow Exchange Other States"
-msgstr "Austausch Andere"
+msgstr "Austausch mit anderen Bundesländern erlauben"
 
 #: austausch/models.py:93
 msgid "Visible for exchange from other federal states"
-msgstr ""
+msgstr "Für den Austausch aus anderen Bundesländern sichtbar"
 
 #: austausch/models.py:98
-msgid "Bundesland"
-msgstr ""
+msgid "Federal state"
+msgstr "Bundesland"
 
 #: austausch/models.py:103
-msgid "Bundesland Code"
-msgstr ""
+msgid "Federal state code"
+msgstr "Bundesland Code"
 
 #: austausch/models.py:109
 msgid "OK-Tools Managed"
@@ -713,10 +707,8 @@ msgid "Last Error"
 msgstr "Letzter Fehler"
 
 #: austausch/models.py:512 austausch/models.py:577
-#, fuzzy
-#| msgid "Created At"
 msgid "Updated At"
-msgstr "Erstellt am"
+msgstr "Aktualisiert am"
 
 #: austausch/models.py:515 austausch/models.py:516
 msgid "Exchange Channel API Auth"
@@ -977,7 +969,7 @@ msgstr "Laden…"
 
 #: austausch/templates/austausch/export_to_server_result.html:383
 msgid "Auto-refreshing every 5 seconds…"
-msgstr ""
+msgstr "Aktualisiert sich alle 5 Sekunden…"
 
 #: austausch/templates/austausch/export_to_server_result.html:390
 msgid "Start new export"
@@ -1166,11 +1158,11 @@ msgstr "PDF"
 
 #: austausch/templates/austausch/export_to_server_step2.html:197
 msgid "Cover image (optional)"
-msgstr ""
+msgstr "Coverbild (optional)"
 
 #: austausch/templates/austausch/export_to_server_step2.html:197
 msgid "Cover"
-msgstr ""
+msgstr "Cover"
 
 #: austausch/templates/austausch/export_to_server_step2.html:198
 #: austausch/templates/austausch/export_to_server_step2.html:215
@@ -1180,17 +1172,15 @@ msgstr "Video"
 
 #: austausch/templates/austausch/export_to_server_step2.html:214
 msgid "Cover present"
-msgstr ""
+msgstr "Cover vorhanden"
 
 #: austausch/templates/austausch/export_to_server_step2.html:214
-#, fuzzy
-#| msgid "Schedule for (optional)"
 msgid "No cover yet (optional)"
-msgstr "Geplant für (optional)"
+msgstr "Noch kein Cover (optional)"
 
 #: austausch/templates/austausch/export_to_server_step2.html:214
-msgid "Erzeugen / wählen"
-msgstr ""
+msgid "Generate / choose"
+msgstr "Erzeugen / wählen"
 
 #: austausch/templates/austausch/export_to_server_step2.html:218
 msgid "No items."
@@ -1514,6 +1504,66 @@ msgstr "Ausgewählte Einträge importieren oder erneut versuchen"
 #: austausch/api.py
 msgid "No new or failed items found to import"
 msgstr "Keine neuen oder fehlgeschlagenen Einträge zum Importieren gefunden"
+
+#: austausch/templates/austausch/export_to_server_result.html
+msgid "Cover generated"
+msgstr "Cover erzeugt"
+
+#: austausch/templates/austausch/export_to_server_result.html
+msgid "Cover auto-generated (no cover existed)"
+msgstr "Cover automatisch erzeugt (es gab keines)"
+
+#: austausch/templates/austausch/export_to_server_result.html
+msgid ""
+"These licenses had no cover, so one was generated automatically during "
+"export."
+msgstr ""
+"Diese Freistellungen hatten kein Cover. Beim Export wurde automatisch "
+"eines erzeugt."
+
+#: austausch/templates/austausch/export_to_server_result.html
+msgid "Skipped – already being exported"
+msgstr "Ausgelassen – wird bereits exportiert"
+
+#: austausch/templates/austausch/export_to_server_result.html
+msgid ""
+"Another export task was still uploading these items, so they were left "
+"alone instead of being uploaded twice at the same time."
+msgstr ""
+"Ein anderer Export hat diese Einträge noch hochgeladen. Sie wurden "
+"ausgelassen, damit sie nicht zweimal gleichzeitig hochgeladen werden."
+
+#: austausch/templates/austausch/export_to_server_result.html
+msgid "task"
+msgstr "Auftrag"
+
+#: austausch/templates/austausch/export_to_server_result.html
+msgid "Read from a different storage location"
+msgstr "Von einem anderen Speicherort gelesen"
+
+#: austausch/templates/austausch/export_to_server_result.html
+msgid ""
+"The usual source did not respond fast enough, so a byte-identical copy on "
+"another location was used."
+msgstr ""
+"Die übliche Quelle hat nicht schnell genug geantwortet. Verwendet wurde "
+"eine bytegleiche Kopie an einem anderen Ort."
+
+#: austausch/templates/austausch/export_to_server_step2.html
+msgid ""
+"Greyed-out rows are already being uploaded by another export task and "
+"cannot be selected."
+msgstr ""
+"Graue Zeilen werden gerade von einem anderen Auftrag hochgeladen und "
+"lassen sich nicht auswählen."
+
+#: austausch/templates/austausch/export_to_server_step2.html
+msgid "Already being exported by another task"
+msgstr "Wird bereits von einem anderen Auftrag exportiert"
+
+#: austausch/templates/austausch/export_to_server_step2.html
+msgid "exporting…"
+msgstr "wird exportiert…"
 
 #~ msgid "License number"
 #~ msgstr "Freistellungsnummer"

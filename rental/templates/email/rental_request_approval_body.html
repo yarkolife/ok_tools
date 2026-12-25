@@ -2,7 +2,7 @@
 <p>{% blocktrans with ok_name=ok_name rental_id=rental_id %}A new rental request needs approval in {{ ok_name }} (ID: {{ rental_id }}).{% endblocktrans %}</p>
 
 {% if user_first_name or user_last_name %}
-<p>{% blocktrans with first_name=user_first_name|default:"" last_name=user_last_name|default:"" %}Name: {{ first_name }} {{ last_name }}{% endblocktrans %}</p>
+<p>{% blocktrans with first_name=user_first_name|default:"" last_name=user_last_name|default:"" %}Full name: {{ first_name }} {{ last_name }}{% endblocktrans %}</p>
 {% endif %}
 
 <p>
