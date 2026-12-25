@@ -454,9 +454,26 @@ class ProgramMailLogAdmin(ModelAdmin):
     date_hierarchy = "sent_at"
     readonly_fields = (
         "sent_at", "sent_by", "period_start", "period_end", "source", "is_change",
-        "recipients", "subject", "body",
+        "recipients_display", "subject", "body_display",
     )
     fields = readonly_fields
+
+    _PRE_STYLE = (
+        "white-space: pre-wrap; margin: 0; font-family: var(--ok-font-mono, monospace); "
+        "font-size: 13px; line-height: 1.5;"
+    )
+
+    @admin.display(description=_("Recipients"))
+    def recipients_display(self, obj):
+        """Show one address per line."""
+        return format_html('<pre style="{}">{}</pre>', self._PRE_STYLE, obj.recipients)
+
+    @admin.display(description=_("Text"))
+    def body_display(self, obj):
+        """Show the mail as the recipients got it (the HTML part of the mail)."""
+        from planung.services.program_mail_service import text_to_html
+
+        return mark_safe(text_to_html(obj.body))  # text_to_html escapes every line
 
     def has_add_permission(self, request):
         """Entries are written when a mail is sent."""
