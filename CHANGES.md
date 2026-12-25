@@ -14,6 +14,9 @@ Datenbank: Migration
 * Fixed: a failed conversion from HEVC to H.264 deleted its own record, so nobody could see it. Now it stays with the source file.
 * Fixed: a loudness job that ended with an unexpected error stayed "processing" for ever. Now it is shown as failed.
 * Fixed: without an uploaded cover logo, generated covers carried the logo of OK Merseburg-Querfurt on every server, also in the exchange with other channels. Now the large logo of the organisation is used, then the logo of the server; without either the cover has no logo.
+* Fixed: a plan with a live broadcast (license marked *Live*) made *Videos für den Sendeplan kopieren* fail, because a live show has no file; the presenter video of that day was then refused unless forced. A live license without a file is now skipped, one with a file is copied as before. A planned recording whose file is missing stays an error.
+* Fixed: the log of sent programme mails (*Gesendete Programm-Mails*) showed the text as one unformatted block. It now shows the text as the recipients got it, with line breaks and bold day headings, and one recipient per line.
+* Deployment: the image uses a fixed ffmpeg build (8.1.3 of 2026-11-30) and checks its checksum, so an update can no longer bring another ffmpeg unnoticed.
 * Manual: new chapter *Aufträge*.
 
 2026-12-24 (Version 4.112.0)
