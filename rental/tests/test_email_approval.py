@@ -126,6 +126,8 @@ def test__rental__email_approval__admin_email_contains_staff_view_link(settings,
 
     assert len(mail.outbox) == 1
     email = mail.outbox[0]
+    assert f'ID: {rr.id}' in email.subject
+    assert 'http' not in email.subject and '@' not in email.subject
     expected_staff_url = f"https://portal.okmq.de/rental/rental/{rr.id}/"
     assert expected_staff_url in email.body
 
