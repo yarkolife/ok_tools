@@ -1,0 +1,1 @@
+{% load i18n %}{% if accepted %}{% blocktranslate %}Your data at {{ ok_name }} have been changed{% endblocktranslate %}{% else %}{% blocktranslate %}Your change request at {{ ok_name }} was declined{% endblocktranslate %}{% endif %}

@@ -1,0 +1,30 @@
+{% load i18n %}
+{% comment %}The last change request on the profile page: what was asked for and how it stands.{% endcomment %}
+<div class="card mb-4" id="change-request">
+    <div class="card-header">
+        <h5 class="card-title d-flex flex-wrap align-items-center gap-1">
+            <i class="bi bi-pencil-square text-primary me-2"></i>{% trans "Change request" %}
+            <span class="badge text-nowrap {% if change.status == 'accepted' %}bg-success{% elif change.status == 'rejected' %}bg-danger{% else %}bg-warning{% endif %}">{{ change.get_status_display }}</span>
+        </h5>
+        <p class="card-subtitle">{% if change.is_open %}{% blocktrans with date=change.updated_at|date:"d.m.Y" %}Sent on {{ date }}. Your present data stay in use until the staff have checked the request.{% endblocktrans %}{% else %}{{ change.decided_at|date:"d.m.Y" }}{% endif %}</p>
+    </div>
+    <div class="card-body">
+        {% if change.status == 'rejected' %}<p><strong>{% trans "Reason:" %}</strong> {{ change.decision_note|linebreaksbr }}</p>{% endif %}
+        <ul class="mb-0">
+            {% for row in change_rows %}
+            <li>{{ row.label }}: {{ row.old|default:"–" }} → <strong>{{ row.new|default:"–" }}</strong></li>
+            {% endfor %}
+        </ul>
+        {% if change.is_open %}
+        <div class="d-flex flex-wrap gap-2 mt-3">
+            <a href="{% url 'registration:change_request' %}" class="btn btn-outline-primary">
+                <i class="bi bi-pencil me-2"></i>{% trans "Edit request" %}
+            </a>
+            <form method="post" action="{% url 'registration:change_request_withdraw' %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-secondary"><i class="bi bi-x-lg me-2"></i>{% trans "Withdraw request" %}</button>
+            </form>
+        </div>
+        {% endif %}
+    </div>
+</div>

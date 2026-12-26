@@ -1,0 +1,70 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">{% translate "Home" %}</a>
+  &rsaquo; <a href="{% url 'admin:registration_changerequest_changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+  &rsaquo; {{ title }}
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="ok-page">
+  <section class="ok-card">
+    <h2 class="ok-card__title">{{ kind }}: {% if target_url %}<a class="ok-link" href="{{ target_url }}">{{ target_title }}</a>{% else %}{{ target_title }}{% endif %}</h2>
+    <p class="ok-actions">
+      <span class="ok-badge{% if change.status == 'open' %} ok-badge--warning{% elif change.status == 'accepted' %} ok-badge--success{% elif change.status == 'rejected' %} ok-badge--danger{% endif %}">{{ change.get_status_display }}</span>
+      <span class="ok-muted">{% blocktranslate with name=change.profile date=change.created_at|date:"d.m.Y H:i" %}Requested by {{ name }} on {{ date }}{% endblocktranslate %}</span>
+      {% if change.decided_at %}<span class="ok-muted">· {{ change.decided_at|date:"d.m.Y H:i" }}{% if change.decided_by %}, {{ change.decided_by }}{% endif %}</span>{% endif %}
+    </p>
+    <div class="ok-table-wrap" style="margin: 12px 0;">
+      <table class="ok-table">
+        <thead><tr><th>{% translate "Field" %}</th><th>{% if change.is_open %}{% translate "Present value" %}{% else %}{% translate "Before" %}{% endif %}</th><th>{% translate "Wanted value" %}</th></tr></thead>
+        <tbody>
+        {% for row in rows %}
+          <tr>
+            <th scope="row">{{ row.label }}</th>
+            <td>{{ row.old|default:"–" }}{% if row.moved %}<br><span class="ok-badge ok-badge--warning">{% blocktranslate with value=row.at_request|default:"–" %}was {{ value }} when requested{% endblocktranslate %}</span>{% endif %}</td>
+            <td><strong>{{ row.new|default:"–" }}</strong></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p><strong>{% translate "Reason given by the user:" %}</strong> {{ change.reason|linebreaksbr }}</p>
+    {% if change.decision_note %}<p><strong>{% translate "Reason for declining:" %}</strong> {{ change.decision_note|linebreaksbr }}</p>{% endif %}
+    {% if change.id_seen %}<p class="ok-muted">{% translate "ID document seen" %}</p>{% endif %}
+  </section>
+
+  {% if change.is_open and not may_decide %}
+  <div class="ok-alert ok-alert--warning" role="status"><div class="ok-alert__body"><p>{% translate "This is your own request. A colleague has to decide about it." %}</p></div></div>
+  {% elif change.is_open %}
+  <form method="post" class="ok-card">
+    {% csrf_token %}
+    <h2 class="ok-card__title">{% translate "Accept" %}</h2>
+    <p class="ok-card__help">{% translate "The requested values are put into use at once and the user gets an e-mail." %}</p>
+    <input type="hidden" name="seen" value="{{ seen }}">
+    {% if needs_id %}
+    <p><label><input type="checkbox" name="id_seen" value="1" required> {% translate "I have seen the ID document with the new data" %}</label></p>
+    {% endif %}
+    {% if moved %}
+    <p><label><input type="checkbox" name="moved_ok" value="1" required> {% translate "The data changed after the request was written. The requested values are still right" %}</label></p>
+    {% endif %}
+    <button type="submit" name="action" value="accept" class="ok-btn ok-btn--success">{% translate "Accept" %}</button>
+  </form>
+  <form method="post" class="ok-card">
+    {% csrf_token %}
+    <h2 class="ok-card__title">{% translate "Decline" %}</h2>
+    <div class="ok-fields">
+      <div class="ok-field">
+        <label for="id_note">{% translate "Reason" %} <span class="ok-field__required" aria-hidden="true">*</span></label>
+        <textarea id="id_note" name="note" rows="3" maxlength="1000" required>{{ note }}</textarea>
+        <p class="ok-field__help">{% translate "The user reads this text in the e-mail and in the profile." %}</p>
+      </div>
+      <div><button type="submit" name="action" value="reject" class="ok-btn ok-btn--danger">{% translate "Decline" %}</button></div>
+    </div>
+  </form>
+  {% endif %}
+</div>
+{% endblock %}

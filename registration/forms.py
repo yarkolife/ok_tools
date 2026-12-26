@@ -129,6 +129,31 @@ class UserDataForm(forms.ModelForm):
         )
 
 
+class ProfileChangeForm(UserDataForm):
+    """What the owner of a verified profile may ask the staff to change."""
+
+    birthday = forms.DateField(
+        label=_('Birthday'),
+        widget=forms.DateInput(format='%Y-%m-%d', attrs={'type': 'date'})
+    )
+    reason = forms.CharField(
+        label=_('Why should this be changed?'), max_length=1000,
+        help_text=_('For example: moved, married, typing error.'),
+        widget=forms.Textarea(attrs={'rows': 3})
+    )
+
+    class Meta(UserDataForm.Meta):
+        exclude = None
+        fields = ('first_name', 'last_name', 'gender', 'birthday', 'street',
+                  'house_number', 'zipcode', 'city')
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for field in self.fields.values():
+            select = isinstance(field.widget, forms.Select)
+            field.widget.attrs['class'] = 'form-select' if select else 'form-control'
+
+
 class ProfileForm(forms.ModelForm):
     """Form to register a profile."""
 

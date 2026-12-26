@@ -66,6 +66,7 @@ MODEL_SECTIONS: dict[str, str] = {
     # Users & projects
     "registration.OKUser": "people",
     "registration.Profile": "people",
+    "registration.ChangeRequest": "people",
     "registration.MediaAuthority": "people",
     "auth.Group": "people",
     "projects.ProjectLeader": "people",
@@ -160,6 +161,7 @@ MODEL_ICONS: dict[str, str] = {
     "austausch.ExchangeItem": "cloud_download",
     "registration.OKUser": "person",
     "registration.Profile": "badge",
+    "registration.ChangeRequest": "edit_note",
     "registration.MediaAuthority": "account_balance",
     "auth.Group": "groups",
     "projects.Project": "school",

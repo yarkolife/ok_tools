@@ -918,6 +918,17 @@ REGISTRATION_NEW_PROFILE = register(EventType(
     model='registration.Profile',
 ))
 
+REGISTRATION_CHANGE_REQUEST = register(EventType(
+    code='registration.change_request',
+    module='registration',
+    label=_('Change request waiting for a decision'),
+    description=_('A user asks to change data that were already checked.'),
+    message=_('{name}: {fields}'),
+    category=CATEGORY_ACTION_REQUIRED,
+    source=SOURCE_SIGNAL,
+    model='registration.ChangeRequest',
+))
+
 REGISTRATION_UNVERIFIED_AGING = register(EventType(
     code='registration.unverified_aging',
     module='registration',

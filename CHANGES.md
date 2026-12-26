@@ -1,3 +1,16 @@
+2026-12-26 (Version 4.116.0)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: Migration
+
+* **Registration: users request changes of a verified profile**
+  * The profile page has the button *Änderung beantragen*. The user changes name, gender, birthday, address or e-mail address and gives a reason. Until the staff have decided the present data stay in use everywhere. Phone numbers and Instagram are changed directly as before.
+  * There is one open request per profile; the user can change or withdraw it and sees its state in the profile.
+  * Staff who may change profiles find the requests in the admin under *Änderungsanträge*, with the present and the wanted value of every field, and accept or decline them. Declining needs a reason. A new name or birthday can only be accepted after confirming that the ID document was seen. Nobody but a superuser decides about the own request.
+  * The user gets an e-mail about the decision; after a new e-mail address it goes to the old and the new one. The staff get no e-mails but a notification (module registration), which closes itself after the decision.
+* Manual: new chapter *Änderungsanträge*.
+
 2026-12-26 (Version 4.115.1)
 ============================
 

@@ -1,0 +1,52 @@
+{% extends 'base.html' %}
+{% load i18n %}
+
+{% block title %}{% trans "Request a change" %} - OK Tools{% endblock %}
+{% block page_title %}{% trans "Request a change" %}{% endblock %}
+
+{% block content %}
+<div class="alert alert-info">
+    <i class="bi bi-info-circle me-2"></i>
+    {% trans "Change what is no longer right and send the request. The staff check it; until then your present data stay in use." %}
+</div>
+
+<form method="post" id="change-request-form" novalidate>
+    {% csrf_token %}
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="card-title"><i class="bi bi-person text-primary me-2"></i>{% trans "Your data" %}</h5>
+        </div>
+        <div class="card-body">
+            {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+            <div class="row">
+                {% for field in form %}
+                <div class="{% if field.name == 'reason' %}col-12{% else %}col-md-6{% endif %} mb-3">
+                    <label for="{{ field.id_for_label }}" class="form-label">
+                        {{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}
+                    </label>
+                    {{ field }}
+                    {% if field.errors %}
+                    <div class="invalid-feedback d-block">{% for error in field.errors %}{{ error }} {% endfor %}</div>
+                    {% endif %}
+                    {% if field.name == 'email' %}
+                    <div class="form-text">{% trans "You log in with this address. After the change you use the new one." %}</div>
+                    {% elif field.name == 'first_name' or field.name == 'last_name' or field.name == 'birthday' %}
+                    <div class="form-text">{% trans "Please show your ID document to the staff for this change." %}</div>
+                    {% elif field.help_text %}
+                    <div class="form-text">{{ field.help_text }}</div>
+                    {% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+    <div class="d-flex flex-wrap justify-content-between gap-2">
+        <a href="{% url 'registration:user_data' %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-2"></i>{% trans "Back to the profile" %}
+        </a>
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-send me-2"></i>{% if change %}{% trans "Save change request" %}{% else %}{% trans "Send change request" %}{% endif %}
+        </button>
+    </div>
+</form>
+{% endblock %}

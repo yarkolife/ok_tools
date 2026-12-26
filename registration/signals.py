@@ -1,6 +1,7 @@
 from .email import send_mail
 from . import organization_config
 from django.conf import settings
+from django.db.models.signals import post_save
 from django.dispatch import Signal
 from django.dispatch import receiver
 import logging
@@ -10,6 +11,14 @@ logger = logging.getLogger('django')
 
 
 signal = Signal()
+
+
+@receiver(post_save, sender='registration.Profile')
+def close_change_request(sender, instance, **kwargs):
+    """A profile that is not verified is edited directly again."""
+    if not instance.verified and not kwargs.get('created') and not kwargs.get('raw'):
+        from .change_requests import close_unneeded
+        close_unneeded(instance)
 
 
 @receiver(signal)

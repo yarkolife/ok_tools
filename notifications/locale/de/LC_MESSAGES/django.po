@@ -1920,3 +1920,16 @@ msgstr "Wie viele Tage im Voraus die Dateien im Plan geprüft werden."
 #: notifications/views.py
 msgid "Reasons"
 msgstr "Gründe"
+
+#: notifications/event_types.py
+msgid "Change request waiting for a decision"
+msgstr "Änderungsantrag wartet auf Entscheidung"
+
+#: notifications/event_types.py
+msgid "A user asks to change data that were already checked."
+msgstr "Ein Nutzer möchte bereits geprüfte Daten ändern."
+
+#: notifications/event_types.py
+#, python-brace-format
+msgid "{name}: {fields}"
+msgstr "{name}: {fields}"

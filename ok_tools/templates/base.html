@@ -60,6 +60,7 @@
         <ul class="sidebar-nav">
             {% url 'home' as home_url %}
             {% url 'registration:user_data' as profile_url %}
+            {% url 'registration:change_request' as change_request_url %}
             {% url 'licenses:licenses' as licenses_url %}
             {% url 'contributions:contributions' as contributions_url %}
             {% url 'rental_dashboard' as rental_url %}
@@ -70,7 +71,7 @@
                 </a>
             </li>
             <li class="sidebar-item">
-                <a href="{{ profile_url }}" class="sidebar-link{% if request.path == profile_url %} active{% endif %}">
+                <a href="{{ profile_url }}" class="sidebar-link{% if request.path == profile_url or request.path == change_request_url %} active{% endif %}">
                     <i class="bi bi-person-circle"></i>
                     <span data-bs-toggle="tooltip" data-bs-placement="right" title="{% trans 'Profile' %}">{% trans "Profile" %}</span>
                 </a>

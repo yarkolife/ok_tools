@@ -1,6 +1,8 @@
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.contrib.auth.models import BaseUserManager
+from django.contrib.contenttypes.fields import GenericForeignKey
+from django.contrib.contenttypes.fields import GenericRelation
 from django.core.exceptions import ValidationError
 from django.core.validators import RegexValidator
 from django.db import models
@@ -293,6 +295,9 @@ class Profile(ExportModelOperationsMixin('profile'), models.Model):
         help_text=_('Permission to share email address with third parties')
     )
 
+    # Deleted together with the profile
+    change_requests = GenericRelation('registration.ChangeRequest')
+
     def __str__(self):
         """Represent Profile by first and last name."""
         return f'{self.first_name} {self.last_name}'
@@ -316,6 +321,74 @@ class Profile(ExportModelOperationsMixin('profile'), models.Model):
             models.Index(fields=['first_name', 'last_name'], name='profile_name_idx'),
             models.Index(fields=['ausweisnummer'], name='profile_ausweis_idx'),
         ]
+
+
+class ChangeRequest(models.Model):
+    """Wish of a user to change data the staff already checked.
+
+    The rules (which fields, who decides, what accepting does) are in
+    ``registration/change_requests.py``. Values are stored for the changed
+    fields only: ``old_values`` as they were when the request was written and,
+    once accepted, as they were just before.
+    """
+
+    OPEN, ACCEPTED, REJECTED, WITHDRAWN, UNNEEDED = (
+        'open', 'accepted', 'rejected', 'withdrawn', 'unneeded')
+    STATUS_CHOICES = [
+        (OPEN, _('Waiting for a check')),
+        (ACCEPTED, _('Accepted')),
+        (REJECTED, _('Declined')),
+        (WITHDRAWN, _('Withdrawn')),
+        (UNNEEDED, _('No longer needed')),
+    ]
+
+    profile = models.ForeignKey(
+        Profile, on_delete=models.CASCADE, related_name='+', verbose_name=_('Applicant'))
+    content_type = models.ForeignKey(
+        'contenttypes.ContentType', on_delete=models.CASCADE, verbose_name=_('Kind'))
+    object_id = models.PositiveBigIntegerField()
+    target = GenericForeignKey('content_type', 'object_id')
+
+    old_values = models.JSONField(_('Old values'), default=dict)
+    new_values = models.JSONField(_('New values'), default=dict)
+    reason = models.TextField(_('Reason'), max_length=1000)
+
+    status = models.CharField(
+        _('Status'), max_length=10, choices=STATUS_CHOICES, default=OPEN)
+    decision_note = models.TextField(_('Reason for declining'), blank=True, default='')
+    id_seen = models.BooleanField(_('ID document seen'), default=False)
+    decided_by = models.ForeignKey(
+        OKUser, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+        verbose_name=_('Decided by'))
+    decided_at = models.DateTimeField(_('Decided at'), null=True, blank=True)
+    created_at = models.DateTimeField(_('Created at'), auto_now_add=True)
+    updated_at = models.DateTimeField(_('Last changed at'), auto_now=True)
+
+    class Meta:
+        verbose_name = _('Change request')
+        verbose_name_plural = _('Change requests')
+        ordering = ['-created_at', '-pk']
+        default_permissions = ()
+        constraints = [
+            models.UniqueConstraint(
+                fields=['content_type', 'object_id'], condition=models.Q(status='open'),
+                name='one_open_change_request'),
+        ]
+
+    def __str__(self):
+        return f'{self.profile} ({self.get_status_display()})'
+
+    @property
+    def is_open(self) -> bool:
+        """Nobody has decided yet."""
+        return self.status == self.OPEN
+
+    def close(self, status: str, user=None) -> None:
+        """Note how it ended, when and by whom."""
+        self.status = status
+        self.decided_by = user
+        self.decided_at = timezone.now()
+        self.save()
 
 
 class Notification(models.Model):

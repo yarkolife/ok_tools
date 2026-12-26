@@ -1,3 +1,5 @@
+from . import change_requests
+from .models import ChangeRequest
 from .models import Gender
 from .models import MediaAuthority
 from .models import Notification
@@ -17,6 +19,14 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.contrib.auth.models import Group
 from django import forms
+from django.contrib.contenttypes.models import ContentType
+from django.core.exceptions import PermissionDenied
+from django.db.models import Case
+from django.db.models import Value
+from django.db.models import When
+from django.shortcuts import redirect
+from django.template.response import TemplateResponse
+from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext as _p
 from django_admin_listfilter_dropdown.filters import DropdownFilter
@@ -27,6 +37,7 @@ from ok_tools.admin_base import AdminPasswordChangeForm
 from ok_tools.admin_base import ExportForm
 from ok_tools.admin_base import ModelAdmin
 from ok_tools.datetime import TZ
+from notifications.utils import admin_url
 from registration.signals import signal
 import datetime
 import logging
@@ -355,6 +366,15 @@ class ProfileAdmin(ExportMixin, ModelAdmin):
             updated += 1
         return updated
 
+    def change_view(self, request, object_id, form_url='', extra_context=None):
+        """Point to the open change request of this profile."""
+        profile = self.get_object(request, object_id)
+        context = {
+            **(extra_context or {}),
+            'change_request': profile and change_requests.open_request(profile),
+        }
+        return super().change_view(request, object_id, form_url, context)
+
     def response_change(self, request, obj):
         """Add 'Print application' button to profile view."""
         if '_print_application' in request.POST:
@@ -363,6 +383,142 @@ class ProfileAdmin(ExportMixin, ModelAdmin):
 
 
 admin.site.register(Profile, ProfileAdmin)
+
+
+class ChangeRequestKindFilter(admin.SimpleListFilter):
+    """Profile or another kind of record; hidden while there is only one."""
+
+    title = _('Kind')
+    parameter_name = 'kind'
+
+    def lookups(self, request, model_admin):
+        """Kinds this person may decide about."""
+        kinds = [(key, handler.label) for key, handler in change_requests.HANDLERS.items()
+                 if request.user.has_perm('{}.change_{}'.format(*key.split('.')))]
+        return kinds if len(kinds) > 1 else []
+
+    def queryset(self, request, queryset):
+        """Filter by the model of the record."""
+        if self.value() not in change_requests.HANDLERS:
+            return queryset
+        app_label, model = self.value().split('.')
+        return queryset.filter(content_type__app_label=app_label, content_type__model=model)
+
+
+@admin.register(ChangeRequest)
+class ChangeRequestAdmin(ModelAdmin):
+    """Change requests: a list and one page to decide; nothing is edited by hand."""
+
+    list_display = ['record', 'state', 'changes', 'kind', 'created_at', 'decided_by']
+    list_filter = ['status', ChangeRequestKindFilter]
+    list_select_related = ['profile', 'content_type', 'decided_by']
+    list_per_page = 50
+    search_fields = [
+        'profile__first_name', 'profile__last_name', 'profile__okuser__email', '=object_id']
+    search_help_text = _('Name, e-mail or number')
+    actions = None
+
+    def _kinds(self, request):
+        """Whoever may change the records decides about the requests."""
+        return [
+            ContentType.objects.get_by_natural_key(*key.split('.'))
+            for key in change_requests.HANDLERS
+            if request.user.has_perm('{}.change_{}'.format(*key.split('.')))]
+
+    def has_view_permission(self, request, obj=None):
+        """See ``_kinds``."""
+        if not request.user.is_staff:
+            return False
+        kinds = self._kinds(request)
+        return obj.content_type in kinds if obj else bool(kinds)
+
+    has_change_permission = has_view_permission
+
+    def has_module_permission(self, request):
+        """See ``_kinds``."""
+        return self.has_view_permission(request)
+
+    def has_add_permission(self, request):
+        """Only users write requests."""
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        """Requests go only together with the profile, from its own page."""
+        match = request.resolver_match
+        if match is None or (match.url_name or '').startswith('registration_changerequest'):
+            return False
+        return request.user.has_perm('registration.delete_profile')
+
+    def get_queryset(self, request):
+        """Only the kinds this person decides about."""
+        return super().get_queryset(request).filter(
+            content_type__in=self._kinds(request)).prefetch_related('target')
+
+    def get_ordering(self, request):
+        """The open ones first."""
+        return [Case(When(status=ChangeRequest.OPEN, then=Value(0)), default=Value(1)),
+                '-created_at', '-pk']
+
+    @admin.display(description=_('Record'))
+    def record(self, obj):
+        """Name of the record."""
+        return change_requests.handler_for(obj).title(obj.target)
+
+    @admin.display(description=_('Kind'))
+    def kind(self, obj):
+        """Kind of the record."""
+        return change_requests.handler_for(obj).label
+
+    @admin.display(description=_('Changes'))
+    def changes(self, obj):
+        """Names of the fields, the values are on the page."""
+        handler = change_requests.handler_for(obj)
+        return ', '.join(str(handler.field(name).verbose_name)
+                         for name in handler.fields if name in obj.new_values)
+
+    @admin.display(description=_('Status'), ordering='status')
+    def state(self, obj):
+        """Coloured status."""
+        look = {ChangeRequest.OPEN: ' ok-badge--warning', ChangeRequest.ACCEPTED: ' ok-badge--success',
+                ChangeRequest.REJECTED: ' ok-badge--danger'}.get(obj.status, '')
+        return format_html('<span class="ok-badge{}">{}</span>', look, obj.get_status_display())
+
+    def change_view(self, request, object_id, form_url='', extra_context=None):
+        """Show what was and what is wanted, and take the decision."""
+        change = self.get_object(request, object_id)
+        if change is None:
+            return self._get_obj_does_not_exist_redirect(request, self.opts, object_id)
+        if not self.has_change_permission(request, change):
+            raise PermissionDenied
+        note = ''
+        if request.method == 'POST':
+            note = request.POST.get('note', '')
+            try:
+                if request.POST.get('action') == 'accept':
+                    change_requests.accept(
+                        change, request.user, seen=request.POST.get('seen', ''),
+                        id_seen='id_seen' in request.POST, moved_ok='moved_ok' in request.POST)
+                    invalidate_user_related_cache()
+                    messages.success(request, _('The change was accepted, the data are in use now.'))
+                else:
+                    change_requests.reject(change, request.user, note)
+                    messages.success(request, _('The request was declined. The user gets an e-mail with the reason.'))
+                return redirect('admin:registration_changerequest_changelist')
+            except change_requests.ChangeRequestError as error:
+                messages.error(request, str(error))
+                change = self.get_object(request, object_id)
+        handler = change_requests.handler_for(change)
+        rows = change_requests.rows(change)
+        return TemplateResponse(request, 'admin/registration/changerequest/decide.html', {
+            **self.admin_site.each_context(request), **(extra_context or {}),
+            'opts': self.opts, 'title': _('Change request'), 'change': change, 'rows': rows,
+            'kind': handler.label, 'target_title': handler.title(change.target),
+            'target_url': admin_url(change.target), 'note': note,
+            'may_decide': change_requests.may_decide(request.user, change),
+            'needs_id': bool(handler.identity & set(change.new_values)),
+            'moved': any(row.moved for row in rows),
+            'seen': change_requests.fingerprint(change) if change.is_open else '',
+        })
 
 
 class MediaAuthorityAdmin(ModelAdmin):

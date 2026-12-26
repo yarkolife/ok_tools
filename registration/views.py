@@ -1,5 +1,7 @@
+from . import change_requests
 from .email import send_auth_mail
 from .forms import PasswordResetForm
+from .forms import ProfileChangeForm
 from .forms import ProfileForm
 from .forms import UserDataForm
 from .legal_texts import render_legal_text
@@ -15,11 +17,13 @@ from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect
 from django.shortcuts import render
+from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 from django.views import generic
 from typing import Tuple
 from pathlib import Path
+import datetime
 import django.contrib.auth.forms
 import django.http as http
 import logging
@@ -41,11 +45,22 @@ def _get_user_and_profile(request) -> Tuple[User, Profile] | Tuple[User, None]:
     return (user, profile)
 
 
-def _validation_errors(request, template_name, form) -> http.HttpResponse:
+def _change_request_context(profile) -> dict:
+    """The last change request, a decided one for 30 days."""
+    change = change_requests.for_target(profile).first()
+    shown = change and (change.is_open or (
+        change.status in (change.ACCEPTED, change.REJECTED)
+        and change.decided_at > timezone.now() - datetime.timedelta(days=30)))
+    if not shown:
+        return {}
+    return {'change': change, 'change_rows': change_requests.rows(change)}
+
+
+def _validation_errors(request, template_name, form, context=None) -> http.HttpResponse:
     error_list = [error for errors in form.errors.values() for error in errors]
     logging.error('Received invalid form')
     messages.error(request, "\n\n".join(error_list))
-    return render(request, template_name, {"form": form})
+    return render(request, template_name, {"form": form, **(context or {})})
 
 
 def _no_profile_error(request) -> http.HttpResponseRedirect:
@@ -234,7 +249,7 @@ class EditProfileView(generic.View):
         return render(
             request,
             self.template_name,
-            {'form': form, 'user': user}
+            {'form': form, 'user': user, **_change_request_context(profile)}
         )
 
     def post(self, request):
@@ -257,7 +272,8 @@ class EditProfileView(generic.View):
                     field.widget.attrs.update({'class': 'form-control'})
 
         if not form.is_valid():
-            return _validation_errors(request, self.template_name, form)
+            return _validation_errors(
+                request, self.template_name, form, _change_request_context(profile))
 
         cleaned_data = form.cleaned_data
 
@@ -285,6 +301,68 @@ class EditProfileView(generic.View):
 
         messages.success(request, _('Your profile was successfully updated.'))
         return self.get(request)
+
+
+@method_decorator(login_required, name='dispatch')
+class ChangeRequestView(generic.View):
+    """Ask the staff to change data of the own, verified profile."""
+
+    template_name = 'registration/change_request.html'
+
+    def dispatch(self, request, *args, **kwargs):
+        """Only a verified profile needs a request."""
+        if request.user.is_authenticated:
+            self.profile = _get_user_and_profile(request)[1]
+            if not self.profile:
+                return _no_profile_error(request)
+            if not self.profile.verified:
+                return redirect('registration:user_data')
+        return super().dispatch(request, *args, **kwargs)
+
+    def _render(self, request, form, change):
+        return render(request, self.template_name, {'form': form, 'change': change})
+
+    def get(self, request):
+        """Show the present data, or those of the open request."""
+        change = change_requests.open_request(self.profile)
+        initial = change_requests.HANDLERS['registration.profile'].current(self.profile)
+        if change:
+            initial.update(change.new_values, reason=change.reason)
+        return self._render(request, ProfileChangeForm(initial=initial), change)
+
+    def post(self, request):
+        """Send the request or change the open one."""
+        form = ProfileChangeForm(request.POST)
+        if form.is_valid():
+            values = dict(form.cleaned_data)
+            reason = values.pop('reason')
+            try:
+                change_requests.submit(self.profile, self.profile, values, reason)
+            except change_requests.ChangeRequestError as error:
+                form.add_error(None, str(error))
+            else:
+                messages.success(
+                    request, _('Your request was sent. The staff will check it.'))
+                return redirect('registration:user_data')
+        return self._render(request, form, change_requests.open_request(self.profile))
+
+
+@method_decorator(login_required, name='dispatch')
+class WithdrawChangeRequestView(generic.View):
+    """Take the own open request back."""
+
+    http_method_names = ['post']
+
+    def post(self, request):
+        """Close the request, unless the staff were faster."""
+        profile = _get_user_and_profile(request)[1]
+        if not profile:
+            return _no_profile_error(request)
+        if change_requests.withdraw(profile):
+            messages.success(request, _('Your request was withdrawn.'))
+        else:
+            messages.info(request, _('There is no open request any more.'))
+        return redirect('registration:user_data')
 
 
 class RegisterView(generic.CreateView):

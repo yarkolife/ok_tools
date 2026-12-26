@@ -13,8 +13,13 @@
         {% if user.profile.verified %}
         <div class="alert alert-info">
             <i class="bi bi-shield-check me-2"></i>
-            {% trans "Your profile is already verified. For changes to additional data, please contact an employee." %}
+            {% trans "Your profile is already verified. You can change your phone numbers and Instagram here; other changes are checked by the staff." %}
         </div>
+        {% if not change.is_open %}
+        <a href="{% url 'registration:change_request' %}" class="btn btn-primary">
+            <i class="bi bi-pencil-square me-2"></i>{% trans "Request a change" %}
+        </a>
+        {% endif %}
         {% endif %}
     </div>
     <div class="col-md-4 text-end profile-print-action">
@@ -23,6 +28,8 @@
         </a>
     </div>
 </div>
+
+{% if change %}{% include "registration/_change_request_state.html" %}{% endif %}
 
 <!-- Profile Form -->
 <form method="post" id="profile-form">

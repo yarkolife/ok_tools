@@ -5,6 +5,9 @@ from django.views.generic.base import TemplateView
 
 app_name = 'registration'
 urlpatterns = [
+    path('edit/request/', views.ChangeRequestView.as_view(), name='change_request'),
+    path('edit/request/withdraw/', views.WithdrawChangeRequestView.as_view(),
+         name='change_request_withdraw'),
     path('register/', views.RegisterView.as_view(), name='register'),
     path(
         'created/',

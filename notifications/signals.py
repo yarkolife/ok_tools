@@ -112,6 +112,22 @@ def on_profile_created(sender, instance, created, **kwargs):
     )
 
 
+def on_change_request_created(sender, instance, created, **kwargs):
+    """Report a wish to change checked data; it closes with the decision."""
+    if not created or not instance.is_open:
+        return
+    from registration.change_requests import rows
+    emit_on_commit(
+        'registration.change_request',
+        obj=instance,
+        payload={
+            'name': str(instance.profile),
+            'fields': ', '.join(str(row.label) for row in rows(instance)),
+            'url': admin_url(instance),
+        },
+    )
+
+
 def on_rental_issue_created(sender, instance, created, **kwargs):
     """Report damage or a defect somebody recorded on a rental."""
     if not created or getattr(instance, 'resolved', False):
@@ -302,6 +318,11 @@ def connect_handlers() -> None:
         on_profile_created,
         sender=apps.get_model('registration.Profile'),
         dispatch_uid='notifications.registration.new_profile',
+    )
+    post_save.connect(
+        on_change_request_created,
+        sender=apps.get_model('registration.ChangeRequest'),
+        dispatch_uid='notifications.registration.change_request',
     )
 
 

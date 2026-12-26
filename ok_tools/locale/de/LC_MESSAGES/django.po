@@ -4244,14 +4244,6 @@ msgstr "Freistellung erstellen"
 msgid "Manage your personal data"
 msgstr "Verwalten Sie Ihre persönlichen Daten"
 
-#: registration/templates/registration/edit_profile.html:16
-msgid ""
-"Your profile is already verified. For changes to additional data, please "
-"contact an employee."
-msgstr ""
-"Ihr Profil ist bereits verifiziert. Für Änderungen an zusätzlichen Daten "
-"wenden Sie sich bitte an eine Mitarbeiterin oder einen Mitarbeiter."
-
 #: registration/templates/registration/edit_profile.html:36
 msgid "Personal Information"
 msgstr "Persönliche Informationen"
@@ -6921,3 +6913,342 @@ msgstr "Menü"
 #: ok_tools/templates/base.html
 msgid "Close menu"
 msgstr "Menü schließen"
+
+#: registration
+msgid "Waiting for a check"
+msgstr "Wartet auf Prüfung"
+
+#: registration
+msgid "Accepted"
+msgstr "Angenommen"
+
+#: registration
+msgid "No longer needed"
+msgstr "Nicht mehr nötig"
+
+#: registration
+msgid "Decided by"
+msgstr "Entschieden von"
+
+#: registration
+msgid "Decided at"
+msgstr "Entschieden am"
+
+#: registration
+msgid "Old values"
+msgstr "Alte Werte"
+
+#: registration
+msgid "New values"
+msgstr "Neue Werte"
+
+#: registration
+msgid "Reason for declining"
+msgstr "Grund der Ablehnung"
+
+#: registration
+msgid "Reason for declining:"
+msgstr "Grund der Ablehnung:"
+
+#: registration
+msgid "ID document seen"
+msgstr "Ausweis gesehen"
+
+#: registration
+msgid "Change request"
+msgstr "Änderungsantrag"
+
+#: registration
+msgid "Change requests"
+msgstr "Änderungsanträge"
+
+#: registration
+msgid "Kind"
+msgstr "Art"
+
+#: registration
+msgid "Declined"
+msgstr "Abgelehnt"
+
+#: registration
+msgid "Withdrawn"
+msgstr "Zurückgezogen"
+
+#: registration
+msgid "Record"
+msgstr "Datensatz"
+
+#: registration
+msgid "Field"
+msgstr "Feld"
+
+#: registration
+msgid "Present value"
+msgstr "Aktuell"
+
+#: registration
+msgid "Wanted value"
+msgstr "Gewünscht"
+
+#: registration
+msgid "Before"
+msgstr "Vorher"
+
+#: registration
+msgid "Accept"
+msgstr "Annehmen"
+
+#: registration
+msgid "Decline"
+msgstr "Ablehnen"
+
+#: registration
+msgid "Reason:"
+msgstr "Grund:"
+
+#: registration
+msgid "You can change your data directly."
+msgstr "Sie können Ihre Daten direkt ändern."
+
+#: registration
+msgid "Nothing is different from the present data."
+msgstr "Es wurde nichts geändert. Bitte ändern Sie mindestens eine Angabe."
+
+#: registration
+#, python-format
+msgid "This request was already closed: %(status)s."
+msgstr "Dieser Antrag ist bereits abgeschlossen: %(status)s."
+
+#: registration
+msgid "You may not decide about this request."
+msgstr "Sie dürfen über diesen Antrag nicht entscheiden."
+
+#: registration
+msgid ""
+"The request or the data changed in the meantime. Please look at them "
+"again."
+msgstr ""
+"Der Antrag oder die Daten haben sich inzwischen geändert. Bitte sehen Sie "
+"noch einmal nach."
+
+#: registration
+msgid ""
+"The data changed after the request was written. Please confirm that it is "
+"still right."
+msgstr ""
+"Die Daten wurden nach dem Antrag geändert. Bitte bestätigen Sie, dass der "
+"Antrag noch stimmt."
+
+#: registration
+msgid ""
+"For a new name or birthday, please confirm that you have seen the ID "
+"document."
+msgstr ""
+"Bei einem neuen Namen oder Geburtstag bestätigen Sie bitte, dass Sie den "
+"Ausweis gesehen haben."
+
+#: registration
+msgid "Please write a reason, the user reads it in the e-mail."
+msgstr "Bitte geben Sie einen Grund an, der Nutzer liest ihn in der E-Mail."
+
+#: registration
+msgid "Why should this be changed?"
+msgstr "Warum soll das geändert werden?"
+
+#: registration
+msgid "For example: moved, married, typing error."
+msgstr "Zum Beispiel: Umzug, Heirat, Tippfehler."
+
+#: registration
+msgid "Your request was sent. The staff will check it."
+msgstr "Ihr Antrag wurde gesendet. Das Team prüft ihn."
+
+#: registration
+msgid "Your request was withdrawn."
+msgstr "Ihr Antrag wurde zurückgezogen."
+
+#: registration
+msgid "There is no open request any more."
+msgstr "Es gibt keinen offenen Antrag mehr."
+
+#: registration
+msgid "Name, e-mail or number"
+msgstr "Name, E-Mail oder Nummer"
+
+#: registration
+msgid "The change was accepted, the data are in use now."
+msgstr "Die Änderung wurde angenommen, die neuen Daten gelten jetzt."
+
+#: registration
+msgid "The request was declined. The user gets an e-mail with the reason."
+msgstr ""
+"Der Antrag wurde abgelehnt. Der Nutzer erhält eine E-Mail mit dem Grund."
+
+#: registration
+msgid "Request a change"
+msgstr "Änderung beantragen"
+
+#: registration
+msgid "Your data"
+msgstr "Ihre Daten"
+
+#: registration
+msgid ""
+"Change what is no longer right and send the request. The staff check it; "
+"until then your present data stay in use."
+msgstr ""
+"Ändern Sie, was nicht mehr stimmt, und senden Sie den Antrag ab. Das Team "
+"prüft ihn; bis dahin gelten Ihre bisherigen Daten."
+
+#: registration
+msgid "You log in with this address. After the change you use the new one."
+msgstr "Mit dieser Adresse melden Sie sich an. Nach der Änderung gilt die neue."
+
+#: registration
+msgid "Please show your ID document to the staff for this change."
+msgstr "Für diese Änderung zeigen Sie bitte dem Team Ihren Ausweis."
+
+#: registration
+msgid "Back to the profile"
+msgstr "Zurück zum Profil"
+
+#: registration
+#, python-format
+msgid ""
+"Sent on %(date)s. Your present data stay in use until the staff have "
+"checked the request."
+msgstr ""
+"Gesendet am %(date)s. Bis das Team den Antrag geprüft hat, gelten Ihre "
+"bisherigen Daten."
+
+#: registration
+msgid "Edit request"
+msgstr "Antrag ändern"
+
+#: registration
+msgid "Withdraw request"
+msgstr "Antrag zurückziehen"
+
+#: registration
+msgid ""
+"Your profile is already verified. You can change your phone numbers and "
+"Instagram here; other changes are checked by the staff."
+msgstr ""
+"Ihr Profil ist bereits bestätigt. Telefonnummern und Instagram können Sie "
+"hier selbst ändern; alle anderen Änderungen prüft das Team."
+
+#: registration
+#, python-format
+msgid "Your data at %(ok_name)s have been changed"
+msgstr "Ihre Daten beim %(ok_name)s wurden geändert"
+
+#: registration
+#, python-format
+msgid "Your change request at %(ok_name)s was declined"
+msgstr "Ihr Änderungsantrag beim %(ok_name)s wurde abgelehnt"
+
+#: registration
+#, python-format
+msgid "Hello %(first_name)s,"
+msgstr "Hallo %(first_name)s,"
+
+#: registration
+msgid "We have accepted your change request. These data were changed:"
+msgstr "wir haben Ihren Änderungsantrag angenommen. Geändert wurden:"
+
+#: registration
+msgid ""
+"We could not accept your change request. Your data stay as they were. You "
+"asked to change:"
+msgstr ""
+"wir konnten Ihren Änderungsantrag nicht annehmen. Ihre Daten bleiben "
+"unverändert. Beantragt war:"
+
+#: registration
+#, python-format
+msgid ""
+"From now on please log in with %(new_email)s. Your password stays the "
+"same."
+msgstr ""
+"Bitte melden Sie sich ab jetzt mit %(new_email)s an. Ihr Passwort bleibt "
+"gleich."
+
+#: registration
+msgid "Your profile:"
+msgstr "Ihr Profil:"
+
+#: registration
+msgid "If you did not ask for this change, please contact us at once."
+msgstr ""
+"Haben Sie diese Änderung nicht beantragt? Dann melden Sie sich bitte "
+"sofort bei uns."
+
+#: registration
+#, python-format
+msgid "The %(ok_name)s team"
+msgstr "Das Team vom %(ok_name)s"
+
+#: registration
+#, python-format
+msgid "Requested by %(name)s on %(date)s"
+msgstr "Beantragt von %(name)s am %(date)s"
+
+#: registration
+#, python-format
+msgid "was %(value)s when requested"
+msgstr "beim Antrag: %(value)s"
+
+#: registration
+msgid "Reason given by the user:"
+msgstr "Grund des Nutzers:"
+
+#: registration
+msgid "This is your own request. A colleague has to decide about it."
+msgstr ""
+"Das ist Ihr eigener Antrag. Darüber muss jemand anderes aus dem Team "
+"entscheiden."
+
+#: registration
+msgid ""
+"The requested values are put into use at once and the user gets an e-mail."
+msgstr "Die gewünschten Werte gelten sofort, der Nutzer erhält eine E-Mail."
+
+#: registration
+msgid "I have seen the ID document with the new data"
+msgstr "Ich habe den Ausweis mit den neuen Daten gesehen"
+
+#: registration
+msgid ""
+"The data changed after the request was written. The requested values are "
+"still right"
+msgstr ""
+"Die Daten wurden nach dem Antrag geändert. Die gewünschten Werte stimmen "
+"trotzdem"
+
+#: registration
+msgid "The user reads this text in the e-mail and in the profile."
+msgstr "Der Nutzer liest diesen Text in der E-Mail und in seinem Profil."
+
+#: registration
+msgid "The user asks for a change of these data."
+msgstr "Der Nutzer hat eine Änderung dieser Daten beantragt."
+
+#: registration
+msgid "Open the change request"
+msgstr "Änderungsantrag öffnen"
+
+#: registration
+msgid "Applicant"
+msgstr "Antragsteller"
+
+#: registration
+msgid "Last changed at"
+msgstr "Zuletzt geändert am"
+
+#: registration
+msgid "Save change request"
+msgstr "Antrag speichern"
+
+#: registration
+msgid "Send change request"
+msgstr "Antrag senden"
