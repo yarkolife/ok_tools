@@ -1,6 +1,7 @@
 """Admin of posts, topics and the post configuration."""
 
 from . import workflow
+from .models import MODE_AUTO
 from .models import PLATFORM_ORDER
 from .models import Beitrag
 from .models import BeitragFoto
@@ -94,7 +95,7 @@ class BeitragsConfigAdmin(SecretFieldsMixin, ModelAdmin):
     fieldsets = (
         (_('Who may write'), {'fields': ('autoren',)}),
         (_('Platforms'), {
-            'fields': ('instagram_enabled', 'facebook_enabled', 'website_enabled', 'mastodon_enabled',
+            'fields': ('instagram_mode', 'facebook_mode', 'website_enabled', 'mastodon_enabled',
                        'approval_mail'),
             'description': _('Instagram and Facebook use the account, page and token entered '
                              'in the Tools configuration (section Instagram).'),
@@ -120,6 +121,9 @@ class BeitragsConfigAdmin(SecretFieldsMixin, ModelAdmin):
     def save_model(self, request, obj, form, change):
         super().save_model(request, obj, form, change)
         form.save_writers()
+        if set(form.changed_data) & {'instagram_mode', 'facebook_mode'} and obj.hand_platforms():
+            from . import by_hand
+            by_hand.collect_reels()
 
     def has_add_permission(self, request):
         return not BeitragsConfig.objects.exists()
@@ -196,8 +200,8 @@ class BeitragsConfigAdmin(SecretFieldsMixin, ModelAdmin):
             else:
                 messages.success(request, _('Facebook: page "%(name)s".') % {'name': page.get('name')})
         for flag, ready, label in (
-                (config.instagram_enabled, config.is_instagram_configured(), 'Instagram'),
-                (config.facebook_enabled, config.is_facebook_configured(), 'Facebook'),
+                (config.instagram_mode == MODE_AUTO, config.is_instagram_configured(), 'Instagram'),
+                (config.facebook_mode == MODE_AUTO, config.is_facebook_configured(), 'Facebook'),
                 (config.website_enabled, config.is_website_configured(), _('Website')),
                 (config.mastodon_enabled, config.is_mastodon_configured(), 'Mastodon')):
             if flag and not ready:
@@ -344,6 +348,7 @@ class BeitragAdmin(ModelAdmin):
             Beitrag.STATUS_FAILED: 'var(--ok-danger, #c62828)',
             Beitrag.STATUS_REJECTED: 'var(--ok-danger, #c62828)',
             Beitrag.STATUS_WITHDRAWN: 'var(--ok-muted, #6b7280)',
+            Beitrag.STATUS_BY_HAND: 'var(--ok-warning, #8a5a00)',
         }
         return format_html('<strong style="color:{}">{}</strong>',
                            colours.get(obj.status, 'inherit'), obj.get_status_display())

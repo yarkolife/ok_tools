@@ -329,21 +329,9 @@ msgstr "Facebook"
 msgid "Publish on Instagram"
 msgstr "Auf Instagram veröffentlichen"
 
-#: models.py:72
-msgid "Uses the Instagram account and token of the Tools configuration."
-msgstr "Nutzt Instagram-Konto und Token aus der Werkzeuge-Konfiguration."
-
 #: models.py:76
 msgid "Publish on Facebook"
 msgstr "Auf Facebook veröffentlichen"
-
-#: models.py:77
-msgid ""
-"Uses the Facebook page and token of the Tools configuration (Facebook "
-"Login)."
-msgstr ""
-"Nutzt Facebook-Seite und Token aus der Werkzeuge-Konfiguration (Facebook-"
-"Login)."
 
 #: models.py:81
 msgid "Publish on the website"
@@ -1293,3 +1281,247 @@ msgid ""
 msgstr ""
 "SITE_BASE_URL muss eine öffentliche https-Adresse sein; Instagram und "
 "Facebook laden die Fotos von dort."
+
+#: beitraege/by_hand.py
+msgid "Automatically"
+msgstr "Automatisch"
+
+#: beitraege/by_hand.py
+msgid "By hand, with the phone"
+msgstr "Von Hand mit dem Handy"
+
+#: beitraege/by_hand.py
+msgid ""
+"Automatically: with the account and token of the Tools configuration. By "
+"hand: approved posts and finished reels wait in the app on the phone "
+"under \"Publish\"; the reels are then no longer published automatically."
+msgstr ""
+"Automatisch: mit dem Konto und Token aus der Tools-Konfiguration. Von "
+"Hand: Freigegebene Posts und fertige Reels warten in der App auf dem "
+"Handy unter „Veröffentlichen“; Reels werden dann nicht mehr automatisch "
+"veröffentlicht."
+
+#: beitraege/by_hand.py
+msgid ""
+"Automatically: with the page and token of the Tools configuration "
+"(Facebook Login). By hand: as for Instagram."
+msgstr ""
+"Automatisch: mit der Seite und dem Token aus der Tools-Konfiguration "
+"(Facebook Login). Von Hand: wie bei Instagram."
+
+#: beitraege/by_hand.py
+msgid "To be published by hand"
+msgstr "Von Hand zu veröffentlichen"
+
+#: beitraege/by_hand.py
+msgid "Not needed"
+msgstr "Nicht nötig"
+
+#: beitraege/by_hand.py
+msgid "Marked by"
+msgstr "Markiert von"
+
+#: beitraege/by_hand.py
+msgid "Marked at"
+msgstr "Markiert am"
+
+#: beitraege/by_hand.py
+msgid "Somebody"
+msgstr "Jemand"
+
+#: beitraege/by_hand.py
+#, python-format
+msgid "%(name)s was faster: this is already marked."
+msgstr "%(name)s war schneller: Das ist schon markiert."
+
+#: beitraege/by_hand.py
+#, python-format
+msgid "Please delete the post yourself in the app: %(platforms)s."
+msgstr "Bitte lösche den Post selbst in der App: %(platforms)s."
+
+#: beitraege/by_hand.py
+msgid "Published by hand: please delete it yourself in the app."
+msgstr "Von Hand veröffentlicht: Bitte lösche ihn selbst in der App."
+
+#: beitraege/by_hand.py
+msgid "Publish"
+msgstr "Veröffentlichen"
+
+#: beitraege/by_hand.py
+msgid "The mark is taken back; it waits again."
+msgstr "Die Markierung ist zurückgenommen, es wartet wieder."
+
+#: beitraege/by_hand.py
+msgid "This is no web address. Leave the field empty or paste the link again."
+msgstr ""
+"Das ist keine Webadresse. Lass das Feld leer oder füge den Link neu ein."
+
+#: beitraege/by_hand.py
+#, python-format
+msgid "Marked as published on %(platform)s."
+msgstr "Als veröffentlicht markiert: %(platform)s."
+
+#: beitraege/by_hand.py
+#, python-format
+msgid "%(platform)s is left out."
+msgstr "%(platform)s wird ausgelassen."
+
+#: beitraege/by_hand.py
+msgid "To publish now"
+msgstr "Jetzt zu veröffentlichen"
+
+#: beitraege/by_hand.py
+msgid "Everything is published."
+msgstr "Alles ist veröffentlicht."
+
+#: beitraege/by_hand.py
+msgid "Publishing by hand is switched off in the post configuration."
+msgstr ""
+"Das Veröffentlichen von Hand ist in der Post-Konfiguration ausgeschaltet."
+
+#: beitraege/by_hand.py
+msgid "Coming up"
+msgstr "Demnächst"
+
+#: beitraege/by_hand.py
+#, python-format
+msgid "Done in the last days (%(count)s)"
+msgstr "Erledigt in den letzten Tagen (%(count)s)"
+
+#: beitraege/by_hand.py
+msgid "Reel"
+msgstr "Reel"
+
+#: beitraege/by_hand.py
+#, python-format
+msgid "since %(day)s"
+msgstr "seit %(day)s"
+
+#: beitraege/by_hand.py
+msgid "today"
+msgstr "heute"
+
+#: beitraege/by_hand.py
+#, python-format
+msgid "on air at %(time)s"
+msgstr "Sendung %(time)s Uhr"
+
+#: beitraege/by_hand.py
+msgid "not needed"
+msgstr "nicht nötig"
+
+#: beitraege/by_hand.py
+#, python-format
+msgid "Publish on %(platform)s"
+msgstr "Auf %(platform)s veröffentlichen"
+
+#: beitraege/by_hand.py
+msgid "Loading the file …"
+msgstr "Datei wird geladen …"
+
+#: beitraege/by_hand.py
+msgid "Loading"
+msgstr "Wird geladen"
+
+#: beitraege/by_hand.py
+msgid "This post has no photos: copy the text and paste it in the app."
+msgstr ""
+"Dieser Post hat keine Fotos: Kopiere den Text und füge ihn in der App ein."
+
+#: beitraege/by_hand.py
+msgid "Share"
+msgstr "Teilen"
+
+#: beitraege/by_hand.py
+#, python-format
+msgid ""
+"The text is copied at the same time. Choose %(platform)s in the menu, "
+"then tap the text field there for a moment and choose \"Paste\"."
+msgstr ""
+"Der Text wird dabei kopiert. Wähle im Menü %(platform)s, halte dort das "
+"Textfeld kurz gedrückt und tippe auf „Einsetzen“."
+
+#: beitraege/by_hand.py
+msgid "Copy text"
+msgstr "Text kopieren"
+
+#: beitraege/by_hand.py
+msgid ""
+"Invite as collaborators (in Instagram: Tag people → Invite collaborator):"
+msgstr ""
+"Als Collab einladen (in Instagram: Personen markieren → Mitwirkende "
+"einladen):"
+
+#: beitraege/by_hand.py
+#, python-format
+msgid "%(platform)s is missing in the menu?"
+msgstr "%(platform)s fehlt im Menü?"
+
+#: beitraege/by_hand.py
+msgid "Save file"
+msgstr "Datei speichern"
+
+#: beitraege/by_hand.py
+#, python-format
+msgid "Open %(platform)s"
+msgstr "%(platform)s öffnen"
+
+#: beitraege/by_hand.py
+msgid "Is it online?"
+msgstr "Ist es online?"
+
+#: beitraege/by_hand.py
+msgid "Link to the post (optional)"
+msgstr "Link zum Post (freiwillig)"
+
+#: beitraege/by_hand.py
+msgid "Mark as published"
+msgstr "Veröffentlicht"
+
+#: beitraege/by_hand.py
+msgid "Not needed here"
+msgstr "Hier nicht nötig"
+
+#: beitraege/by_hand.py
+msgid "Take the mark back"
+msgstr "Markierung zurücknehmen"
+
+#: beitraege/by_hand.py
+#, python-format
+msgid "Go on to %(platform)s"
+msgstr "Weiter zu %(platform)s"
+
+#: beitraege/by_hand.py
+msgid "Ready to share."
+msgstr "Bereit zum Teilen."
+
+#: beitraege/by_hand.py
+msgid "The file could not be loaded."
+msgstr "Die Datei konnte nicht geladen werden."
+
+#: beitraege/by_hand.py
+msgid "This browser can not share files. Save the file and open the app."
+msgstr ""
+"Dieser Browser kann keine Dateien teilen. Speichere die Datei und öffne "
+"die App."
+
+#: beitraege/by_hand.py
+msgid "Shared. Is it online? Then mark it below."
+msgstr "Geteilt. Ist es online? Dann markiere es unten."
+
+#: beitraege/by_hand.py
+msgid "Copied"
+msgstr "Kopiert"
+
+#: beitraege/models.py
+msgctxt "platform"
+msgid "Off"
+msgstr "Aus"
+
+#: beitraege/templates/beitraege/von_hand.html
+msgid ""
+"On the iPhone choose “Save Video” or “Save Image” in the menu. Then open "
+"the app and take the file from the photos."
+msgstr ""
+"Wähle auf dem iPhone im Menü „Video sichern“ oder „Bild sichern“. Öffne "
+"dann die App und nimm die Datei aus den Fotos."

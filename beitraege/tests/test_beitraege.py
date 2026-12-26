@@ -57,8 +57,8 @@ def channel(db, settings, tmp_path):
     meta.facebook_page_id = '1017'
     meta.save()
     config = BeitragsConfig.get_config()
-    config.instagram_enabled = True
-    config.facebook_enabled = True
+    config.instagram_mode = 'auto'
+    config.facebook_mode = 'auto'
     config.website_enabled = True
     config.wordpress_url = 'https://www.example.de/'
     config.wordpress_user = 'okt'

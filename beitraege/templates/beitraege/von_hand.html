@@ -1,0 +1,64 @@
+{% extends "beitraege/_base.html" %}
+{% load i18n static %}
+{% block content %}
+<a class="back" href="{% url 'beitraege:veroeffentlichen' %}">‹ {% trans "Publish" %}</a>
+{% if is_open %}
+<div class="card">
+  <h1>{{ channel.label }}</h1>
+  <div class="share">
+    {% if images %}<img src="{{ images.0 }}" alt="">{% endif %}
+    <div>
+      <strong>{{ title }}</strong>
+      <p class="meta" id="hand-status" role="status">{% if config.files %}{% trans "Loading the file …" %}{% else %}{% trans "This post has no photos: copy the text and paste it in the app." %}{% endif %}</p>
+      {% if config.files %}<progress id="hand-progress" max="1" value="0" aria-label="{% trans 'Loading' %}"></progress>{% endif %}
+    </div>
+  </div>
+  {% if config.files %}
+  <button type="button" id="hand-share" disabled>{% trans "Share" %}</button>
+  <p class="help">{% blocktranslate with platform=channel.label %}The text is copied at the same time. Choose {{ platform }} in the menu, then tap the text field there for a moment and choose "Paste".{% endblocktranslate %}</p>
+  {% endif %}
+</div>
+
+<form method="post" id="hand-form">
+  {% csrf_token %}
+  <div class="card">
+    <label for="hand-text" style="margin-top:0">{% trans "Text" %}</label>
+    <textarea id="hand-text" name="text" rows="9"{% if max_length %} maxlength="{{ max_length }}"{% endif %}>{{ text }}</textarea>
+    <button type="button" class="secondary" id="hand-copy">{% trans "Copy text" %}</button>
+    {% if collaborators and channel.platform == 'instagram' %}
+      <p class="help">{% trans "Invite as collaborators (in Instagram: Tag people → Invite collaborator):" %}</p>
+      <div class="channels">{% for name in collaborators %}<button type="button" class="button secondary" data-copy="{{ name }}">@{{ name }}</button>{% endfor %}</div>
+    {% endif %}
+    <details>
+      <summary>{% blocktranslate with platform=channel.label %}{{ platform }} is missing in the menu?{% endblocktranslate %}</summary>
+      {% if config.files %}<p class="help">{% trans "On the iPhone choose “Save Video” or “Save Image” in the menu. Then open the app and take the file from the photos." %}</p>{% endif %}
+      <div class="half">
+        {% if reel %}<a class="button secondary" href="{% url 'beitraege:reel_datei' reel.pk %}?speichern=1" target="_blank" download="{{ reel.filename }}">{% trans "Save file" %}</a>{% endif %}
+        <a class="button secondary" id="hand-open" href="https://www.{{ channel.platform }}.com/" target="_blank" rel="noopener">{% blocktranslate with platform=channel.label %}Open {{ platform }}{% endblocktranslate %}</a>
+      </div>
+    </details>
+  </div>
+  <div class="card" id="hand-mark">
+    <h2>{% trans "Is it online?" %}</h2>
+    <label for="hand-link">{% trans "Link to the post (optional)" %}</label>
+    <input type="url" id="hand-link" name="link" maxlength="500" placeholder="https://" autocomplete="off">
+    <button type="submit" name="aktion" value="veroeffentlicht">{% trans "Mark as published" %}</button>
+    <button type="submit" name="aktion" value="nicht-noetig" class="secondary" formnovalidate>{% trans "Not needed here" %}</button>
+  </div>
+</form>
+{% else %}
+<div class="card">
+  <h1>{{ channel.label }} · {% if channel.state == 'published' %}{% trans "Published" %}{% else %}{% trans "Not needed" %}{% endif %}</h1>
+  <p><strong>{{ title }}</strong></p>
+  <p class="meta">{% if channel.marked_by %}{{ channel.marked_by }} · {% endif %}{{ channel.marked_at|date:"d.m.Y H:i" }}</p>
+  {% if channel.permalink %}<p><a href="{{ channel.permalink }}" target="_blank" rel="noopener">{% translate "Open" context "link" %}</a></p>{% endif %}
+  <form method="post">{% csrf_token %}<button type="submit" name="aktion" value="zurueck" class="secondary">{% trans "Take the mark back" %}</button></form>
+</div>
+{% endif %}
+{% for other in others %}{% if other.state == 'open' %}<a class="button secondary" style="margin-bottom:14px" href="{{ other.url }}">{% blocktranslate with platform=other.label %}Go on to {{ platform }}{% endblocktranslate %}</a>{% endif %}{% endfor %}
+{% endblock %}
+{% block scripts %}{% if is_open %}
+{{ config|json_script:"hand-config" }}
+<script type="application/json" id="hand-texts">{"ready": "{% filter escapejs %}{% trans 'Ready to share.' %}{% endfilter %}", "failed": "{% filter escapejs %}{% trans 'The file could not be loaded.' %}{% endfilter %}", "again": "{% filter escapejs %}{% trans 'Try again' %}{% endfilter %}", "share": "{% filter escapejs %}{% trans 'Share' %}{% endfilter %}", "unsupported": "{% filter escapejs %}{% trans 'This browser can not share files. Save the file and open the app.' %}{% endfilter %}", "shared": "{% filter escapejs %}{% trans 'Shared. Is it online? Then mark it below.' %}{% endfilter %}", "copied": "{% filter escapejs %}{% trans 'Copied' %}{% endfilter %}"}</script>
+<script src="{% static 'beitraege/by_hand.js' %}" defer></script>
+{% endif %}{% endblock %}

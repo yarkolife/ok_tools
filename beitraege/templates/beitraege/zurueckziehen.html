@@ -7,7 +7,7 @@
   <p>{% blocktranslate with titel=beitrag.titel %}Take "{{ titel }}" off these platforms:{% endblocktranslate %}</p>
   {% for ziel in ziele %}
     <label class="check"><input type="checkbox" name="p_{{ ziel.plattform }}" value="1" checked>
-      <span>{{ ziel.get_plattform_display }}{% if ziel.permalink %} · <a href="{{ ziel.permalink }}" target="_blank" rel="noopener">{% translate "Open" context "link" %}</a>{% endif %}</span></label>
+      <span>{{ ziel.get_plattform_display }}{% if ziel.permalink %} · <a href="{{ ziel.permalink }}" target="_blank" rel="noopener">{% translate "Open" context "link" %}</a>{% endif %}{% if ziel.published_by_hand %}<br><span class="meta">{% trans "Published by hand: please delete it yourself in the app." %}</span>{% endif %}</span></label>
   {% endfor %}
   <p class="help">{% trans "The website keeps the post in its trash, where it can be restored. On Facebook, Instagram and Mastodon it is deleted for good, with its likes and comments." %}</p>
   <button type="submit" class="danger">{% trans "Withdraw" %}</button>

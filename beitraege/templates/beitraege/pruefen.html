@@ -28,6 +28,7 @@
       <div class="text">{{ ziel.text }}{% if ziel.plattform == 'website' and beitrag.link and beitrag.link not in ziel.text %}
 
 {{ beitrag.link }}{% endif %}</div>
+      {% if ziel.status == 'by_hand' and approver %}<p><a class="button" href="{% url 'beitraege:von_hand' 'post' beitrag.pk ziel.plattform %}">{% blocktranslate with platform=ziel.get_plattform_display %}Publish on {{ platform }}{% endblocktranslate %}</a></p>{% endif %}
       {% if ziel.permalink %}<p><a href="{{ ziel.permalink }}" target="_blank" rel="noopener">{% translate "Open" context "link" %}</a></p>{% endif %}
       {% if ziel.error %}<p class="problems">{{ ziel.error }}</p>{% endif %}
     </div>

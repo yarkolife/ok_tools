@@ -17,15 +17,20 @@ its office network: staff on the road log in at /profile/login/.
   in the approval mail) and read-only for the author. Opening only shows
   the post; approving needs the button (POST), because mail scanners open
   links on their own.
+- "Veroeffentlichen": approvers publish reels and posts on Instagram and
+  Facebook themselves with the share sheet of the phone (see by_hand.py).
 - Photo renditions: public under their token once the post is approved
   (Instagram and Facebook download them), before that only with a signed
   preview link.
 """
 
+from . import by_hand
 from . import workflow
 from .forms import BeitragForm
 from .links import preview_allowed
+from .links import preview_url
 from .links import previews
+from .models import PLATFORM_INSTAGRAM
 from .models import Beitrag
 from .models import BeitragFoto
 from .models import BeitragZiel
@@ -33,6 +38,7 @@ from .models import BeitragsConfig
 from .models import approves_all
 from .models import in_platform_order
 from .models import person_name
+from .workflow import INSTAGRAM_CAPTION_MAX
 from .services import images
 from django.conf import settings
 from django.contrib import messages
@@ -40,13 +46,16 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.decorators import permission_required
 from django.core.exceptions import PermissionDenied
 from django.core.exceptions import ValidationError
+from django.core.validators import URLValidator
 from django.db import transaction
 from django.http import FileResponse
 from django.http import Http404
+from django.http import JsonResponse
 from django.shortcuts import get_object_or_404
 from django.shortcuts import redirect
 from django.shortcuts import render
 from django.urls import reverse
+from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.utils.translation import gettext_lazy
 from django.views.decorators.http import require_http_methods
@@ -100,6 +109,8 @@ def meine(request):
     from django.db.models import Q
 
     if not _works_with_posts(request.user):
+        if by_hand.is_switched_on() and by_hand.may_publish(request.user):
+            return redirect('beitraege:veroeffentlichen')  # publishes reels only
         raise PermissionDenied
     own = Beitrag.objects.filter(created_by=request.user).select_related('thema')[:30]
     waiting = []
@@ -112,7 +123,7 @@ def meine(request):
     # What I approved and is (or will be) online: to look at it or withdraw it on the phone.
     approved = Beitrag.objects.filter(approved_by=request.user, status__in=[
         Beitrag.STATUS_APPROVED, Beitrag.STATUS_PUBLISHING, Beitrag.STATUS_PUBLISHED,
-        Beitrag.STATUS_PARTIAL, Beitrag.STATUS_FAILED,
+        Beitrag.STATUS_PARTIAL, Beitrag.STATUS_FAILED, Beitrag.STATUS_BY_HAND,
     ]).select_related('thema').order_by('-approved_at')[:20]
     return render(request, 'beitraege/meine.html', {
         'title': _('My posts'),
@@ -316,6 +327,11 @@ def _withdraw_page(request, beitrag, user, token=None):
             from .notify import tell_author_withdrawn
             tell_author_withdrawn(beitrag, user, done)
             messages.success(request, _('Withdrawn from: %(platforms)s.') % {'platforms': ', '.join(done)})
+        by_hand = [z.get_plattform_display() for z in published
+                   if z.plattform in chosen and z.published_by_hand]
+        if by_hand:
+            messages.warning(request, _('Please delete the post yourself in the app: %(platforms)s.') % {
+                'platforms': ', '.join(by_hand)})
         for ziel in ziele:
             if ziel.status != BeitragZiel.STATUS_WITHDRAWN:
                 messages.error(request, f'{ziel.get_plattform_display()}: {ziel.error}')
@@ -381,6 +397,176 @@ def _check_page(request, beitrag, user, token=None):
         return render(request, 'beitraege/pruefen.html', context)
     context.update(state='confirm', title=_('Check the post'))
     return render(request, 'beitraege/pruefen.html', context)
+
+
+# ---------------------------------------------------------------------------
+# Publishing by hand
+# ---------------------------------------------------------------------------
+
+@login_required
+def veroeffentlichen(request):
+    """What somebody has to publish on Instagram or Facebook with the phone."""
+    if not by_hand.may_publish(request.user):
+        raise PermissionDenied
+    today = timezone.localdate()
+    cards = by_hand.cards(request.user)
+    return render(request, 'beitraege/veroeffentlichen.html', {
+        'title': _('Publish'),
+        'today': today,
+        'due': [c for c in cards if c.is_open and c.day <= today],
+        'coming': [c for c in cards if c.is_open and c.day > today],
+        'done': [c for c in reversed(cards) if not c.is_open],
+        'switched_on': by_hand.is_switched_on(),
+    })
+
+
+def _reel_or_404(user, pk):
+    if not by_hand.may_post_reels(user):
+        raise PermissionDenied
+    from tools.models import ReelPost
+
+    return get_object_or_404(ReelPost.objects.select_related('license'), pk=pk)
+
+
+@login_required
+@require_http_methods(['GET', 'POST'])
+def von_hand(request, art, pk, plattform):
+    """One reel or post on one platform: share it, then mark it."""
+    reel = ziel = None
+    if art == by_hand.REEL:
+        reel = _reel_or_404(request.user, pk)
+        channels = by_hand.reel_channels(reel)
+    elif art == by_hand.POST:
+        beitrag = get_object_or_404(Beitrag.objects.select_related('thema'), pk=pk)
+        if not beitrag.may_approve(request.user):
+            raise PermissionDenied
+        ziel = beitrag.ziele.filter(plattform=plattform).first()
+        channels = by_hand.post_channels(beitrag)
+    else:
+        raise Http404()
+    channel = next((c for c in channels if c.platform == plattform), None)
+    if channel is None:
+        raise Http404()
+    is_open = channel.state == by_hand.OPEN
+    if request.method == 'GET' and request.GET.get('stand'):
+        return JsonResponse({'open': is_open})
+    if request.method == 'POST':
+        return _hand_action(request, channel, reel, ziel)
+
+    if reel:
+        title = getattr(reel.license, 'title', '') or reel.filename
+        files = [{'url': reverse('beitraege:reel_datei', args=[reel.pk]), 'name': reel.filename,
+                  'type': 'video/mp4'}]
+        images_ = [reverse('beitraege:reel_bild', args=[reel.pk])]
+        text = ready_reel_text(reel) if is_open else ''
+    else:
+        title = beitrag.titel
+        variant = 'instagram' if plattform == PLATFORM_INSTAGRAM else 'web'
+        images_ = [preview_url(f, variant) for f in beitrag.fotos.all()]
+        files = [{'url': url, 'name': f'foto-{number}.jpg', 'type': 'image/jpeg'}
+                 for number, url in enumerate(images_, start=1)]
+        text = ziel.text
+    return render(request, 'beitraege/von_hand.html', {
+        'title': title, 'channel': channel, 'is_open': is_open, 'reel': reel, 'images': images_,
+        'text': text, 'collaborators': reel.collaborator_list() if reel else [],
+        'others': [c for c in channels if c.platform != plattform],
+        'max_length': INSTAGRAM_CAPTION_MAX if plattform == PLATFORM_INSTAGRAM else None,
+        'config': {'files': files, 'platform': plattform, 'state': f'{request.path}?stand=1'},
+    })
+
+
+def ready_reel_text(reel) -> str:
+    from tools.reel_posts import ready_caption
+
+    return ready_caption(reel)
+
+
+def _hand_action(request, channel, reel, ziel):
+    """Keep the text, mark as published or not needed, or take the mark back."""
+    aktion = request.POST.get('aktion')
+    is_open = channel.state == by_hand.OPEN
+    text = request.POST.get('text')
+    if text is not None and is_open:
+        text = text.replace('\r\n', '\n').strip()
+        if reel and text != ready_reel_text(reel):
+            reel.caption = text[:reel.CAPTION_MAX_LENGTH]
+            reel.save(update_fields=['caption', 'updated_at'])
+        elif ziel and text != ziel.text.strip():
+            ziel.text = text
+            workflow.mark_edited(ziel)
+            ziel.save(update_fields=['text', 'text_bearbeitet'])
+    if aktion == 'text':
+        return JsonResponse({'open': is_open})
+    states = {'veroeffentlicht': by_hand.PUBLISHED, 'nicht-noetig': by_hand.SKIPPED}
+    if aktion == 'zurueck':
+        if reel:
+            by_hand.unmark_reel(reel, channel.platform)
+        else:
+            by_hand.unmark_post(ziel)
+        messages.success(request, _('The mark is taken back; it waits again.'))
+        return redirect(request.path)
+    if aktion not in states:
+        raise Http404()
+    link = request.POST.get('link', '').strip()
+    try:
+        if link:
+            URLValidator(schemes=['http', 'https'])(link)
+            BeitragZiel._meta.get_field('permalink').run_validators(link)
+    except ValidationError:
+        messages.error(request, _('This is no web address. Leave the field empty or paste the link again.'))
+        return redirect(request.path)
+    try:
+        if reel:
+            by_hand.mark_reel(reel, channel.platform, request.user, states[aktion], link)
+        else:
+            by_hand.mark_post(ziel, request.user, states[aktion], link)
+    except ValidationError as exc:
+        messages.error(request, '; '.join(exc.messages))
+        return redirect(request.path)
+    messages.success(request, _('Marked as published on %(platform)s.') % {'platform': channel.label}
+                     if aktion == 'veroeffentlicht'
+                     else _('%(platform)s is left out.') % {'platform': channel.label})
+    return redirect('beitraege:veroeffentlichen')
+
+
+@login_required
+def reel_datei(request, pk):
+    """The finished reel for the share sheet of the phone."""
+    from tools.models import ToolsConfig
+    from tools.views import _serve_file_with_range
+
+    reel = _reel_or_404(request.user, pk)
+    path = ToolsConfig.get_config().resolve_reel_output_file(reel.filename)
+    if path is None:
+        raise Http404()
+    response = _serve_file_with_range(request, path, as_attachment=bool(request.GET.get('speichern')))
+    response['Cache-Control'] = 'private, no-store'
+    return response
+
+
+@login_required
+def reel_bild(request, pk):
+    """The cover frame of a reel, cut once."""
+    from tools.models import ToolsConfig
+    from tools.reel_posts import cover_frame
+
+    reel = _reel_or_404(request.user, pk)
+    path = ToolsConfig.get_config().resolve_reel_output_file(reel.filename)
+    if path is None:
+        raise Http404()
+    cache = Path(settings.MEDIA_ROOT) / '.beitraege' / 'cache'
+    target = cache / f'reel-{reel.pk}-{reel.thumb_offset_ms}-{int(path.stat().st_mtime)}.jpg'
+    if not target.exists():
+        frame = cover_frame(reel)
+        if not frame:
+            raise Http404()
+        cache.mkdir(parents=True, exist_ok=True)
+        for old in cache.glob(f'reel-{reel.pk}-*.jpg'):
+            old.unlink(missing_ok=True)
+        target.write_bytes(frame)
+    response = FileResponse(target.open('rb'), content_type='image/jpeg')
+    response['Cache-Control'] = 'private, max-age=3600'
+    return response
 
 
 def foto(request, token, variant):

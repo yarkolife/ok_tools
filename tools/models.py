@@ -1395,7 +1395,18 @@ class ToolsConfig(models.Model):
 
     def is_instagram_switched_on(self) -> bool:
         """Instagram posting is part of the Reel Studio: without it, it does not exist."""
-        return bool(self.instagram_enabled and self.is_reel_configured())
+        return bool(self.instagram_enabled and self.is_reel_configured()
+                    and not self.by_hand('instagram'))
+
+    def by_hand(self, platform: str) -> bool:
+        """Staff publish reels on this platform themselves (setting of the posts)."""
+        from django.apps import apps
+
+        if not self.is_reel_configured() or not apps.is_installed('beitraege'):
+            return False
+        from beitraege.models import BeitragsConfig
+
+        return BeitragsConfig.get_config().by_hand(platform)
 
     def is_instagram_configured(self) -> bool:
         """True when posting is switched on and the account can be reached."""
@@ -1410,6 +1421,7 @@ class ToolsConfig(models.Model):
         return bool(
             self.is_instagram_configured()
             and self.facebook_enabled
+            and not self.by_hand('facebook')
             and self.facebook_page_id
             and self.instagram_api_host == 'graph.facebook.com'
         )
@@ -1716,6 +1728,39 @@ class ReelPost(models.Model):
             errors['collaborators'] = _('Only Instagram usernames: letters, digits, dot and underscore.')
         if errors:
             raise ValidationError(errors)
+
+
+class ReelByHand(models.Model):
+    """What somebody did with a reel on a platform OK-Tools does not serve itself.
+
+    No row: it still waits. One row per platform, so a reel can not be marked
+    (and hardly be published) twice.
+    """
+
+    PUBLISHED = 'published'
+    SKIPPED = 'skipped'
+
+    post = models.ForeignKey(ReelPost, on_delete=models.CASCADE, related_name='by_hand',
+                             verbose_name=_('Reel post'))
+    platform = models.CharField(max_length=12, verbose_name=_('Platform'),
+                                choices=[('instagram', 'Instagram'), ('facebook', 'Facebook')])
+    state = models.CharField(max_length=12, verbose_name=_('Status'),
+                             choices=[(PUBLISHED, _('Published')), (SKIPPED, _('Not needed'))])
+    permalink = models.URLField(blank=True, max_length=500, verbose_name=_('Link'))
+    marked_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True,
+                                  on_delete=models.SET_NULL, related_name='+',
+                                  verbose_name=_('Marked by'))
+    marked_at = models.DateTimeField(auto_now_add=True, verbose_name=_('Marked at'))
+
+    class Meta:
+        verbose_name = _('Reel published by hand')
+        verbose_name_plural = _('Reels published by hand')
+        constraints = [
+            models.UniqueConstraint(fields=['post', 'platform'], name='reel_by_hand_once'),
+        ]
+
+    def __str__(self):
+        return f'{self.post} · {self.get_platform_display()}'
 
 
 class AudioNormalizeJob(JobMarks):

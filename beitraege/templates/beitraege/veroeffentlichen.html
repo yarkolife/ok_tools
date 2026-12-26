@@ -1,0 +1,22 @@
+{% extends "beitraege/_base.html" %}
+{% load i18n %}
+{% block content %}
+<div class="card">
+  <h1>{% trans "To publish now" %}</h1>
+  {% for card in due %}{% include "beitraege/_karte.html" %}{% empty %}
+    <div class="empty"><p class="meta">{% if switched_on %}{% trans "Everything is published." %}{% else %}{% trans "Publishing by hand is switched off in the post configuration." %}{% endif %}</p></div>
+  {% endfor %}
+</div>
+{% if coming %}
+<div class="card">
+  <h1>{% trans "Coming up" %}</h1>
+  {% for card in coming %}{% include "beitraege/_karte.html" %}{% endfor %}
+</div>
+{% endif %}
+{% if done %}
+<details class="card">
+  <summary>{% blocktranslate with count=done|length %}Done in the last days ({{ count }}){% endblocktranslate %}</summary>
+  {% for card in done %}{% include "beitraege/_karte.html" %}{% endfor %}
+</details>
+{% endif %}
+{% endblock %}

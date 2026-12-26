@@ -4908,6 +4908,30 @@ msgstr "Hochladen"
 msgid "Show"
 msgstr "Anzeigen"
 
+#: tools/models.py
+msgid "Reel published by hand"
+msgstr "Von Hand veröffentlichtes Reel"
+
+#: tools/models.py
+msgid "Reels published by hand"
+msgstr "Von Hand veröffentlichte Reels"
+
+#: tools/models.py
+msgid "Not needed"
+msgstr "Nicht nötig"
+
+#: tools/models.py
+msgid "Marked by"
+msgstr "Markiert von"
+
+#: tools/models.py
+msgid "Marked at"
+msgstr "Markiert am"
+
+#: tools/models.py
+msgid "Somebody has already published this reel on Instagram by hand."
+msgstr "Jemand hat dieses Reel schon von Hand auf Instagram veröffentlicht."
+
 #~ msgid "Instagram posts"
 #~ msgstr "Instagram-Posts"
 

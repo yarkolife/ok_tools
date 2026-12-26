@@ -1,0 +1,10 @@
+{% load i18n %}<div class="item">
+  {% if card.image %}<img src="{{ card.image }}" alt="" loading="lazy">{% else %}<span class="noimg"></span>{% endif %}
+  <div>
+    <strong>{{ card.title }}</strong>
+    <span class="meta">{% if card.kind == 'reel' %}{% trans "Reel" %}{% if card.number %} {{ card.number }}{% endif %} · {% else %}{% translate "Post" context "beitrag" %} · {% endif %}{% if card.is_late %}<span class="late">{% blocktranslate with day=card.day|date:"d.m." %}since {{ day }}{% endblocktranslate %}</span>{% elif card.day == today %}{% trans "today" %}{% else %}{{ card.day|date:"D d.m." }}{% endif %}{% if card.time %} · {% blocktranslate with time=card.time %}on air at {{ time }}{% endblocktranslate %}{% endif %}</span>
+    <div class="channels">
+      {% for c in card.channels %}<a class="button{% if c.state != 'open' %} marked {{ c.state }}{% endif %}" href="{{ c.url }}">{% if c.state == 'published' %}✓ {% endif %}{{ c.label }}{% if c.state == 'skipped' %} · {% trans "not needed" %}{% endif %}</a>{% endfor %}
+    </div>
+  </div>
+</div>

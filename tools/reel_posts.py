@@ -8,12 +8,14 @@ on Instagram cannot be taken back quietly.
 """
 
 from .models import InstagramPartner
+from .models import ReelByHand
 from .models import ReelPost
 from .models import ToolsConfig
 from .services import instagram
 from datetime import date
 from datetime import datetime
 from datetime import timedelta
+from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext as _
@@ -45,6 +47,12 @@ def reel_studio_active() -> bool:
         return ToolsConfig.get_config().is_reel_configured()
     except Exception:
         return False
+
+
+def _drafts_wanted(config) -> bool:
+    """Finished reels need a post: for the API or for publishing by hand."""
+    return bool(config.is_instagram_configured() or config.by_hand('instagram')
+                or config.by_hand('facebook'))
 
 
 def instagram_active() -> bool:
@@ -278,7 +286,7 @@ def create_draft(filename: str, number=None, cover_ms=None, hook=None) -> ReelPo
     ``hook`` is the hook shown in the reel (``{hook}`` in the caption).
     """
     config = ToolsConfig.get_config()
-    if not config.is_instagram_configured():
+    if not _drafts_wanted(config):
         return None
     filename = Path(str(filename)).name
     cover_ms = _cover_ms(cover_ms)
@@ -409,7 +417,7 @@ def drafts_for_existing_reels(today: date | None = None) -> list[ReelPost]:
     """
     config = ToolsConfig.get_config()
     folder = config.get_reel_output_dir()
-    if not config.is_instagram_configured() or folder is None:
+    if not _drafts_wanted(config) or folder is None:
         return []
     today = today or timezone.localdate()
     known = set(ReelPost.objects.values_list('filename', flat=True))
@@ -446,6 +454,8 @@ def drafts_for_existing_reels(today: date | None = None) -> list[ReelPost]:
 def approve(post: ReelPost, user, *, now: bool = False) -> None:
     """Approve a draft (or failed) post; ``now`` publishes it right away."""
     post.full_clean()
+    if post.by_hand.filter(platform='instagram', state=ReelByHand.PUBLISHED).exists():
+        raise ValidationError(_('Somebody has already published this reel on Instagram by hand.'))
     moment = timezone.now()
     post.status = ReelPost.STATUS_APPROVED
     post.approved_by = user
@@ -514,6 +524,8 @@ def _fail(post: ReelPost, message: str) -> None:
 
 def due_posts():
     """Approved posts whose time has come."""
+    if ToolsConfig.get_config().by_hand('instagram'):
+        return ReelPost.objects.none()
     return ReelPost.objects.filter(
         status=ReelPost.STATUS_APPROVED, scheduled_at__lte=timezone.now())
 
@@ -702,7 +714,8 @@ def _fail_facebook(post: ReelPost, message: str, *, status=ReelPost.FACEBOOK_FAI
 
 def queue_facebook(post: ReelPost) -> bool:
     """Mark a post published on Instagram for Facebook; True if it should go there."""
-    if not facebook_active() or post.facebook_status:
+    if (not facebook_active() or post.facebook_status
+            or post.by_hand.filter(platform='facebook').exists()):
         return False
     post.facebook_status = ReelPost.FACEBOOK_PENDING
     post.save(update_fields=['facebook_status', 'updated_at'])
@@ -857,6 +870,16 @@ APPROVAL_MAX_AGE = 36 * 60 * 60
 STORY_REMINDER_DELAY = 30 * 60
 
 
+def ready_caption(post: ReelPost) -> str:
+    """The caption with link, day and time filled in, to publish it now."""
+    late = {}
+    if '{mediathek}' in post.caption:
+        late['mediathek'] = mediathek_url(post.license)
+    if '{sendetermin}' in post.caption or '{uhrzeit}' in post.caption:
+        late.update(broadcast_values(post))
+    return render_caption(post.caption, late) if late else post.caption
+
+
 def approval_token(post: ReelPost) -> str:
     from django.core import signing
     return signing.dumps({'post': post.pk}, salt=APPROVAL_SALT)
@@ -881,6 +904,8 @@ def reminder_info(filename: str, number=None) -> dict | None:
     """What the morning mail says about the Instagram post of a reel."""
     config = ToolsConfig.get_config()
     if not config.is_instagram_configured():
+        # Published by hand: the mail brings the caption, the app needs the post.
+        create_draft(filename, number)
         return None
     post = ReelPost.objects.filter(filename=Path(str(filename)).name).first()
     if post is None:

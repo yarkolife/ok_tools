@@ -14,7 +14,9 @@ werden.
    OK-Tools und eine E-Mail mit einem persönlichen Link.
 3. Eine dieser Personen prüft und gibt frei. **Eine Freigabe genügt.**
 4. OK-Tools veröffentlicht den Post sofort oder zur gewählten Zeit auf
-   allen eingeschalteten Plattformen und trägt die Links ein.
+   allen eingeschalteten Plattformen und trägt die Links ein. Stehen Instagram
+   oder Facebook auf „Von Hand“, übernimmt das jemand am Handy:
+   [Von Hand veröffentlichen](#von-hand).
 
 Wer was darf, legt die Verwaltung fest: Posts schreiben die **Autorinnen und
 Autoren** aus der Post-Konfiguration (und alle mit dem Recht „Post
@@ -186,6 +188,32 @@ Anzahl), sowie unter **Von mir freigegeben** die zuletzt selbst freigegebenen
 Posts. Ein eigener Post lässt sich dort ansehen (Status, Links,
 Grund einer Rückgabe), freigeben können ihn nur die Freigebenden.
 
+### Von Hand auf Instagram und Facebook veröffentlichen {#von-hand}
+
+Stehen Instagram oder Facebook in der Post-Konfiguration auf **Von Hand mit dem
+Handy**, hat die App den Reiter **Veröffentlichen**. Die Zahl zeigt, wie viel
+heute offen ist. Dort warten freigegebene Posts und fertige Reels: heute Fälliges,
+Liegengebliebenes der letzten 7 Tage und unter **Demnächst** die nächsten 7 Tage.
+Zu sehen ist, was man selbst freigeben darf.
+
+![Reiter „Veröffentlichen“ mit Reels und einem Post, je mit Knöpfen für Instagram und Facebook](bilder/b10-veroeffentlichen.jpg "Veröffentlichen: ein Knopf je Plattform, der Haken zeigt Erledigtes.")
+
+1. **Instagram** oder **Facebook** antippen und warten, bis „Bereit zum Teilen“
+   erscheint. Wenn nötig, den Text ändern.
+2. **Teilen** antippen. Der Text wird dabei kopiert. Im Menü des Handys die
+   Plattform wählen, den Text dort einsetzen und veröffentlichen.
+3. Zurück in der App **Veröffentlicht** antippen, wenn gewünscht mit dem Link.
+
+![Seite für ein Reel auf Instagram: Teilen, Text und „Ist es online?“](bilder/b11-von-hand.jpg "Teilen, in der App einsetzen, danach hier markieren.")
+
+- **Fehlt die Plattform im Menü?** Auf dem iPhone im Menü **Video sichern** oder
+  **Bild sichern** wählen, dann Instagram oder Facebook öffnen und die Datei aus
+  den Fotos nehmen.
+- **Hier nicht nötig** nimmt die Karte ohne Veröffentlichung aus der Liste.
+- Unter **Erledigt in den letzten Tagen** steht, wer was markiert hat; dort lässt
+  sich eine Markierung auch zurücknehmen. War jemand schneller, sagt es die App.
+- OK-Tools prüft nicht, ob der Post wirklich online ist: Es gilt die Markierung.
+
 ### Freigabe zurücknehmen oder Post zurückziehen {#zurueckziehen}
 
 - **Noch nicht veröffentlicht** (freigegeben mit fester Zeit): Auf der
@@ -205,7 +233,8 @@ Klappt es auf einer Plattform nicht, bleibt der Post dort veröffentlicht und
 der Grund steht bei der Plattform. Instagram erlaubt das Löschen nur, wenn der
 Zugang das Recht `instagram_manage_contents` hat (siehe
 [Meta-App einrichten](../einstellungen/#meta-app)); ohne dieses Recht den Post in
-der Instagram-App löschen.
+der Instagram-App löschen. Von Hand Veröffentlichtes löscht man immer selbst in
+der jeweiligen App.
 
 ## 4. In der Verwaltung {#verwaltung}
 
@@ -232,6 +261,7 @@ die veröffentlichten Posts.
 | Veröffentlicht | Auf allen gewählten Plattformen online. |
 | Teilweise veröffentlicht / Fehlgeschlagen | Mindestens eine Plattform hat nicht geklappt; der Grund steht bei der Plattform. Die anderen sind trotzdem online. |
 | Zurückgegeben | Mit Grund an die Autorin / den Autor zurück. |
+| Von Hand zu veröffentlichen | Freigegeben, wartet nur noch auf Instagram oder Facebook [von Hand](#von-hand). |
 | Zurückgezogen | Von allen Plattformen wieder entfernt (Website: im Papierkorb). |
 
 !!! warnung ""

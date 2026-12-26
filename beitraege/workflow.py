@@ -190,6 +190,8 @@ def problems(beitrag: Beitrag) -> list[str]:
 
 # Platforms that are finished: published, or taken off again.
 DONE = (BeitragZiel.STATUS_PUBLISHED, BeitragZiel.STATUS_WITHDRAWN)
+# Platforms staff serve themselves: OK-Tools only waits for their mark.
+HAND = (BeitragZiel.STATUS_BY_HAND, BeitragZiel.STATUS_SKIPPED)
 
 
 def submit(beitrag: Beitrag) -> None:
@@ -249,7 +251,8 @@ def withdraw(beitrag: Beitrag, user, platforms=None) -> list[str]:
 
     The website post goes to the trash of WordPress (it can be restored
     there), Facebook, Instagram and Mastodon delete it. A platform that refuses keeps
-    its state and its error; the errors are returned.
+    its state and its error; the errors are returned. What staff published by hand
+    they also delete by hand; here it is only marked.
     """
     if not beitrag.may_approve(user):
         raise PermissionDenied(_('You may not approve posts of this topic.'))
@@ -265,7 +268,7 @@ def withdraw(beitrag: Beitrag, user, platforms=None) -> list[str]:
         ziele = ziele.filter(plattform__in=list(platforms))
     for ziel in ziele:
         try:
-            if ziel.remote_id:
+            if ziel.remote_id and not ziel.published_by_hand:
                 removers[ziel.plattform](ziel.remote_id)
         except Exception as exc:
             logger.warning('Withdrawing post %s from %s failed: %r', beitrag.pk, ziel.plattform, exc)
@@ -278,7 +281,10 @@ def withdraw(beitrag: Beitrag, user, platforms=None) -> list[str]:
         ziel.save(update_fields=['status', 'error'])
     if not beitrag.ziele.filter(status=BeitragZiel.STATUS_PUBLISHED).exists():
         beitrag.status = Beitrag.STATUS_WITHDRAWN
-    elif not beitrag.ziele.filter(aktiv=True).exclude(status__in=DONE).exists():
+        # Nobody shall publish it by hand any more.
+        beitrag.ziele.filter(status=BeitragZiel.STATUS_BY_HAND).update(
+            status=BeitragZiel.STATUS_SKIPPED, marked_by=user, marked_at=timezone.now())
+    elif not beitrag.ziele.filter(aktiv=True).exclude(status__in=DONE + HAND).exists():
         beitrag.status = Beitrag.STATUS_PUBLISHED
     beitrag.save(update_fields=['status', 'updated_at'])
     return errors
@@ -330,7 +336,13 @@ def claim(beitrag_id: int) -> Beitrag | None:
 
 def publish(beitrag: Beitrag) -> str:
     """Publish every open platform; return the resulting post status."""
-    for ziel in beitrag.ziele.filter(aktiv=True).exclude(status__in=DONE):
+    config = BeitragsConfig.get_config()
+    for ziel in beitrag.ziele.filter(aktiv=True).exclude(status__in=DONE + HAND):
+        if config.by_hand(ziel.plattform):
+            ziel.status = BeitragZiel.STATUS_BY_HAND
+            ziel.error = ''
+            ziel.save(update_fields=['status', 'error'])
+            continue
         ziel.status = BeitragZiel.STATUS_PUBLISHING
         ziel.error = ''
         ziel.save(update_fields=['status', 'error'])
@@ -354,19 +366,34 @@ def publish(beitrag: Beitrag) -> str:
         ziel.published_at = timezone.now()
         ziel.save(update_fields=['status', 'remote_id', 'permalink', 'published_at', 'error'])
 
-    active = list(beitrag.ziele.filter(aktiv=True).exclude(status=BeitragZiel.STATUS_WITHDRAWN))
-    done = [z for z in active if z.status == BeitragZiel.STATUS_PUBLISHED]
-    if active and len(done) == len(active):
-        beitrag.status = Beitrag.STATUS_PUBLISHED
-    elif done:
-        beitrag.status = Beitrag.STATUS_PARTIAL
-    else:
-        beitrag.status = Beitrag.STATUS_FAILED
-    beitrag.save(update_fields=['status', 'updated_at'])
-    if beitrag.status != Beitrag.STATUS_PUBLISHED:
+    settle(beitrag)
+    if beitrag.status in (Beitrag.STATUS_PARTIAL, Beitrag.STATUS_FAILED):
         from .notify import tell_failed
         tell_failed(beitrag)
     return beitrag.status
+
+
+def settle(beitrag: Beitrag) -> None:
+    """The status of the post from its platforms.
+
+    What waits for somebody with a phone is no failure: the post counts as
+    published as soon as it is online somewhere.
+    """
+    states = list(beitrag.ziele.filter(aktiv=True).exclude(
+        status=BeitragZiel.STATUS_WITHDRAWN).values_list('status', flat=True))
+    own = [state for state in states if state not in HAND]
+    done = [state for state in own if state == BeitragZiel.STATUS_PUBLISHED]
+    if own and len(done) == len(own):
+        beitrag.status = Beitrag.STATUS_PUBLISHED
+    elif done:
+        beitrag.status = Beitrag.STATUS_PARTIAL
+    elif own or not states:
+        beitrag.status = Beitrag.STATUS_FAILED
+    elif BeitragZiel.STATUS_BY_HAND in states:
+        beitrag.status = Beitrag.STATUS_BY_HAND
+    else:  # nobody needs it any more
+        beitrag.status = Beitrag.STATUS_WITHDRAWN
+    beitrag.save(update_fields=['status', 'updated_at'])
 
 
 def retry(beitrag: Beitrag) -> bool:

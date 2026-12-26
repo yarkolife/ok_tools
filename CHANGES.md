@@ -1,3 +1,17 @@
+2026-12-26 (Version 4.118.0)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: Migration
+
+* **beitraege: Publish on Instagram and Facebook by hand from the app on the phone**
+  * Post configuration: Instagram and Facebook are set to *Automatisch*, *Von Hand mit dem Handy* or *Aus*, for posts and reels alike. What was switched on stays automatic. *Von Hand* needs no Meta app and no token.
+  * New tab *Veröffentlichen* in the post app, with the number of open cards: approved posts and finished reels for today, what was left over in the last 7 days, and the next 7 days. Everybody who may approve posts or reels sees what they may approve.
+  * *Teilen* hands the video or the photos to the share menu of the phone and copies the text; the text can be changed before. If the platform is missing in the menu, the file can be saved and the app opened.
+  * *Veröffentlicht* (with the link, if wanted) or *Hier nicht nötig* closes the card; the name of the person is shown, nobody marks twice, and the mark can be taken back.
+  * The website and Mastodon are still published automatically. Withdrawing a post reminds to delete it by hand where it was published by hand.
+  * By hand, OK-Tools never publishes a reel itself; the morning mail with link and text stays as it is.
+
 2026-12-26 (Version 4.117.0)
 ============================
 

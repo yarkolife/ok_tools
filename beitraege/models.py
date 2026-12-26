@@ -30,6 +30,17 @@ PLATFORM_CHOICES = [
 ]
 # Pages list the platforms in this order, not alphabetically.
 PLATFORM_ORDER = [code for code, _label in PLATFORM_CHOICES]
+# Platforms staff can also serve themselves, with the app on the phone.
+HAND_PLATFORMS = (PLATFORM_INSTAGRAM, PLATFORM_FACEBOOK)
+
+MODE_OFF = 'off'
+MODE_AUTO = 'auto'
+MODE_HAND = 'hand'
+MODE_CHOICES = [
+    (MODE_OFF, pgettext_lazy('platform', 'Off')),
+    (MODE_AUTO, _('Automatically')),
+    (MODE_HAND, _('By hand, with the phone')),
+]
 
 
 def in_platform_order(ziele) -> list:
@@ -66,15 +77,18 @@ def person_name(user) -> str:
 class BeitragsConfig(models.Model):
     """Channel settings for posts (singleton)."""
 
-    instagram_enabled = models.BooleanField(
-        default=False,
+    instagram_mode = models.CharField(
+        max_length=4, choices=MODE_CHOICES, default=MODE_OFF,
         verbose_name=_('Publish on Instagram'),
-        help_text=_('Uses the Instagram account and token of the Tools configuration.'),
+        help_text=_('Automatically: with the account and token of the Tools configuration. By hand: '
+                    'approved posts and finished reels wait in the app on the phone under '
+                    '"Publish"; the reels are then no longer published automatically.'),
     )
-    facebook_enabled = models.BooleanField(
-        default=False,
+    facebook_mode = models.CharField(
+        max_length=4, choices=MODE_CHOICES, default=MODE_OFF,
         verbose_name=_('Publish on Facebook'),
-        help_text=_('Uses the Facebook page and token of the Tools configuration (Facebook Login).'),
+        help_text=_('Automatically: with the page and token of the Tools configuration (Facebook '
+                    'Login). By hand: as for Instagram.'),
     )
     website_enabled = models.BooleanField(
         default=False,
@@ -190,20 +204,27 @@ class BeitragsConfig(models.Model):
 
     def is_instagram_configured(self) -> bool:
         meta = self.meta_config()
-        return bool(self.instagram_enabled and meta and meta.instagram_account_id
+        return bool(self.instagram_mode == MODE_AUTO and meta and meta.instagram_account_id
                     and meta.instagram_access_token)
 
     def is_facebook_configured(self) -> bool:
         meta = self.meta_config()
-        return bool(self.facebook_enabled and meta and meta.facebook_page_id
+        return bool(self.facebook_mode == MODE_AUTO and meta and meta.facebook_page_id
                     and meta.instagram_access_token
                     and meta.instagram_api_host == 'graph.facebook.com')
+
+    def by_hand(self, platform: str) -> bool:
+        """Staff publish on this platform themselves."""
+        return platform in HAND_PLATFORMS and getattr(self, f'{platform}_mode') == MODE_HAND
+
+    def hand_platforms(self) -> list[str]:
+        return [platform for platform in HAND_PLATFORMS if self.by_hand(platform)]
 
     def configured_platforms(self) -> list[str]:
         """Platforms posts can be published on right now."""
         checks = [
-            (PLATFORM_INSTAGRAM, self.is_instagram_configured()),
-            (PLATFORM_FACEBOOK, self.is_facebook_configured()),
+            (PLATFORM_INSTAGRAM, self.is_instagram_configured() or self.by_hand(PLATFORM_INSTAGRAM)),
+            (PLATFORM_FACEBOOK, self.is_facebook_configured() or self.by_hand(PLATFORM_FACEBOOK)),
             (PLATFORM_WEBSITE, self.is_website_configured()),
             (PLATFORM_MASTODON, self.is_mastodon_configured()),
         ]
@@ -309,6 +330,7 @@ class Beitrag(models.Model):
     STATUS_FAILED = 'failed'
     STATUS_REJECTED = 'rejected'
     STATUS_WITHDRAWN = 'withdrawn'
+    STATUS_BY_HAND = 'by_hand'
     STATUS_CHOICES = [
         (STATUS_DRAFT, _('Draft')),
         (STATUS_SUBMITTED, pgettext_lazy('beitrag', 'Waiting for approval')),
@@ -319,6 +341,7 @@ class Beitrag(models.Model):
         (STATUS_FAILED, _('Failed')),
         (STATUS_REJECTED, _('Rejected')),
         (STATUS_WITHDRAWN, _('Withdrawn')),
+        (STATUS_BY_HAND, _('To be published by hand')),
     ]
     MAX_PHOTOS = 10
 
@@ -363,7 +386,8 @@ class Beitrag(models.Model):
 
     EDITABLE = (STATUS_DRAFT, STATUS_SUBMITTED, STATUS_REJECTED)
     # From the approval on, Instagram and Facebook may download the photos.
-    PHOTOS_PUBLIC = (STATUS_APPROVED, STATUS_PUBLISHING, STATUS_PUBLISHED, STATUS_PARTIAL, STATUS_FAILED)
+    PHOTOS_PUBLIC = (STATUS_APPROVED, STATUS_PUBLISHING, STATUS_PUBLISHED, STATUS_PARTIAL, STATUS_FAILED,
+                     STATUS_BY_HAND)
 
     def may_edit(self, user) -> bool:
         """Author and approvers, as long as the post is not approved yet."""
@@ -458,12 +482,16 @@ class BeitragZiel(models.Model):
     STATUS_PUBLISHED = 'published'
     STATUS_FAILED = 'failed'
     STATUS_WITHDRAWN = 'withdrawn'
+    STATUS_BY_HAND = 'by_hand'
+    STATUS_SKIPPED = 'skipped'
     STATUS_CHOICES = [
         (STATUS_OPEN, _('Open')),
         (STATUS_PUBLISHING, _('Publishing')),
         (STATUS_PUBLISHED, _('Published')),
         (STATUS_FAILED, _('Failed')),
         (STATUS_WITHDRAWN, _('Withdrawn')),
+        (STATUS_BY_HAND, _('To be published by hand')),
+        (STATUS_SKIPPED, _('Not needed')),
     ]
 
     beitrag = models.ForeignKey(Beitrag, on_delete=models.CASCADE, related_name='ziele',
@@ -479,6 +507,11 @@ class BeitragZiel(models.Model):
     permalink = models.URLField(blank=True, max_length=500, verbose_name=_('Link'))
     published_at = models.DateTimeField(null=True, blank=True, verbose_name=_('Published at'))
     error = models.TextField(blank=True, verbose_name=_('Error'))
+    marked_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, editable=False,
+                                  on_delete=models.SET_NULL, related_name='+',
+                                  verbose_name=_('Marked by'))
+    marked_at = models.DateTimeField(null=True, blank=True, editable=False,
+                                     verbose_name=_('Marked at'))
 
     class Meta:
         verbose_name = _('Platform')
@@ -488,6 +521,11 @@ class BeitragZiel(models.Model):
 
     def __str__(self):
         return f'{self.beitrag} · {self.get_plattform_display()}'
+
+    @property
+    def published_by_hand(self) -> bool:
+        """Somebody published it; OK-Tools can not take it off the platform."""
+        return self.status == self.STATUS_PUBLISHED and self.marked_at is not None
 
 
 @receiver(post_delete, sender=BeitragFoto)
