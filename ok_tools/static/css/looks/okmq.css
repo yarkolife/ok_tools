@@ -180,10 +180,9 @@
 :root[data-look="okmq"] .dashboard-body .call-to-action-card .btn:hover { background: #fff; border-color: #fff; color: #00222d; }
 
 /* The logo is white on petrol; on the night blue of the dark theme only the
-   white part stays */
-:root[data-look="okmq"] .dashboard-body .sidebar-logo-small { filter: none; }
+   white part stays. A small logo of its own is painted white by _sidebar.css. */
 :root[data-look="okmq"] .dashboard-body .sidebar-header { z-index: auto; }   /* else the logo cannot blend with the sidebar */
-:root[data-look="okmq"][data-theme="dark"] .dashboard-body .sidebar-logo { filter: grayscale(1) contrast(1.8); mix-blend-mode: screen; }
+:root[data-look="okmq"][data-theme="dark"] .dashboard-body .sidebar-logo:is(.sidebar-logo-large, .is-large-logo) { filter: grayscale(1) contrast(1.8); mix-blend-mode: screen; }
 
 /* Rental: the figures of the member's own bookings */
 :root[data-look="okmq"] .dashboard-body .workflow-step .stats-card-primary { background: var(--ui-icon, var(--color-accent)) !important; color: #fff !important; }
