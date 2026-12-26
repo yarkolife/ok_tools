@@ -7,7 +7,10 @@
 {% if reel.other_times %}{% trans "Additional broadcast times" %}: {{ reel.other_times|join:", " }}{% endif %}
 {% for warning in reel.warnings %}{% trans "Note" %}: {{ warning }}
 {% endfor %}{% if reel.tags %}{% trans "Tags" %}: {{ reel.tags|join:", " }}{% endif %}
-{% if reel.instagram %}{% include "email/_reel_instagram_status.txt" with ig=reel.instagram %}{% endif %}{% if reel.manual_post %}
+{% if reel.instagram %}{% include "email/_reel_instagram_status.txt" with ig=reel.instagram %}{% endif %}{% if reel.by_hand %}
+{% trans "Publish with the phone" %}:
+{% for link in reel.by_hand %}{{ link.label }}: {{ link.url }}
+{% endfor %}{% endif %}{% if reel.manual_post %}
 {% trans "Caption for Instagram and Facebook" %}:
 ----------
 {{ reel.manual_post.caption }}

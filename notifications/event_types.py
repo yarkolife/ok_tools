@@ -809,6 +809,22 @@ BEITRAEGE_FAILED = register(EventType(
     settings_flag='BEITRAEGE_ENABLED',
 ))
 
+BEITRAEGE_BY_HAND_OPEN = register(EventType(
+    code='beitraege.by_hand_open',
+    module='beitraege',
+    label=_('Not published by hand yet'),
+    description=_(
+        'In the evening: reels and posts for Instagram and Facebook that '
+        'nobody has marked as published in the app on the phone. The time is '
+        'set in the post configuration. Closes by itself when all of them '
+        'are marked.'),
+    message=_('{anzahl} open: {titel}'),
+    category=CATEGORY_ACTION_REQUIRED,
+    source=SOURCE_SIGNAL,
+    settings_flag='BEITRAEGE_ENABLED',
+    feature_check='beitraege.by_hand.is_switched_on',
+))
+
 TOOLS_INSTAGRAM_STORY_REMINDER = register(EventType(
     code='tools.instagram_story_reminder',
     module='tools',

@@ -4,7 +4,7 @@ ok_tools
 
 A universal set of tools to support administrative tasks for community media organizations. Originally developed for the Offener Kanal system of Medienanstalt Sachsen-Anhalt, now configurable for any organization.
 
-**Current Version**: 4.118.0
+**Current Version**: 4.119.0
 **Last Updated**: 26 December 2026
 
 Features
@@ -202,7 +202,8 @@ Features
   - Installable as an app on Android and iPhone (PWA, scope ``/beitraege/``); on Android photos can be shared from
     the gallery straight into a new post
   - Instagram and Facebook automatically, by hand or off: by hand, approved posts and finished reels wait in the app
-    under "Veröffentlichen", go to the share sheet of the phone and are marked as published
+    under "Veröffentlichen", go to the share sheet of the phone and are marked as published; a notification
+    in the evening names what is still open, and the morning mail links to the pages of the reel
   - Drafts (title only, nobody told) and deleting own posts until the approval, both on the phone
 
 - **Year in review (Jahresrückblick)** - Cards with each user's year on air, to download and share (optional,

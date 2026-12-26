@@ -15,6 +15,7 @@ from .services import instagram
 from datetime import date
 from datetime import datetime
 from datetime import timedelta
+from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.utils import timezone
@@ -924,6 +925,20 @@ def reminder_info(filename: str, number=None) -> dict | None:
     if post.status in (ReelPost.STATUS_DRAFT, ReelPost.STATUS_FAILED):
         info['approve_url'] = approval_url(post)
     return info
+
+
+def by_hand_links(filename: str) -> list[dict]:
+    """Pages of the app on the phone where this reel still has to be published."""
+    from django.apps import apps
+
+    base = (getattr(settings, 'SITE_BASE_URL', '') or '').rstrip('/')
+    post = ReelPost.objects.filter(filename=Path(str(filename)).name).first()
+    if post is None or not base or not apps.is_installed('beitraege'):
+        return []
+    from beitraege import by_hand
+
+    return [{'label': channel.label, 'url': f'{base}{channel.url}'}
+            for channel in by_hand.reel_channels(post) if channel.state == by_hand.OPEN]
 
 
 def manual_post_info(filename: str, license_obj, plan_entry: dict) -> dict | None:

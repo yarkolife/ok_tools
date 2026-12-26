@@ -298,6 +298,12 @@ def build_daily_reel_reminder_context(
                 manual_post = manual_post_info(filename, license_obj, first_match)
             except Exception:
                 logger.exception('Caption for the reel reminder failed: %s', filename)
+        by_hand = []
+        try:
+            from .reel_posts import by_hand_links
+            by_hand = by_hand_links(filename)
+        except Exception:
+            logger.exception('Links to publish by hand for the reel reminder failed: %s', filename)
         reels.append({
             'number': number,
             'filename': filename,
@@ -312,6 +318,7 @@ def build_daily_reel_reminder_context(
             'download_url': '' if instagram else _reel_public_download_url(filename),
             'instagram': instagram,
             'manual_post': manual_post,
+            'by_hand': by_hand,
             'warnings': warnings,
             'sort_key': (
                 0 if start_time else 1,

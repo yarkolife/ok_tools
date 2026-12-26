@@ -41,6 +41,8 @@ logger = logging.getLogger('django')
 PAGE_SIZE = 50
 
 PAYLOAD_LABELS = {
+    'anzahl': _('Count'),
+    'titel': _('Title'),
     'channel': _('Channel'),
     'confirmed': _('Confirmed'),
     'cover_available': _('Cover available'),
@@ -184,7 +186,7 @@ def _payload_details(payload):
             'value': _display_value(value),
         }
         for key, value in (payload or {}).items()
-        if key != 'url'
+        if key not in ('url', 'karten')
     ]
 
 

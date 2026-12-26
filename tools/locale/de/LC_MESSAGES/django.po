@@ -5869,3 +5869,7 @@ msgstr "Erledigt"
 
 msgid "What the server is working on, what did not work and what is finished: videos, slideshows, sound, reels and copies of all staff"
 msgstr "Woran der Server arbeitet, was nicht geklappt hat und was fertig ist: Videos, Diashows, Ton, Reels und Kopien aller Mitarbeitenden"
+
+#: tools/templates/email/daily_reel_reminder_body.html
+msgid "Publish with the phone"
+msgstr "Mit dem Handy veröffentlichen"

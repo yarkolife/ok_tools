@@ -111,4 +111,6 @@ Ist das Posten auf Instagram eingeschaltet, gehört zu jedem Reel ein Post:
 
 Die Morgen-Mail mit den Reels des Tages richtet sich nach dem Sendeplan. Wird
 eine Sendung verschoben, kommt die Mail am neuen Tag. Der Text zum Kopieren
-beginnt mit dem Hook.
+beginnt mit dem Hook. Stehen Instagram oder Facebook auf „Von Hand“, öffnen
+Knöpfe in der Mail das Reel zum [Veröffentlichen mit dem
+Handy](../beitraege/#von-hand).

@@ -8,11 +8,13 @@ from beitraege.models import PLATFORM_WEBSITE
 from beitraege.models import Beitrag
 from beitraege.models import BeitragsConfig
 from beitraege.models import BeitragZiel
+from beitraege.notify import remind_by_hand
 from beitraege.tests.test_beitraege import autor  # noqa: F401 (fixtures)
 from beitraege.tests.test_beitraege import beitrag  # noqa: F401
 from beitraege.tests.test_beitraege import channel  # noqa: F401
 from beitraege.tests.test_beitraege import freigeber  # noqa: F401
 from beitraege.tests.test_beitraege import thema  # noqa: F401
+from datetime import time
 from datetime import timedelta
 from django.contrib.auth.models import Permission
 from django.core.exceptions import ValidationError
@@ -274,3 +276,100 @@ def test_off_means_no_tab(client, hand, freigeber):
     BeitragsConfig.objects.update(instagram_mode='off', facebook_mode='auto')
     client.force_login(freigeber)
     assert LIST not in client.get(reverse('beitraege:meine')).content.decode()
+
+
+# ---------------------------------------------------------------------------
+# reminding
+# ---------------------------------------------------------------------------
+
+@pytest.fixture
+def evening(hand):
+    BeitragsConfig.objects.update(hand_reminder_time=time(0, 0), hand_reminded_on=None)
+    return hand
+
+
+def _subscribe(*users):
+    from notifications.models import Subscription
+
+    for user in users:
+        user.is_staff = True
+        user.save()
+        Subscription.objects.create(user=user, module='beitraege', event_type=Subscription.ALL_TYPES)
+
+
+def _reminders(user=None):
+    from notifications.models import NotificationEvent
+    from notifications.models import UserNotification
+    from notifications.process_state import exclude_inactive_events
+
+    if user:
+        return UserNotification.objects.filter(user=user, event__event_type='beitraege.by_hand_open').count()
+    return list(exclude_inactive_events(NotificationEvent.objects.filter(event_type='beitraege.by_hand_open')))
+
+
+def _next_evening():
+    BeitragsConfig.objects.update(hand_reminded_on=timezone.localdate() - timedelta(days=1))
+
+
+def test_one_reminder_in_the_evening_until_all_is_marked(evening, waiting, reels, freigeber, publisher, autor):
+    _subscribe(freigeber, publisher, autor)
+    assert remind_by_hand() and not remind_by_hand()
+    (event,) = _reminders()
+    assert event.payload['anzahl'] == 2 and event.url == LIST and waiting.titel in event.message
+    # Everybody hears only of what they may publish; authors of nothing.
+    assert [_reminders(user) for user in (freigeber, publisher, autor)] == [1, 1, 0]
+
+    for platform in (PLATFORM_INSTAGRAM, PLATFORM_FACEBOOK):
+        by_hand.mark_post(_ziel(waiting, platform), freigeber, by_hand.PUBLISHED)
+        by_hand.mark_reel(reels, platform, publisher, by_hand.PUBLISHED)
+        assert len(_reminders()) == (1 if platform == PLATFORM_INSTAGRAM else 0)
+
+
+def test_nothing_is_reminded_of_twice(evening, waiting):
+    from notifications.models import NotificationEvent
+
+    assert remind_by_hand()
+    NotificationEvent.objects.update(dedup_key='yesterday')
+    _next_evening()
+    assert not remind_by_hand()
+
+
+def test_no_reminder_before_the_time_or_when_all_is_done(hand, waiting, freigeber):
+    BeitragsConfig.objects.update(hand_reminder_time=time(23, 59, 59))
+    assert not remind_by_hand()
+    BeitragsConfig.objects.update(hand_reminder_time=time(0, 0))
+    for platform in (PLATFORM_INSTAGRAM, PLATFORM_FACEBOOK):
+        by_hand.mark_post(_ziel(waiting, platform), freigeber, by_hand.SKIPPED)
+    assert not remind_by_hand() and not _reminders()
+
+
+def test_no_reminder_while_nothing_is_by_hand(evening, waiting):
+    BeitragsConfig.objects.update(instagram_mode='off', facebook_mode='off')
+    assert not remind_by_hand()
+
+
+def test_the_reel_of_today_is_done_when_every_platform_is_marked(reels, publisher):
+    assert by_hand.finished_reels([reels.number]) == set()
+    by_hand.mark_reel(reels, PLATFORM_INSTAGRAM, publisher, by_hand.PUBLISHED)
+    assert by_hand.finished_reels([reels.number]) == set()
+    by_hand.mark_reel(reels, PLATFORM_FACEBOOK, publisher, by_hand.SKIPPED)
+    assert by_hand.finished_reels([reels.number]) == {reels.number}
+    # A repeat after months may be announced again.
+    ReelByHand.objects.update(marked_at=timezone.now() - timedelta(days=30))
+    assert by_hand.finished_reels([reels.number]) == set()
+
+
+def test_the_morning_mail_links_to_what_is_still_open(settings, reels, publisher):
+    from django.template.loader import render_to_string
+
+    settings.SITE_BASE_URL = 'https://portal.example.org/'
+    by_hand.mark_reel(reels, PLATFORM_INSTAGRAM, publisher, by_hand.PUBLISHED)
+    links = reel_posts.by_hand_links(reels.filename)
+    assert [link['url'] for link in links] == [
+        'https://portal.example.org' + _page('reel', reels.pk, PLATFORM_FACEBOOK)]
+    for kind in ('txt', 'html'):
+        mail = render_to_string(f'email/daily_reel_reminder_body.{kind}', {
+            'date': timezone.localdate(), 'reels': [{'title': 'Demo', 'number': 1, 'by_hand': links}]})
+        assert links[0]['url'] in mail
+    settings.SITE_BASE_URL = ''
+    assert reel_posts.by_hand_links(reels.filename) == []

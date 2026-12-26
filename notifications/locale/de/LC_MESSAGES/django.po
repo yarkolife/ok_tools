@@ -1945,3 +1945,15 @@ msgstr "Ein Nutzer möchte eine bereits genehmigte Freistellung ändern."
 #: notifications
 msgid "{number} – {fields}"
 msgstr "{number} – {fields}"
+
+#: notifications/event_types.py
+msgid "Not published by hand yet"
+msgstr "Noch nicht von Hand veröffentlicht"
+
+#: notifications/event_types.py
+msgid "In the evening: reels and posts for Instagram and Facebook that nobody has marked as published in the app on the phone. The time is set in the post configuration. Closes by itself when all of them are marked."
+msgstr "Am Abend: Reels und Posts für Instagram und Facebook, die noch niemand in der App auf dem Handy als veröffentlicht markiert hat. Die Uhrzeit steht in der Post-Konfiguration. Schließt sich von selbst, wenn alle markiert sind."
+
+#: notifications/event_types.py
+msgid "{anzahl} open: {titel}"
+msgstr "{anzahl} offen: {titel}"

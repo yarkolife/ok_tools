@@ -9,9 +9,11 @@ right name, and it expires after a week.
 from .models import Beitrag
 from .models import BeitragsConfig
 from .models import person_name
+from datetime import timedelta
 from django.conf import settings
 from django.core import signing
 from django.urls import reverse
+from django.utils import timezone
 from django.utils import translation
 import logging
 
@@ -20,6 +22,7 @@ logger = logging.getLogger('django')
 
 TOKEN_SALT = 'beitraege.freigabe'
 TOKEN_MAX_AGE = 7 * 24 * 60 * 60
+BY_HAND_OPEN = 'beitraege.by_hand_open'
 
 
 def approval_token(beitrag: Beitrag, user) -> str:
@@ -151,6 +154,51 @@ def tell_failed(beitrag: Beitrag) -> None:
         'titel': beitrag.titel,
         'fehler': errors[:300],
     }, recipients=recipients or None)
+
+
+def remind_by_hand() -> bool:
+    """One notification in the evening about what nobody has marked yet.
+
+    Runs with the task that publishes posts. Every reel and post is named only
+    once: the notification stays open until all of them are marked.
+    """
+    from . import by_hand
+
+    now, config = timezone.localtime(), BeitragsConfig.get_config()
+    if not config.hand_platforms() or now.time() < config.hand_reminder_time:
+        return False
+    # Claimed first, so that two workers never remind twice.
+    if not (BeitragsConfig.objects.filter(pk=config.pk)
+            .exclude(hand_reminded_on=now.date()).update(hand_reminded_on=now.date())):
+        return False
+    try:
+        from notifications import registry
+        from notifications.models import NotificationEvent
+        from notifications.services import emit
+        from notifications.services import subscribers
+    except (ImportError, RuntimeError):
+        return False
+    try:
+        since = now - timedelta(days=by_hand.DAYS_BACK + 1)
+        told = {key for payload in NotificationEvent.objects.filter(
+            event_type=BY_HAND_OPEN, occurred_at__gte=since).values_list('payload', flat=True)
+            for key in payload.get('karten', [])}
+        cards = [card for card in by_hand.due_cards() if card.key not in told]
+        if not cards:
+            return False
+        keys = {card.key for card in cards}
+        recipients = [user for user in subscribers(registry.get(BY_HAND_OPEN)) if by_hand.may_publish(user)
+                      and keys & {card.key for card in by_hand.due_cards(user)}]
+        titles = [card.title for card in cards]
+        return emit(BY_HAND_OPEN, recipients=recipients, dedup_key=f'{BY_HAND_OPEN}|{now:%Y-%m-%d}', payload={
+            'anzahl': len(cards),
+            'titel': ', '.join(titles[:3]) + (' …' if len(titles) > 3 else ''),
+            'karten': sorted(keys),
+            'url': reverse('beitraege:veroeffentlichen'),
+        }) is not None
+    except Exception:
+        logger.exception('Could not remind of what waits for publishing by hand')
+        return False
 
 
 def tell_author_received(beitrag: Beitrag, submitted: bool) -> None:

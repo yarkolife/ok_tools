@@ -7,6 +7,7 @@ approval publishes the post on every platform switched on for it; each
 platform keeps its own status, so a failure on one does not stop the others.
 """
 
+from datetime import time
 from django.conf import settings
 from django.db import models
 from django.db import transaction
@@ -90,6 +91,14 @@ class BeitragsConfig(models.Model):
         help_text=_('Automatically: with the page and token of the Tools configuration (Facebook '
                     'Login). By hand: as for Instagram.'),
     )
+    hand_reminder_time = models.TimeField(
+        default=time(18, 0),
+        verbose_name=_('Evening reminder'),
+        help_text=_('By hand only: from this time on, one notification per day about reels and posts '
+                    'nobody has marked yet. It goes to those who subscribed to the notifications of '
+                    'the module Posts and may publish.'),
+    )
+    hand_reminded_on = models.DateField(null=True, blank=True, editable=False)
     website_enabled = models.BooleanField(
         default=False,
         verbose_name=_('Publish on the website'),

@@ -75,6 +75,10 @@ class Card:
     channels: list[Channel] = field(default_factory=list)
 
     @property
+    def key(self) -> str:
+        return f'{self.kind}|{self.pk}'
+
+    @property
     def is_open(self) -> bool:
         return any(channel.state == OPEN for channel in self.channels)
 
@@ -120,16 +124,43 @@ def _window() -> tuple[date, date]:
 # The list
 # ---------------------------------------------------------------------------
 
-def cards(user) -> list[Card]:
-    """Everything of the last and the next days the user may publish, oldest first."""
-    found = _post_cards(user) + (_reel_cards() if may_post_reels(user) else [])
+def cards(user=None) -> list[Card]:
+    """Everything of the last and the next days the user may publish, oldest first.
+
+    Without a user the cards of everybody, for the evening reminder.
+    """
+    reels = reels_possible() if user is None else may_post_reels(user)
+    found = _post_cards(user) + (_reel_cards() if reels else [])
     return sorted(found, key=lambda card: (card.day, card.time or '99', card.title))
 
 
-def due_count(user) -> int:
-    """How many cards wait today or longer (number on the tab)."""
+def due_cards(user=None) -> list[Card]:
+    """What waits today or longer; without a user everything there is."""
     today = timezone.localdate()
-    return sum(1 for card in cards(user) if card.is_open and card.day <= today)
+    return [card for card in cards(user) if card.is_open and card.day <= today]
+
+
+def due_count(user) -> int:
+    """Number on the tab."""
+    return len(due_cards(user))
+
+
+def finished_reels(numbers) -> set[int]:
+    """Numbers whose reel was marked on every platform served by hand in the last days.
+
+    Older marks do not count: a repeat after months may be announced again.
+    """
+    if not is_switched_on() or not reels_possible():
+        return set()
+    from tools.models import ReelPost
+
+    since = timezone.now() - timedelta(days=DAYS_BACK)
+    numbers, done = set(numbers), set()
+    for post in (ReelPost.objects.filter(by_hand__marked_at__gte=since).select_related('license')
+                 .prefetch_related('by_hand__marked_by__profile').distinct()):
+        if post.number in numbers and all(channel.state != OPEN for channel in reel_channels(post)):
+            done.add(post.number)
+    return done
 
 
 def _post_day(beitrag: Beitrag) -> datetime:
@@ -151,7 +182,7 @@ def post_channels(beitrag: Beitrag) -> list[Channel]:
             and (ziel.status in workflow.HAND or ziel.published_by_hand)]
 
 
-def _post_cards(user) -> list[Card]:
+def _post_cards(user=None) -> list[Card]:
     from .links import preview_url
 
     first, _last = _window()
@@ -159,7 +190,7 @@ def _post_cards(user) -> list[Card]:
     posts = (Beitrag.objects.filter(approved_at__isnull=False, ziele__plattform__in=HAND_PLATFORMS)
              .filter(ziele__status__in=[*workflow.HAND, BeitragZiel.STATUS_PUBLISHED])
              .select_related('thema').prefetch_related('ziele__marked_by__profile', 'fotos').distinct())
-    if not user.has_perm('beitraege.freigeben_alle'):
+    if user is not None and not user.has_perm('beitraege.freigeben_alle'):
         posts = posts.filter(thema__freigeber=user)
     found = []
     for beitrag in posts.order_by('-approved_at')[:200]:

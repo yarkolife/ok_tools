@@ -212,6 +212,12 @@ Zu sehen ist, was man selbst freigeben darf.
 - **Hier nicht nötig** nimmt die Karte ohne Veröffentlichung aus der Liste.
 - Unter **Erledigt in den letzten Tagen** steht, wer was markiert hat; dort lässt
   sich eine Markierung auch zurücknehmen. War jemand schneller, sagt es die App.
+- **Erinnerung am Abend**: Ab 18 Uhr (einstellbar in der Post-Konfiguration) nennt
+  eine Benachrichtigung in OK-Tools, was noch offen ist. Sie verschwindet, sobald
+  alles markiert ist. Dafür unter *Meine Abonnements* das Modul **Posts**
+  abonnieren.
+- Die Morgen-Mail mit den Reels des Tages hat Knöpfe, die direkt die Seite des
+  Reels für Instagram oder Facebook öffnen.
 - OK-Tools prüft nicht, ob der Post wirklich online ist: Es gilt die Markierung.
 
 ### Freigabe zurücknehmen oder Post zurückziehen {#zurueckziehen}

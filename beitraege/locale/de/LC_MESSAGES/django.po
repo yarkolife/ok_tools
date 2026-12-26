@@ -1525,3 +1525,11 @@ msgid ""
 msgstr ""
 "Wähle auf dem iPhone im Menü „Video sichern“ oder „Bild sichern“. Öffne "
 "dann die App und nimm die Datei aus den Fotos."
+
+#: beitraege/models.py
+msgid "Evening reminder"
+msgstr "Erinnerung am Abend"
+
+#: beitraege/models.py
+msgid "By hand only: from this time on, one notification per day about reels and posts nobody has marked yet. It goes to those who subscribed to the notifications of the module Posts and may publish."
+msgstr "Nur bei „Von Hand“: ab dieser Uhrzeit einmal am Tag eine Benachrichtigung über Reels und Posts, die noch niemand markiert hat. Sie geht an alle, die Benachrichtigungen des Moduls Posts abonniert haben und veröffentlichen dürfen."

@@ -736,6 +736,10 @@ def check_reel_post_today(params: Dict[str, int]) -> List[Finding]:
         return []
     reel_numbers = numbers_with_reel(
         {entry['number'] for entry in entries})
+    if apps.is_installed('beitraege'):
+        # Marked in the app on the phone: nothing is left to do.
+        from beitraege.by_hand import finished_reels
+        reel_numbers = set(reel_numbers) - finished_reels(reel_numbers)
     License = apps.get_model('licenses.License')
     licenses = {
         item.number: item for item in License.objects.filter(

@@ -46,6 +46,7 @@ PROCESS_EVENT_TYPES = {
     'planung.plan_missing',
     'planung.plan_missing_video',
     'planung.not_aired',
+    'beitraege.by_hand_open',
     'tools.job_finished',
     'tools.job_failed',
     'system.task_failures',
@@ -428,6 +429,17 @@ def _tools_failure_activity(events: List[NotificationEvent]) -> Set[int]:
     return active
 
 
+def _by_hand_activity(events: List[NotificationEvent]) -> Set[int]:
+    """Keep the evening reminder until everything it names is marked."""
+    if not events or not apps.is_installed('beitraege'):
+        return set()
+    from beitraege.by_hand import due_cards
+
+    waiting = {card.key for card in due_cards()}
+    return {event.pk for event in events
+            if waiting & set((event.payload or {}).get('karten', []))}
+
+
 def inactive_event_ids(events: Iterable[NotificationEvent]) -> Set[int]:
     """Return ids whose workflow condition is no longer true."""
     process_events = [
@@ -459,6 +471,7 @@ def inactive_event_ids(events: Iterable[NotificationEvent]) -> Set[int]:
         grouped.get('planung.plan_missing_video', []))
     active |= _media_operation_activity(
         grouped.get('media_files.operation_failed', []))
+    active |= _by_hand_activity(grouped.get('beitraege.by_hand_open', []))
     active |= _exchange_import_activity(
         grouped.get('austausch.import_failed', []))
     active |= _tools_failure_activity(grouped.get('tools.job_failed', []))

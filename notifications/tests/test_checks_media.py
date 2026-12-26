@@ -12,6 +12,7 @@ from notifications import config
 from notifications import registry
 from notifications.models import NotificationEvent
 from notifications.models import UserNotification
+from unittest import mock
 import pytest
 
 
@@ -674,6 +675,10 @@ def test_ready_reel_requires_manual_posting_today(
     findings = run_check('media_files.reel_post_today')
 
     assert [item.obj.pk for item in findings] == [license.pk]
+
+    # Marked in the app on the phone: the task closes.
+    with mock.patch('beitraege.by_hand.finished_reels', return_value={license.number}):
+        assert run_check('media_files.reel_post_today') == []
 
 
 def test_not_aired_reports_missed_broadcasts(synced, db):

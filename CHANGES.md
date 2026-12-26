@@ -1,3 +1,15 @@
+2026-12-26 (Version 4.119.0)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: Migration
+
+* **beitraege: Reminder of reels and posts nobody has published by hand yet**
+  * One notification in the evening (18:00, *Erinnerung am Abend* in the post configuration) names the reels and posts still open and leads to the tab *Veröffentlichen*. No mail. Everything is named once; if all is marked, nothing comes.
+  * It goes to those who subscribed to the notifications of the module *Posts* and may publish, and closes by itself when everything it names is marked.
+  * The task *Reel heute posten* closes when the reel is marked on Instagram and Facebook.
+  * The morning mail has buttons that open the page of the reel for every platform still open.
+
 2026-12-26 (Version 4.118.0)
 ============================
 

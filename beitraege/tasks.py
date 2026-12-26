@@ -6,8 +6,10 @@ from celery import shared_task
 @shared_task(name='beitraege.tasks.publish_due_beitraege')
 def publish_due_beitraege():
     """Start every approved post whose time has come (every 5 minutes)."""
+    from .notify import remind_by_hand
     from .workflow import due_posts
 
+    remind_by_hand()
     started = 0
     for beitrag_id in due_posts().values_list('pk', flat=True):
         publish_beitrag.delay(beitrag_id)
