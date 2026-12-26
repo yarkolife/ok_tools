@@ -578,22 +578,22 @@ class CopyLicenseView(generic.CreateView):
         return reverse('licenses:print', kwargs={'pk': self.object.pk})
 
 
+class OwnLicensesMixin:
+    """Only the licenses of the user; any other one does not exist (404)."""
+
+    def get_queryset(self):
+        """Licenses that belong to the profile of the user."""
+        return License.objects.filter(profile__okuser=self.request.user)
+
+
 @method_decorator(login_required, name='dispatch')
-class UpdateLicensesView(generic.edit.UpdateView):
+class UpdateLicensesView(OwnLicensesMixin, generic.edit.UpdateView):
     """Updates a License."""
 
     form = form_class = forms.CreateLicenseForm
     model = License
     template_name = 'licenses/update.html'
     success_url = reverse_lazy('licenses:licenses')
-    hidden_user_fields = (
-        'profile',
-        'confirmed',
-        'confirmed_at',
-        'confirmed_by',
-        'infoblock',
-        'number',
-    )
 
     def get_success_url(self) -> str:
         """Show a message to confirm the update."""
@@ -629,11 +629,8 @@ class UpdateLicensesView(generic.edit.UpdateView):
         return context
 
     def get_form(self, form_class=None):
-        """Remove service-only fields from the user edit form."""
+        """Add Bootstrap classes to form fields."""
         form = super().get_form(form_class)
-
-        for field_name in self.hidden_user_fields:
-            form.fields.pop(field_name, None)
 
         for field in form.fields.values():
             if hasattr(field.widget, 'attrs'):
@@ -654,6 +651,7 @@ class UpdateLicensesView(generic.edit.UpdateView):
                         ' therefor no longer editable.') % {'license': license}
             logger.error(message)
             messages.error(request, message)
+            return redirect('licenses:details', pk=license.pk)
         return super().post(request, *args, **kwargs)
 
     def form_valid(self, form):
@@ -1119,12 +1117,19 @@ class SubmitSigningSessionView(generic.View):
 
 
 @method_decorator(login_required, name='dispatch')
-class DetailsLicensesView(generic.detail.DetailView):
+class DetailsLicensesView(OwnLicensesMixin, generic.detail.DetailView):
     """Details of a License."""
 
     template_name = 'licenses/details.html'
     model = License
     form = form_class = forms.CreateLicenseForm
+
+    def get_queryset(self):
+        """Staff who may see licenses in the admin get here from other pages."""
+        user = self.request.user
+        if user.is_staff and user.has_perm('licenses.view_license'):
+            return License.objects.all()
+        return super().get_queryset()
 
     def ypc_title(self, value):
         """Return title for YPC license."""
@@ -1134,6 +1139,7 @@ class DetailsLicensesView(generic.detail.DetailView):
         """Add the LicenseForm to context."""
         context = super().get_context_data(**kwargs)
         context['form'] = forms.CreateLicenseForm(instance=self.object)
+        context['is_own'] = self.object.profile.okuser_id == self.request.user.pk
         context['ypc_title'] = YouthProtectionCategory.verbose_name(self.object.youth_protection_category)
         from .services.mediathek_stats import overview
         context['mediathek'] = overview(License.objects.filter(pk=self.object.pk))
@@ -1148,15 +1154,17 @@ class DetailsLicensesView(generic.detail.DetailView):
         return context
 
 @method_decorator(login_required, name='dispatch')
-class DeleteLicenseView(generic.DeleteView):
+class DeleteLicenseView(OwnLicensesMixin, generic.DeleteView):
     """View to delete an unconfirmed license."""
+    http_method_names = ['post']
     model = License
     success_url = reverse_lazy('licenses:licenses')
     
-    def delete(self, request, *args, **kwargs):
-        """Only allow deleting unconfirmed licenses."""
-        self.object = self.get_object()
+    def form_valid(self, form):
+        """Only allow deleting unconfirmed licenses.
 
+        Since Django 4.0 a POST ends here; an own ``delete`` is not called.
+        """
         if self.object.confirmed:
             messages.error(
                 self.request,
@@ -1176,7 +1184,7 @@ class DeleteLicenseView(generic.DeleteView):
             self.request,
             _('License %(license)s successfully deleted.') % {'license': str(self.object)}
         )
-        return super().delete(request, *args, **kwargs)
+        return super().form_valid(form)
 
 
 @method_decorator(login_required, name='dispatch')

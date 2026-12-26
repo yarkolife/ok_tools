@@ -903,6 +903,17 @@ class RentalTransactionViewSet(viewsets.ModelViewSet):
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ['transaction_type', 'performed_by']
 
+    def get_queryset(self):
+        """Limit non-staff users to transactions of their own rentals."""
+        queryset = super().get_queryset()
+        user = self.request.user
+        if user.is_staff:
+            return queryset
+        return queryset.filter(
+            Q(rental_item__rental_request__user=user)
+            | Q(rental_item__rental_request__created_by=user)
+        )
+
 
 class RentalIssueViewSet(viewsets.ModelViewSet):
     """

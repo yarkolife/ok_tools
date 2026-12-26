@@ -1,3 +1,16 @@
+2026-12-26 (Version 4.115.1)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: keine Änderung
+
+* Fixed: a logged-in user who knew or guessed the address could open, change and delete licenses of other people. Users now reach only their own licenses; staff who may see licenses in the admin can still open the details page.
+* Fixed: a confirmed license could be deleted with a forged request although the page has no button for it. The server refuses this now.
+* Fixed: a verified profile was locked only in the browser; a forged request could change the name or set *Global producer*. The server ignores such values now.
+* Fixed: users with a verified profile could not save a new phone number or Instagram account, the page only said that other fields were missing.
+* Fixed: when a user edited a license that was not confirmed yet, the internal note, the link to the media library, the mark *external production* and the old number were emptied. When a user saved the profile, the marks *Global producer* and *rental only* were removed.
+* Fixed: the metadata of a license by number (``/licenses/api/metadata/``, ``/austausch/api/decision/``) and the list of rental transactions showed other people's records to every logged-in user. Access with an API token works as before.
+
 2026-12-26 (Version 4.115.0)
 ============================
 

@@ -15,6 +15,7 @@ from django.core.exceptions import ImproperlyConfigured
 from django.shortcuts import get_object_or_404
 from django.utils.translation import gettext as _
 from licenses.models import License
+from licenses.api import check_may_read
 from licenses.serializers import LicenseMetadataSerializer
 from rest_framework import status
 from rest_framework.permissions import BasePermission
@@ -84,6 +85,8 @@ class ExchangeDecisionView(APIView):
                 number=number
             )
             
+            check_may_read(request, license)
+
             # Get base metadata
             serializer = LicenseMetadataSerializer(license)
             data = serializer.data

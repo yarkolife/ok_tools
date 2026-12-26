@@ -98,7 +98,14 @@ class CreateLicenseForm(forms.ModelForm):
         """The okuser field is not visible for the user."""
 
         model = License
-        exclude = ('profile', 'confirmed', 'number')
+        # Fields of the staff and of other modules: left in, a user could set
+        # them with a forged request, and saving would empty them because the
+        # page does not show them.
+        exclude = (
+            'profile', 'confirmed', 'confirmed_at', 'confirmed_by', 'number',
+            'created_at', 'infoblock', 'external_production', 'internal_note',
+            'legacy_number', 'mediathek_url', 'mediathek_url_updated_at',
+        )
         widgets = {
             'repetitions_allowed': BooleanSelectOnly(attrs={'id': 'id_repetitions_allowed', 'required': True}),
             'store_in_ok_media_library': BooleanSelectOnly(attrs={'id': 'id_store_in_ok_media_library', 'required': True}),

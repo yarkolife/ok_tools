@@ -67,6 +67,9 @@ class UserDataForm(forms.ModelForm):
             'media_authority',
             'created_at',
             'member',
+            # Marks set by the staff
+            'global_producer',
+            'rental_only',
             'comment',
             'ausweisnummer',  # Admin-only field
             'phone_data_sharing_allowed',  # Admin-only field

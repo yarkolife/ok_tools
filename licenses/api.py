@@ -1,3 +1,4 @@
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from rest_framework import status
 from rest_framework.permissions import IsAuthenticated
@@ -10,6 +11,13 @@ from .models import License
 from .serializers import LicenseMetadataSerializer
 
 logger = logging.getLogger('django')
+
+
+def check_may_read(request, license):
+    """Other systems (API token) and staff read every license, members their own."""
+    if request.auth is None and not request.user.is_staff \
+            and license.profile.okuser_id != request.user.pk:
+        raise Http404
 
 
 class LicenseMetadataView(APIView):
@@ -42,6 +50,7 @@ class LicenseMetadataView(APIView):
                 License.objects.select_related('profile', 'category'),
                 number=number
             )
+            check_may_read(request, license)
             serializer = LicenseMetadataSerializer(license)
             
             # Log successful API access

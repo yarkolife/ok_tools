@@ -22,7 +22,6 @@ from typing import Tuple
 from pathlib import Path
 import django.contrib.auth.forms
 import django.http as http
-import functools
 import logging
 import os
 
@@ -43,7 +42,7 @@ def _get_user_and_profile(request) -> Tuple[User, Profile] | Tuple[User, None]:
 
 
 def _validation_errors(request, template_name, form) -> http.HttpResponse:
-    error_list = functools.reduce(sum, list(form.errors.values()))
+    error_list = [error for errors in form.errors.values() for error in errors]
     logging.error('Received invalid form')
     messages.error(request, "\n\n".join(error_list))
     return render(request, template_name, {"form": form})
@@ -194,6 +193,18 @@ class EditProfileView(generic.View):
     """View so the user can edit his/her profile."""
 
     template_name = 'registration/edit_profile.html'
+    # A verified user changes only these; the staff checked the rest.
+    ALWAYS_WRITABLE = ('phone_number', 'mobile_number', 'instagram')
+
+    def _lock_verified(self, form, profile):
+        """Fields of a verified profile keep their value, whatever was sent."""
+        if not profile.verified:
+            return
+        for name, field in form.fields.items():
+            if name not in self.ALWAYS_WRITABLE:
+                # a field can not be required and disabled
+                field.disabled = True
+                field.required = False
 
     def get(self, request):
         """
@@ -208,7 +219,7 @@ class EditProfileView(generic.View):
         if not profile:
             return _no_profile_error(request)
 
-        form = UserDataForm(initial_data)
+        form = UserDataForm(initial_data, initial=initial_data)
 
         # Add Bootstrap classes to form fields
         for field_name, field in form.fields.items():
@@ -218,14 +229,7 @@ class EditProfileView(generic.View):
                 else:
                     field.widget.attrs.update({'class': 'form-control'})
 
-        ALWAYS_WRITABLE = ['phone_number', 'mobile_number', 'instagram']
-        # if verified only ALWAY_WRITABLE fields are writeable
-        if profile.verified:
-            for field in form.fields:
-                if field not in ALWAYS_WRITABLE:
-                    # a field can not be required and disabled
-                    form.fields[field].widget.attrs['disabled'] = True
-                    form.fields[field].required = False
+        self._lock_verified(form, profile)
 
         return render(
             request,
@@ -242,6 +246,7 @@ class EditProfileView(generic.View):
         assert profile
 
         form = UserDataForm(request.POST, initial=initial_data)
+        self._lock_verified(form, profile)
 
         # Add Bootstrap classes to form fields for error display
         for field_name, field in form.fields.items():
