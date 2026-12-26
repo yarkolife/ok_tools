@@ -16,10 +16,12 @@ from django.contrib.auth import get_user_model
 from django.contrib.contenttypes.models import ContentType
 from django.core.exceptions import ValidationError
 from django.db import transaction
+from django.db.models import Model
 from django.urls import reverse
 from django.utils import formats
 from django.utils import timezone
 from django.utils import translation
+from django.utils.translation import gettext
 from django.utils.translation import gettext_lazy as _
 from typing import Any
 import datetime
@@ -48,7 +50,55 @@ class Row:
     at_request: str
 
 
-class ProfileHandler:
+class Handler:
+    """Rules for one kind of record; this is what most kinds have in common."""
+
+    model = None
+    label = ''
+    # Names of the fields that may be asked for, in the order of the page.
+    fields = ()
+    # Changes of these need a look at the ID document.
+    identity = frozenset()
+    needs_signature = False
+
+    def field(self, name):
+        """Model field behind a name."""
+        return self.model._meta.get_field(name)
+
+    def holder(self, target, name):
+        """Record that holds the field."""
+        return target
+
+    def title(self, target) -> str:
+        """Name of the record for lists and notifications."""
+        return str(target)
+
+    def current(self, target) -> dict:
+        """Values in use now, ready for JSON."""
+        return {name: to_json(getattr(self.holder(target, name), self.field(name).attname))
+                for name in self.fields if self.holder(target, name)}
+
+    def initial(self, values: dict) -> dict:
+        """Stored values as a form expects them."""
+        return {name: from_json(self.field(name), value) for name, value in values.items()}
+
+    def check(self, target, values: dict) -> None:
+        """Refuse values that can not be used."""
+
+    def search(self, term: str) -> list:
+        """Keys of the records with this text, besides the name of the owner."""
+        return []
+
+    def signature(self, target) -> dict | None:
+        """The signature in use."""
+        return None
+
+    def notes(self, target, change) -> list[str]:
+        """Hints for whoever decides."""
+        return []
+
+
+class ProfileHandler(Handler):
     """Personal data of a verified profile, with the e-mail address."""
 
     model = Profile
@@ -67,18 +117,17 @@ class ProfileHandler:
         """Record that holds the field."""
         return profile.okuser if name == 'email' else profile
 
-    def title(self, profile) -> str:
-        """Name of the record for lists and notifications."""
-        return str(profile)
-
     def locked(self, profile) -> bool:
         """Changes need a request; otherwise the owner edits the data directly."""
         return profile.verified
 
-    def current(self, profile) -> dict:
-        """Values in use now, ready for JSON."""
-        return {name: to_json(getattr(self.holder(profile, name), name, None))
-                for name in self.fields if self.holder(profile, name)}
+    def owner(self, profile):
+        """Profile that may ask."""
+        return profile
+
+    def user_url(self, profile) -> str:
+        """Page of the user."""
+        return reverse('registration:user_data')
 
     def check(self, profile, values: dict) -> None:
         """Refuse an e-mail address that belongs to another account."""
@@ -88,13 +137,14 @@ class ProfileHandler:
             raise ChangeRequestError(
                 _('The e-mail address %(email)s already exists.') % {'email': email})
 
-    def apply(self, profile, values: dict) -> None:
+    def apply(self, profile, change) -> None:
         """Write the values, nothing else of the record."""
+        values = change.new_values
         self.check(profile, values)
         holders = {}
         for name, value in values.items():
             holder = self.holder(profile, name)
-            setattr(holder, name, self.field(name).to_python(value))
+            setattr(holder, name, from_json(self.field(name), value))
             holders.setdefault(holder, []).append(name)
         for holder, names in holders.items():
             holder.full_clean(exclude=[
@@ -113,18 +163,44 @@ def handler_for(change: ChangeRequest):
 
 def to_json(value):
     """Value of a field for the JSON columns; empty is always ''."""
-    if value is None:
+    if value is None or value == []:
         return ''
+    if isinstance(value, Model):
+        return value.pk
+    if isinstance(value, datetime.datetime):
+        return value.astimezone(datetime.timezone.utc).isoformat()
     if isinstance(value, datetime.date):
         return value.isoformat()
     return value
+
+
+def from_json(field, value):
+    """Stored value as the model field holds it."""
+    if value == '' and field.null and not field.empty_strings_allowed:
+        return None
+    return field.to_python(value)
+
+
+def _same(one, other) -> bool:
+    """A form changes line ends and outer spaces of a text by itself."""
+    if isinstance(one, str) and isinstance(other, str):
+        return one.replace('\r\n', '\n').strip() == other.replace('\r\n', '\n').strip()
+    return one == other
 
 
 def display(field, value) -> str:
     """Text of a stored value for people."""
     if value == '':
         return ''
+    if isinstance(value, bool):
+        return gettext('Yes') if value else gettext('No')
+    if isinstance(value, list):
+        return ', '.join(str(part) for part in value)
+    if field.is_relation:
+        return str(field.related_model.objects.filter(pk=value).first() or value)
     value = field.to_python(value)
+    if isinstance(value, datetime.datetime):
+        return formats.date_format(timezone.localtime(value), 'd.m.Y H:i')
     if field.choices:
         return str(dict(field.flatchoices).get(value, value))
     if isinstance(value, datetime.date):
@@ -154,7 +230,8 @@ def rows(change: ChangeRequest) -> list[Row]:
 def fingerprint(change: ChangeRequest) -> str:
     """What the page shows: accepting works only for exactly this state."""
     now = handler_for(change).current(change.target)
-    seen = [change.new_values, change.reason, {k: now.get(k) for k in change.new_values}]
+    signed = (change.signature or {}).get('signature_signed_at')
+    seen = [change.new_values, change.reason, signed, {k: now.get(k) for k in change.new_values}]
     return hashlib.sha256(json.dumps(seen, sort_keys=True).encode()).hexdigest()[:32]
 
 
@@ -175,7 +252,7 @@ def _lock(target):
 
 
 @transaction.atomic
-def submit(target, applicant: Profile, values: dict, reason: str) -> ChangeRequest:
+def submit(target, values: dict, reason: str, signature: dict | None = None) -> ChangeRequest:
     """Write a new request or change the open one; ``values`` as cleaned by the form."""
     target = _lock(target)
     handler = HANDLERS[target._meta.label_lower]
@@ -183,16 +260,19 @@ def submit(target, applicant: Profile, values: dict, reason: str) -> ChangeReque
         raise ChangeRequestError(_('You can change your data directly.'))
     now = handler.current(target)
     wanted = {name: to_json(values[name]) for name in handler.fields
-              if name in values and name in now and to_json(values[name]) != now[name]}
+              if name in values and name in now and not _same(to_json(values[name]), now[name])}
     if not wanted:
         raise ChangeRequestError(_('Nothing is different from the present data.'))
+    if handler.needs_signature and not signature:
+        raise ChangeRequestError(_('Please sign the request.'))
     handler.check(target, wanted)
     change = open_request(target) or ChangeRequest(
         content_type=ContentType.objects.get_for_model(target), object_id=target.pk,
-        profile=applicant)
+        profile=handler.owner(target))
     change.old_values = {name: now[name] for name in wanted}
     change.new_values = wanted
     change.reason = reason
+    change.signature = signature
     change.save()
     return change
 
@@ -241,9 +321,13 @@ def accept(change: ChangeRequest, user, seen: str, id_seen=False, moved_ok=False
         raise ChangeRequestError(
             _('For a new name or birthday, please confirm that you have seen the ID document.'))
     now = handler.current(change.target)
+    if not set(change.new_values) <= set(now):
+        raise ChangeRequestError(
+            _('The data changed so much that this request can not be applied. Please decline it.'))
     change.old_values = {name: now[name] for name in change.new_values}
     try:
-        handler.apply(change.target, change.new_values)
+        change.old_signature = handler.signature(change.target)
+        handler.apply(change.target, change)
     except ValidationError as error:
         raise ChangeRequestError(' '.join(error.messages))
     change.id_seen = bool(id_seen)
@@ -272,6 +356,24 @@ def reject(change: ChangeRequest, user, note: str) -> ChangeRequest:
     return change
 
 
+def state(target) -> dict:
+    """For the page of the user: the last request, a decided one for 30 days."""
+    change = for_target(target).first()
+    shown = change and (change.is_open or (
+        change.status in (change.ACCEPTED, change.REJECTED)
+        and change.decided_at > timezone.now() - datetime.timedelta(days=30)))
+    return {'change': change, 'change_rows': rows(change)} if shown else {}
+
+
+def admin_state(target) -> dict:
+    """For the page of the staff: the open request and what was accepted before."""
+    found = for_target(target).defer('signature', 'old_signature')
+    return {
+        'change_request': found.filter(status=ChangeRequest.OPEN).first(),
+        'accepted_changes': found.filter(status=ChangeRequest.ACCEPTED),
+    }
+
+
 def close_unneeded(target) -> None:
     """The record is open for editing again, so nobody has to decide any more."""
     ChangeRequest.objects.filter(
@@ -293,6 +395,7 @@ def send_decision(change: ChangeRequest) -> None:
     from . import organization_config
     from .email import send_mail
 
+    handler = handler_for(change)
     base = (getattr(settings, 'SITE_BASE_URL', '') or '').rstrip('/')
     # The language of the installation, not that of the person who decides.
     with translation.override(settings.LANGUAGE_CODE):
@@ -302,7 +405,9 @@ def send_decision(change: ChangeRequest) -> None:
             'note': change.decision_note,
             'labels': [row.label for row in rows(change)],
             'new_email': change.new_values.get('email', ''),
-            'url': f'{base}{reverse("registration:user_data")}' if base else '',
+            'url': f'{base}{handler.user_url(change.target)}' if base else '',
+            'about': '' if isinstance(handler, ProfileHandler) else handler.title(change.target),
+            'kind': handler.label,
             'ok_name': organization_config.get_organization_name(),
         }
         for address in recipients(change):

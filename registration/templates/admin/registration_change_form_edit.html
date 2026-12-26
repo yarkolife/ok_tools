@@ -4,14 +4,7 @@
 
 {% block form_top %}
     {{ block.super }}
-    {% if change_request %}
-    <div class="ok-alert ok-alert--warning" role="status" style="margin-bottom: 16px;">
-        <div class="ok-alert__body">
-            <p class="ok-alert__title">{% translate "The user asks for a change of these data." %}</p>
-            <p><a class="ok-link" href="{% url 'admin:registration_changerequest_change' change_request.pk %}">{% translate "Open the change request" %}</a></p>
-        </div>
-    </div>
-    {% endif %}
+    {% include "admin/registration/changerequest/_hint.html" %}
 {% endblock %}
 
 {% block submit_buttons_bottom %}

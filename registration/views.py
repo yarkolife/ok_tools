@@ -17,13 +17,11 @@ from django.contrib.auth import views as auth_views
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import redirect
 from django.shortcuts import render
-from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 from django.views import generic
 from typing import Tuple
 from pathlib import Path
-import datetime
 import django.contrib.auth.forms
 import django.http as http
 import logging
@@ -43,17 +41,6 @@ def _get_user_and_profile(request) -> Tuple[User, Profile] | Tuple[User, None]:
         profile = None
 
     return (user, profile)
-
-
-def _change_request_context(profile) -> dict:
-    """The last change request, a decided one for 30 days."""
-    change = change_requests.for_target(profile).first()
-    shown = change and (change.is_open or (
-        change.status in (change.ACCEPTED, change.REJECTED)
-        and change.decided_at > timezone.now() - datetime.timedelta(days=30)))
-    if not shown:
-        return {}
-    return {'change': change, 'change_rows': change_requests.rows(change)}
 
 
 def _validation_errors(request, template_name, form, context=None) -> http.HttpResponse:
@@ -249,7 +236,7 @@ class EditProfileView(generic.View):
         return render(
             request,
             self.template_name,
-            {'form': form, 'user': user, **_change_request_context(profile)}
+            {'form': form, 'user': user, **change_requests.state(profile)}
         )
 
     def post(self, request):
@@ -273,7 +260,7 @@ class EditProfileView(generic.View):
 
         if not form.is_valid():
             return _validation_errors(
-                request, self.template_name, form, _change_request_context(profile))
+                request, self.template_name, form, change_requests.state(profile))
 
         cleaned_data = form.cleaned_data
 
@@ -337,7 +324,7 @@ class ChangeRequestView(generic.View):
             values = dict(form.cleaned_data)
             reason = values.pop('reason')
             try:
-                change_requests.submit(self.profile, self.profile, values, reason)
+                change_requests.submit(self.profile, values, reason)
             except change_requests.ChangeRequestError as error:
                 form.add_error(None, str(error))
             else:

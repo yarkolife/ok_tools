@@ -7226,8 +7226,8 @@ msgstr ""
 "trotzdem"
 
 #: registration
-msgid "The user reads this text in the e-mail and in the profile."
-msgstr "Der Nutzer liest diesen Text in der E-Mail und in seinem Profil."
+msgid "The user reads this text in the e-mail and on the own page."
+msgstr "Der Nutzer liest diesen Text in der E-Mail und auf seiner Seite."
 
 #: registration
 msgid "The user asks for a change of these data."
@@ -7252,3 +7252,41 @@ msgstr "Antrag speichern"
 #: registration
 msgid "Send change request"
 msgstr "Antrag senden"
+
+#: ok_tools
+msgid "Previous signature"
+msgstr "Bisherige Unterschrift"
+
+#: ok_tools
+msgid "New signature"
+msgstr "Neue Unterschrift"
+
+#: ok_tools
+msgid "There was no digital signature."
+msgstr "Es gab keine digitale Unterschrift."
+
+#: ok_tools
+msgid "Please sign the request."
+msgstr "Bitte unterschreiben Sie den Antrag."
+
+#: ok_tools
+msgid ""
+"The data changed so much that this request can not be applied. Please "
+"decline it."
+msgstr ""
+"Die Daten haben sich so geändert, dass sich der Antrag nicht mehr "
+"anwenden lässt. Bitte lehnen Sie ihn ab."
+
+#: ok_tools
+msgid "Changed on request:"
+msgstr "Auf Antrag geändert:"
+
+#: ok_tools
+#, python-format
+msgid "Change request accepted: %(about)s"
+msgstr "Änderungsantrag angenommen: %(about)s"
+
+#: ok_tools
+#, python-format
+msgid "Change request declined: %(about)s"
+msgstr "Änderungsantrag abgelehnt: %(about)s"

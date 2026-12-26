@@ -1,0 +1,15 @@
+{% load i18n %}
+{% comment %}On the admin page of a record: its open change request and the accepted ones (change_requests.admin_state).{% endcomment %}
+{% if change_request %}
+<div class="ok-alert ok-alert--warning" role="status" style="margin-bottom: 16px;">
+    <div class="ok-alert__body">
+        <p class="ok-alert__title">{% translate "The user asks for a change of these data." %}</p>
+        <p><a class="ok-link" href="{% url 'admin:registration_changerequest_change' change_request.pk %}">{% translate "Open the change request" %}</a></p>
+    </div>
+</div>
+{% endif %}
+{% if accepted_changes %}
+<p class="ok-muted" style="margin-bottom: 16px;">{% translate "Changed on request:" %}
+    {% for accepted in accepted_changes %}<a class="ok-link" href="{% url 'admin:registration_changerequest_change' accepted.pk %}">{{ accepted.decided_at|date:"d.m.Y" }}</a>{% if not forloop.last %}, {% endif %}{% endfor %}
+</p>
+{% endif %}

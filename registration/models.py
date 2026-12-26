@@ -352,6 +352,9 @@ class ChangeRequest(models.Model):
     old_values = models.JSONField(_('Old values'), default=dict)
     new_values = models.JSONField(_('New values'), default=dict)
     reason = models.TextField(_('Reason'), max_length=1000)
+    # Only for records that are signed; the old one is kept when accepting.
+    signature = models.JSONField(_('Signature'), null=True, blank=True)
+    old_signature = models.JSONField(_('Previous signature'), null=True, blank=True)
 
     status = models.CharField(
         _('Status'), max_length=10, choices=STATUS_CHOICES, default=OPEN)

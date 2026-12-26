@@ -903,6 +903,17 @@ SYSTEM_TASK_FAILURES = register(EventType(
 ))
 
 
+LICENSES_CHANGE_REQUEST = register(EventType(
+    code='licenses.change_request',
+    module='licenses',
+    label=_('Change request for a license waiting for a decision'),
+    description=_('A user asks to change a license that is already confirmed.'),
+    message=_('{number} – {fields}'),
+    category=CATEGORY_ACTION_REQUIRED,
+    source=SOURCE_SIGNAL,
+    model='licenses.License',
+))
+
 # ---------------------------------------------------------------------------
 # registration
 # ---------------------------------------------------------------------------
@@ -926,7 +937,7 @@ REGISTRATION_CHANGE_REQUEST = register(EventType(
     message=_('{name}: {fields}'),
     category=CATEGORY_ACTION_REQUIRED,
     source=SOURCE_SIGNAL,
-    model='registration.ChangeRequest',
+    model='registration.Profile',
 ))
 
 REGISTRATION_UNVERIFIED_AGING = register(EventType(

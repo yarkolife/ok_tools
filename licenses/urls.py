@@ -21,6 +21,16 @@ urlpatterns = [
         name='details',
     ),
     path(
+        '<int:pk>/change-request/',
+        views.LicenseChangeRequestView.as_view(),
+        name='change_request',
+    ),
+    path(
+        '<int:pk>/change-request/withdraw/',
+        views.WithdrawLicenseChangeRequestView.as_view(),
+        name='change_request_withdraw',
+    ),
+    path(
         '<int:pk>/update/',
         views.UpdateLicensesView.as_view(),
         name='update',

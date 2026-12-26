@@ -21,6 +21,11 @@
                         {% trans 'Edit' %}
                     </a>
                     {% endif %}
+                    {% if is_own and object.confirmed and not change.is_open %}
+                    <a class="btn btn-primary" href="{% url 'licenses:change_request' object.id %}">
+                        <i class="bi bi-pencil-square me-2"></i>{% trans 'Request a change' %}
+                    </a>
+                    {% endif %}
                     {% if is_own %}
                     <a class="btn btn-outline-primary" id="id_print_LR" href="{% url 'licenses:print' object.id %}" target="_blank">
                         {% trans 'Print' %}
@@ -28,6 +33,12 @@
                     {% endif %}
                 </div>
             </div>
+
+            {% if change %}
+            {% url 'licenses:change_request' object.id as change_url %}
+            {% url 'licenses:change_request_withdraw' object.id as withdraw_url %}
+            {% include "registration/_change_request_state.html" %}
+            {% endif %}
 
             <form method="post" class="card shadow-sm border-0">
                 {% csrf_token %}
@@ -55,7 +66,7 @@
                                             {% else %}
                                                 <span class="badge bg-secondary-subtle text-secondary-emphasis">{% trans 'Not digitally signed' %}</span>
                                             {% endif %}
-                                        {% elif field.value == None %}
+                                        {% elif field.value == None or field.value == 'null' %}
                                             <span class="text-muted">—</span>
                                         {% elif field.label == category %}
                                             {{ object.category }}

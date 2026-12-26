@@ -11,4 +11,5 @@ class LicensesConfig(AppConfig):
 
     def ready(self) -> None:
         """Connect signal handlers."""
+        from . import change_requests  # noqa: F401
         from . import signals  # noqa: F401

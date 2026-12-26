@@ -1,5 +1,6 @@
 from datetime import timedelta
 from django.conf import settings
+from django.contrib.contenttypes.fields import GenericRelation
 from django.core.exceptions import ValidationError
 from django.core.validators import MaxValueValidator
 from django.core.validators import MinValueValidator
@@ -413,6 +414,9 @@ class License(ExportModelOperationsMixin('license'), models.Model):
                     '(as written on DVDs and tapes).'),
     )
 
+    # Deleted together with the license
+    change_requests = GenericRelation('registration.ChangeRequest')
+
     def __str__(self) -> str:
         """Licenses are represented by its titles."""
         if self.subtitle:
@@ -485,6 +489,13 @@ class License(ExportModelOperationsMixin('license'), models.Model):
             return
 
         return super().save(*args, **kwargs)
+
+    def save_accepted_change(self, fields) -> None:
+        """Write an accepted change request into a confirmed license.
+
+        The only way around the lock in ``save``, and only for these fields.
+        """
+        super().save(update_fields=[*fields, 'updated_at'])
 
     def get_video_file(self):
         """

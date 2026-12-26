@@ -18,11 +18,14 @@ from django.core.cache import cache
 from django.db.models import Prefetch
 from django.http import JsonResponse
 from django.shortcuts import redirect
+from django.shortcuts import render
 from django.urls import reverse_lazy, reverse
 from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 from django.views import generic
+from registration import change_requests
+from registration.models import ChangeRequest
 from registration.models import Profile
 from registration.views import _no_profile_error
 from typing import Any
@@ -333,6 +336,9 @@ class ListLicensesView(generic.list.ListView):
     def get_context_data(self, **kwargs):
         """Add NEXTCLOUD_ENABLED and chunked upload settings to context."""
         context = super().get_context_data(**kwargs)
+        context['open_changes'] = set(License.objects.filter(
+            profile__okuser=self.request.user,
+            change_requests__status=ChangeRequest.OPEN).values_list('pk', flat=True))
         context['NEXTCLOUD_ENABLED'] = settings.NEXTCLOUD_ENABLED
         # Chunked upload settings (bytes for JS)
         context['NEXTCLOUD_CHUNKED_UPLOAD_ENABLED'] = (
@@ -1141,6 +1147,8 @@ class DetailsLicensesView(OwnLicensesMixin, generic.detail.DetailView):
         context['form'] = forms.CreateLicenseForm(instance=self.object)
         context['is_own'] = self.object.profile.okuser_id == self.request.user.pk
         context['ypc_title'] = YouthProtectionCategory.verbose_name(self.object.youth_protection_category)
+        if context['is_own'] and self.object.confirmed:
+            context.update(change_requests.state(self.object))
         from .services.mediathek_stats import overview
         context['mediathek'] = overview(License.objects.filter(pk=self.object.pk))
         
@@ -1152,6 +1160,89 @@ class DetailsLicensesView(OwnLicensesMixin, generic.detail.DetailView):
             ).first()
         
         return context
+
+
+@method_decorator(login_required, name='dispatch')
+class LicenseChangeRequestView(OwnLicensesMixin, generic.detail.SingleObjectMixin, generic.View):
+    """Ask the staff to change an own, confirmed license; signed anew every time."""
+
+    SIGNATURE = ('signature', 'signature_svg', 'signature_points',
+                 'signature_metadata', 'signature_method')
+
+    def dispatch(self, request, *args, **kwargs):
+        """Only a confirmed license needs a request."""
+        if request.user.is_authenticated:
+            self.object = self.get_object()
+            if not self.object.confirmed:
+                return redirect('licenses:update', pk=self.object.pk)
+            self.handler = change_requests.HANDLERS['licenses.license']
+            self.change = change_requests.open_request(self.object)
+        return super().dispatch(request, *args, **kwargs)
+
+    def _form(self, data=None):
+        values = self.handler.current(self.object)
+        initial = self.handler.initial(values)
+        if self.change:
+            initial.update(self.handler.initial(self.change.new_values), reason=self.change.reason)
+        return forms.LicenseChangeForm(data, initial=initial, usable=values)
+
+    def _render(self, form):
+        return render(self.request, 'licenses/change_request.html', {
+            'form': form, 'object': self.object, 'change': self.change,
+            'signature': {name: self.request.POST.get(name, '') for name in self.SIGNATURE}})
+
+    def _signature(self):
+        """The signature sent with the form, ready to be stored; None without one."""
+        data = {name: self.request.POST.get(name) for name in self.SIGNATURE}
+        try:
+            payload = _extract_signature_payload(data)
+        except ValueError:
+            return None
+        if not payload['signature_svg'] and not payload['signature_points']:
+            return None
+        picture = data['signature'] or ''
+        return {
+            **{name: payload[name] for name in self.SIGNATURE[1:]},
+            'signature_method': str(payload['signature_method'])[:32],
+            'signature': picture if picture.startswith('data:image/png;base64,') else '',
+            'signature_signed_at': timezone.now().isoformat(),
+        }
+
+    def get(self, request, *args, **kwargs):
+        """Show the present data, or those of the open request."""
+        return self._render(self._form())
+
+    def post(self, request, *args, **kwargs):
+        """Send the request or change the open one."""
+        form = self._form(request.POST)
+        if form.is_valid():
+            values = dict(form.cleaned_data)
+            reason = values.pop('reason')
+            try:
+                change_requests.submit(self.object, values, reason, self._signature())
+            except change_requests.ChangeRequestError as error:
+                form.add_error(None, str(error))
+            else:
+                messages.success(request, _('Your request was sent. The staff will check it.'))
+                return redirect('licenses:details', pk=self.object.pk)
+        return self._render(form)
+
+
+@method_decorator(login_required, name='dispatch')
+class WithdrawLicenseChangeRequestView(OwnLicensesMixin, generic.detail.SingleObjectMixin, generic.View):
+    """Take the own open request back."""
+
+    http_method_names = ['post']
+
+    def post(self, request, *args, **kwargs):
+        """Close the request, unless the staff were faster."""
+        license = self.get_object()
+        if change_requests.withdraw(license):
+            messages.success(request, _('Your request was withdrawn.'))
+        else:
+            messages.info(request, _('There is no open request any more.'))
+        return redirect('licenses:details', pk=license.pk)
+
 
 @method_decorator(login_required, name='dispatch')
 class DeleteLicenseView(OwnLicensesMixin, generic.DeleteView):

@@ -3358,3 +3358,66 @@ msgstr "Erstellt am"
 #: licenses
 msgid "Titles on the video"
 msgstr "Texteinblendungen"
+
+#: licenses
+#, python-format
+msgid "Already broadcast on %(date)s"
+msgstr "Schon gesendet am %(date)s"
+
+#: licenses
+#, python-format
+msgid "Planned for %(date)s"
+msgstr "Geplant am %(date)s"
+
+#: licenses
+msgid "Published in the media library: please change it there by hand."
+msgstr "In der Mediathek veröffentlicht: bitte dort von Hand ändern."
+
+#: licenses
+msgid "Handed over to the exchange: please change it there by hand."
+msgstr "An den Austausch übergeben: bitte dort von Hand ändern."
+
+#: licenses
+msgid "Published on Instagram or Facebook: please change it there by hand."
+msgstr "Auf Instagram oder Facebook veröffentlicht: bitte dort von Hand ändern."
+
+#: licenses
+msgid "For example: wrong title, someone is missing."
+msgstr "Zum Beispiel: Titel falsch, jemand fehlt."
+
+#: licenses
+msgid "Change requested"
+msgstr "Änderung beantragt"
+
+#: licenses
+msgid ""
+"Change what is no longer right and sign the request. The staff check it; "
+"until then the present license stays valid."
+msgstr ""
+"Ändern Sie, was nicht mehr stimmt, und unterschreiben Sie den Antrag. Das "
+"Team prüft ihn; bis dahin gilt die bisherige Freistellung."
+
+#: licenses
+msgid "Number and duration can not be changed."
+msgstr "Nummer und Dauer lassen sich nicht ändern."
+
+#: licenses
+msgid "Sign in the field with finger, pen or mouse, or with your phone."
+msgstr ""
+"Unterschreiben Sie im Feld mit Finger, Stift oder Maus, oder mit dem "
+"Handy."
+
+#: licenses
+msgid "Sign with the phone"
+msgstr "Mit dem Handy unterschreiben"
+
+#: licenses
+msgid ""
+"Scan the QR code and sign on your phone. The signature then appears here."
+msgstr ""
+"Scannen Sie den QR-Code und unterschreiben Sie auf dem Handy. Die "
+"Unterschrift erscheint dann hier."
+
+#: licenses
+msgid "Back to the license"
+msgstr "Zurück zur Freistellung"

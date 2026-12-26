@@ -26,6 +26,7 @@ from django.db.models import Value
 from django.db.models import When
 from django.shortcuts import redirect
 from django.template.response import TemplateResponse
+from django.utils.dateparse import parse_datetime
 from django.utils.html import format_html
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext as _p
@@ -371,7 +372,7 @@ class ProfileAdmin(ExportMixin, ModelAdmin):
         profile = self.get_object(request, object_id)
         context = {
             **(extra_context or {}),
-            'change_request': profile and change_requests.open_request(profile),
+            **(change_requests.admin_state(profile) if profile else {}),
         }
         return super().change_view(request, object_id, form_url, context)
 
@@ -414,7 +415,7 @@ class ChangeRequestAdmin(ModelAdmin):
     list_select_related = ['profile', 'content_type', 'decided_by']
     list_per_page = 50
     search_fields = [
-        'profile__first_name', 'profile__last_name', 'profile__okuser__email', '=object_id']
+        'profile__first_name', 'profile__last_name', 'profile__okuser__email']
     search_help_text = _('Name, e-mail or number')
     actions = None
 
@@ -443,16 +444,29 @@ class ChangeRequestAdmin(ModelAdmin):
         return False
 
     def has_delete_permission(self, request, obj=None):
-        """Requests go only together with the profile, from its own page."""
+        """Requests go only together with the record, from its own page."""
         match = request.resolver_match
         if match is None or (match.url_name or '').startswith('registration_changerequest'):
             return False
-        return request.user.has_perm('registration.delete_profile')
+        if obj is None:
+            return False
+        kind = obj.content_type
+        return request.user.has_perm(f'{kind.app_label}.delete_{kind.model}')
 
     def get_queryset(self, request):
         """Only the kinds this person decides about."""
         return super().get_queryset(request).filter(
-            content_type__in=self._kinds(request)).prefetch_related('target')
+            content_type__in=self._kinds(request)
+        ).defer('signature', 'old_signature').prefetch_related('target')
+
+    def get_search_results(self, request, queryset, search_term):
+        """Find also the records, e.g. a license by its number."""
+        found, duplicates = super().get_search_results(request, queryset, search_term)
+        term = search_term.strip()
+        for kind in self._kinds(request) if term else []:
+            handler = change_requests.HANDLERS[f'{kind.app_label}.{kind.model}']
+            found |= queryset.filter(content_type=kind, object_id__in=handler.search(term))
+        return found, duplicates
 
     def get_ordering(self, request):
         """The open ones first."""
@@ -482,6 +496,20 @@ class ChangeRequestAdmin(ModelAdmin):
         look = {ChangeRequest.OPEN: ' ok-badge--warning', ChangeRequest.ACCEPTED: ' ok-badge--success',
                 ChangeRequest.REJECTED: ' ok-badge--danger'}.get(obj.status, '')
         return format_html('<span class="ok-badge{}">{}</span>', look, obj.get_status_display())
+
+    def _signatures(self, handler, change):
+        """Pictures of the new signature and of the one before."""
+        if not handler.needs_signature:
+            return {}
+        from licenses.change_requests import signature_image
+        old = handler.signature(change.target) if change.is_open else change.old_signature
+        return {
+            'signed': change.signature,
+            'signed_at': change.signature and parse_datetime(change.signature['signature_signed_at']),
+            'new_signature': signature_image(change.signature),
+            'old_signature': signature_image(old),
+            'show_old_signature': change.status in (change.OPEN, change.ACCEPTED),
+        }
 
     def change_view(self, request, object_id, form_url='', extra_context=None):
         """Show what was and what is wanted, and take the decision."""
@@ -518,6 +546,8 @@ class ChangeRequestAdmin(ModelAdmin):
             'needs_id': bool(handler.identity & set(change.new_values)),
             'moved': any(row.moved for row in rows),
             'seen': change_requests.fingerprint(change) if change.is_open else '',
+            'notes': handler.notes(change.target, change) if change.is_open else [],
+            **self._signatures(handler, change),
         })
 
 

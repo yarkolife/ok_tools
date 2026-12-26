@@ -218,6 +218,11 @@
 </script>
 {% endblock %}
 
+{% block form_top %}
+{{ block.super }}
+{% include "admin/registration/changerequest/_hint.html" %}
+{% endblock %}
+
 {% block after_related_objects %}
 {{ block.super }}
 <div class="admin-signature-section">

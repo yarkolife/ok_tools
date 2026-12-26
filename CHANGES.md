@@ -1,3 +1,16 @@
+2026-12-26 (Version 4.117.0)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: Migration
+
+* **Licenses: users request changes of a confirmed license**
+  * The details page and the list of the user have *Änderung beantragen* for confirmed licenses. Everything but number, length, live and screen board can be changed; a reason is needed. Until the staff have decided the present license stays valid, also in the PDF.
+  * Every request is signed anew, in the field on the page or with the phone by QR code. An edited request needs a new signature. After accepting the new signature is valid; the previous one and the previous data stay with the request, which the admin page of the license links to.
+  * Staff who may change licenses decide under *Änderungsanträge*, which now has a filter by kind and finds licenses by number and title. The page says when the license was broadcast or is planned, and when something has to be changed by hand in the media library, in the exchange or on Instagram and Facebook.
+  * The notification belongs to the module licenses and closes itself after the decision.
+* Fixed: the details of a license without tags showed the word *null*.
+
 2026-12-26 (Version 4.116.0)
 ============================
 

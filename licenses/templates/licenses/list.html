@@ -98,6 +98,7 @@
                     <td>
                         {% if license.confirmed %}
                         <span class="badge bg-success">{% trans 'Confirmed' %}</span>
+                        {% if license.pk in open_changes %}<br><span class="badge bg-warning mt-1">{% trans 'Change requested' %}</span>{% endif %}
                         {% else %}
                         <span class="badge bg-warning">{% trans 'Pending' %}</span>
                         {% endif %}
@@ -122,6 +123,11 @@
                             <a href="{% url 'licenses:update' license.id %}" class="btn btn-sm btn-outline-secondary"
                                 title="{% trans 'Edit' %}">
                                 <i class="bi bi-pencil"></i>
+                            </a>
+                            {% else %}
+                            <a href="{% url 'licenses:change_request' license.id %}" class="btn btn-sm btn-outline-secondary"
+                                title="{% trans 'Request a change' %}" aria-label="{% trans 'Request a change' %}">
+                                <i class="bi bi-pencil-square"></i>
                             </a>
                             {% endif %}
                             <a href="{% url 'licenses:print' license.id %}" class="btn btn-sm btn-outline-info"

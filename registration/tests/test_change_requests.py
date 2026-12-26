@@ -45,7 +45,7 @@ def _form(user, **changes):
 
 
 def _ask(member, **values):
-    return change_requests.submit(member.profile, member.profile, values, 'Umzug')
+    return change_requests.submit(member.profile, values, 'Umzug')
 
 
 def _accept(change, user, **ticks):

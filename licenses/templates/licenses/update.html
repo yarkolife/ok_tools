@@ -24,7 +24,7 @@
     {% if object.confirmed %}
     <div class="alert alert-warning d-flex align-items-center" role="alert">
         <i class="bi bi-exclamation-triangle me-2"></i>
-        <div>{% trans 'Your License is already confirmed and no longer editable.' %}</div>
+        <div>{% trans 'Your License is already confirmed and no longer editable.' %} <a href="{% url 'licenses:change_request' object.pk %}" class="alert-link">{% trans 'Request a change' %}</a></div>
     </div>
     {% else %}
     <form method="post" id="license-form">

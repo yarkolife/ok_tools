@@ -1,13 +1,14 @@
 {% load i18n %}{% autoescape off %}{% blocktranslate %}Hello {{ first_name }},{% endblocktranslate %}
 
 {% if accepted %}{% translate "We have accepted your change request. These data were changed:" %}{% else %}{% translate "We could not accept your change request. Your data stay as they were. You asked to change:" %}{% endif %}
-{% for label in labels %}- {{ label }}
+{% if about %}{{ kind }} {{ about }}
+{% endif %}{% for label in labels %}- {{ label }}
 {% endfor %}{% if not accepted %}
 {% translate "Reason:" %} {{ note }}
 {% endif %}{% if accepted and new_email %}
 {% blocktranslate %}From now on please log in with {{ new_email }}. Your password stays the same.{% endblocktranslate %}
 {% endif %}{% if url %}
-{% translate "Your profile:" %} {{ url }}
+{% if about %}{{ kind }}:{% else %}{% translate "Your profile:" %}{% endif %} {{ url }}
 {% endif %}
 {% if accepted %}{% translate "If you did not ask for this change, please contact us at once." %}
 

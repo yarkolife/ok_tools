@@ -257,6 +257,70 @@ class CreateLicenseForm(forms.ModelForm):
         self.helper.layout = Layout(*layout_fields)
 
 
+class LicenseChangeForm(forms.ModelForm):
+    """What the owner of a confirmed license may ask the staff to change."""
+
+    CHOICES = (
+        'repetitions_allowed', 'media_authority_exchange_allowed',
+        'media_authority_exchange_allowed_other_states', 'store_in_ok_media_library',
+        'youth_protection_necessary')
+
+    suggested_date = SuggestedDateTimeField(label=_('Suggested broadcast date'))
+    reason = forms.CharField(
+        label=_('Why should this be changed?'), max_length=1000,
+        help_text=_('For example: wrong title, someone is missing.'),
+        widget=forms.Textarea(attrs={'rows': 3}))
+
+    class Meta:
+        model = License
+        fields = (
+            'title', 'subtitle', 'description', 'further_persons', 'category', 'tags',
+            'suggested_date', 'repetitions_allowed', 'media_authority_exchange_allowed',
+            'media_authority_exchange_allowed_other_states', 'store_in_ok_media_library',
+            'youth_protection_necessary', 'youth_protection_category')
+        widgets = {
+            **{name: BooleanSelectOnly() for name in (
+                'repetitions_allowed', 'media_authority_exchange_allowed',
+                'media_authority_exchange_allowed_other_states',
+                'store_in_ok_media_library', 'youth_protection_necessary')},
+            'description': forms.Textarea(attrs={'rows': 5}),
+            'further_persons': forms.Textarea(attrs={'rows': 2}),
+            'tags': TagsInputWidget(),
+        }
+
+    def __init__(self, *args, usable, **kwargs):
+        """``usable``: names of the fields this license has (see its handler)."""
+        super().__init__(*args, **kwargs)
+        for name in set(self.Meta.fields) - set(usable):
+            del self.fields[name]
+        for name, field in self.fields.items():
+            select = isinstance(field.widget, forms.Select)
+            field.widget.attrs['class'] = 'form-select' if select else 'form-control'
+            if name in self.CHOICES:
+                field.required = True
+
+    def _post_clean(self):
+        """The model rules need the whole license; only wishes are stored here."""
+
+    def clean(self):
+        """Every permission is answered, the category fits to youth protection."""
+        cleaned = super().clean()
+        for name in self.CHOICES:
+            if name in self.fields and cleaned.get(name) is None and name not in self.errors:
+                self.add_error(name, _('This field is required. Please select Yes or No.'))
+        none = YouthProtectionCategory.NONE
+        if cleaned.get('youth_protection_necessary'):
+            if cleaned.get('youth_protection_category') == none:
+                self.add_error('youth_protection_category', _(
+                    'If youth protection is necessary, you have to choose a youth protection category.'))
+        elif 'youth_protection_category' in self.fields:
+            # the page hides the category then
+            self.errors.pop('youth_protection_category', None)
+            cleaned['youth_protection_category'] = (
+                none if self.initial.get('youth_protection_category') else None)
+        return cleaned
+
+
 def _screen_board_js() -> str:
     return '''
         <script>

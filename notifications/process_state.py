@@ -51,6 +51,7 @@ PROCESS_EVENT_TYPES = {
     'system.task_failures',
     'registration.new_profile',
     'registration.change_request',
+    'licenses.change_request',
     'registration.unverified_aging',
 }
 
@@ -443,7 +444,8 @@ def inactive_event_ids(events: Iterable[NotificationEvent]) -> Set[int]:
     active |= _rental_signal_activity(grouped)
     active |= _registration_signal_activity(grouped)
     active |= _change_request_activity(
-        grouped.get('registration.change_request', []))
+        grouped.get('registration.change_request', [])
+        + grouped.get('licenses.change_request', []))
     active |= _license_activity(
         grouped.get('licenses.new_unconfirmed', []))
     active |= _new_video_activity(grouped.get('media_files.new_video', []))

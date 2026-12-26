@@ -1933,3 +1933,15 @@ msgstr "Ein Nutzer möchte bereits geprüfte Daten ändern."
 #, python-brace-format
 msgid "{name}: {fields}"
 msgstr "{name}: {fields}"
+
+#: notifications
+msgid "Change request for a license waiting for a decision"
+msgstr "Änderungsantrag zu einer Freistellung wartet auf Entscheidung"
+
+#: notifications
+msgid "A user asks to change a license that is already confirmed."
+msgstr "Ein Nutzer möchte eine bereits genehmigte Freistellung ändern."
+
+#: notifications
+msgid "{number} – {fields}"
+msgstr "{number} – {fields}"

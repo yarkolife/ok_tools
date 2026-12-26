@@ -1,0 +1,93 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% load static %}
+
+{% block title %}{% trans "Request a change" %} - OK Tools{% endblock %}
+{% block page_title %}{% trans "Request a change" %}{% endblock %}
+
+{% block content %}
+<h4 class="text-muted mb-3">{{ object.number }} – {{ object }}</h4>
+<div class="alert alert-info">
+    <i class="bi bi-info-circle me-2"></i>
+    {% trans "Change what is no longer right and sign the request. The staff check it; until then the present license stays valid." %}
+</div>
+
+<form method="post" id="change-request-form" novalidate>
+    {% csrf_token %}
+    <div class="card mb-4">
+        <div class="card-header">
+            <h5 class="card-title"><i class="bi bi-file-earmark-text text-primary me-2"></i>{% trans "License" %}</h5>
+            <p class="card-subtitle">{% trans "Number and duration can not be changed." %}</p>
+        </div>
+        <div class="card-body">
+            {% if form.non_field_errors %}<div class="alert alert-danger">{{ form.non_field_errors }}</div>{% endif %}
+            <div class="row">
+                {% for field in form %}
+                <div class="{% if field.name == 'reason' or field.name == 'description' or field.name == 'further_persons' or field.name == 'tags' %}col-12{% else %}col-md-6{% endif %} mb-3" data-field="{{ field.name }}">
+                    <label for="{{ field.id_for_label }}" class="form-label">
+                        {{ field.label }}{% if field.field.required %} <span class="text-danger">*</span>{% endif %}
+                    </label>
+                    {% if field.name == 'suggested_date' %}<div class="d-flex gap-2">{{ field }}</div>{% else %}{{ field }}{% endif %}
+                    {% if field.errors %}
+                    <div class="invalid-feedback d-block">{% for error in field.errors %}{{ error }} {% endfor %}</div>
+                    {% endif %}
+                    {% if field.help_text and field.name != 'tags' %}<div class="form-text">{{ field.help_text }}</div>{% endif %}
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <div class="card mb-4" id="change-sign"
+         data-create-url="{% url 'licenses:create_prelicense_sign_session' %}"
+         data-status-url="{% url 'licenses:sign_session_status' 'TOKEN' %}"
+         data-waiting="{% trans 'Waiting for phone signature...' %}"
+         data-received="{% trans 'Signature received from phone and synchronized here.' %}"
+         data-expired="{% trans 'Signing session expired.' %}"
+         data-failed="{% trans 'Failed to create signing session.' %}"
+         data-missing="{% trans 'Please sign the request.' %}">
+        <div class="card-header">
+            <h5 class="card-title"><i class="bi bi-pen text-primary me-2"></i>{% trans "Signature" %} <span class="text-danger ms-1">*</span></h5>
+            <p class="card-subtitle">{% trans "Sign in the field with finger, pen or mouse, or with your phone." %}</p>
+        </div>
+        <div class="card-body">
+            <canvas id="change-sign-pad" class="change-sign-pad" aria-label="{% trans 'Signature' %}"></canvas>
+            <div class="d-flex flex-wrap gap-2 mt-2">
+                <button type="button" class="btn btn-outline-secondary" id="change-sign-clear"><i class="bi bi-eraser me-2"></i>{% trans "Clear" %}</button>
+                <button type="button" class="btn btn-outline-primary" id="change-sign-phone"><i class="bi bi-qr-code me-2"></i>{% trans "Sign with the phone" %}</button>
+            </div>
+            <div id="change-sign-qr" class="mt-3" hidden>
+                <img alt="QR" width="200" height="200" class="border rounded bg-white p-2">
+                <p class="small mt-2 mb-0">{% trans "Scan the QR code and sign on your phone. The signature then appears here." %}</p>
+            </div>
+            <p id="change-sign-status" class="mt-2 mb-0" role="status"></p>
+            {% for name, value in signature.items %}<input type="hidden" name="{{ name }}" value="{{ value }}">
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap justify-content-between gap-2">
+        <a href="{% url 'licenses:details' object.pk %}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-2"></i>{% trans "Back to the license" %}
+        </a>
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-send me-2"></i>{% if change %}{% trans "Save change request" %}{% else %}{% trans "Send change request" %}{% endif %}
+        </button>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'licenses/css/tags_input.css' %}">
+<style>
+.change-sign-pad { display: block; width: 100%; max-width: 640px; height: 180px; background: #fff; border: 1px solid #8a9aa0; border-radius: 6px; touch-action: none; }
+/* signing with another phone makes no sense on a phone */
+@media (max-width: 767.98px) { #change-sign-phone { display: none; } }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'licenses/js/tags_input.js' %}"></script>
+<script src="{% static 'vendor/signature_pad/signature_pad.umd.min.js' %}"></script>
+<script src="{% static 'licenses/js/change_request.js' %}"></script>
+{% endblock %}

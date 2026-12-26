@@ -1,5 +1,5 @@
 {% load i18n %}
-{% comment %}The last change request on the profile page: what was asked for and how it stands.{% endcomment %}
+{% comment %}The last change request of a record: what was asked for and how it stands. Needs change_url and withdraw_url.{% endcomment %}
 <div class="card mb-4" id="change-request">
     <div class="card-header">
         <h5 class="card-title d-flex flex-wrap align-items-center gap-1">
@@ -12,15 +12,15 @@
         {% if change.status == 'rejected' %}<p><strong>{% trans "Reason:" %}</strong> {{ change.decision_note|linebreaksbr }}</p>{% endif %}
         <ul class="mb-0">
             {% for row in change_rows %}
-            <li>{{ row.label }}: {{ row.old|default:"–" }} → <strong>{{ row.new|default:"–" }}</strong></li>
+            <li>{{ row.label }}: {{ row.old|truncatechars:160|default:"–" }} → <strong>{{ row.new|truncatechars:160|default:"–" }}</strong></li>
             {% endfor %}
         </ul>
         {% if change.is_open %}
         <div class="d-flex flex-wrap gap-2 mt-3">
-            <a href="{% url 'registration:change_request' %}" class="btn btn-outline-primary">
+            <a href="{{ change_url }}" class="btn btn-outline-primary">
                 <i class="bi bi-pencil me-2"></i>{% trans "Edit request" %}
             </a>
-            <form method="post" action="{% url 'registration:change_request_withdraw' %}">
+            <form method="post" action="{{ withdraw_url }}">
                 {% csrf_token %}
                 <button type="submit" class="btn btn-outline-secondary"><i class="bi bi-x-lg me-2"></i>{% trans "Withdraw request" %}</button>
             </form>

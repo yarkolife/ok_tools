@@ -29,7 +29,7 @@
     </div>
 </div>
 
-{% if change %}{% include "registration/_change_request_state.html" %}{% endif %}
+{% if change %}{% url 'registration:change_request' as change_url %}{% url 'registration:change_request_withdraw' as withdraw_url %}{% include "registration/_change_request_state.html" %}{% endif %}
 
 <!-- Profile Form -->
 <form method="post" id="profile-form">

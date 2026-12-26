@@ -1517,6 +1517,8 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
         extra_context = extra_context or {}
 
         extra_context['object'] = license
+        from registration.change_requests import admin_state
+        extra_context.update(admin_state(license))
 
         if license.confirmed:
             extra_context['show_save_and_continue'] = False

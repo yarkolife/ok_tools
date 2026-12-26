@@ -118,10 +118,11 @@ def on_change_request_created(sender, instance, created, **kwargs):
         return
     from registration.change_requests import rows
     emit_on_commit(
-        'registration.change_request',
+        f'{instance.content_type.app_label}.change_request',
         obj=instance,
         payload={
             'name': str(instance.profile),
+            'number': getattr(instance.target, 'number', ''),
             'fields': ', '.join(str(row.label) for row in rows(instance)),
             'url': admin_url(instance),
         },
