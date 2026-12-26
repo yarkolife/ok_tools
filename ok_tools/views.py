@@ -8,6 +8,7 @@ from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext as _
 from django.views.generic import TemplateView
+from ok_tools.context_processors import user_display_name
 import json
 import logging
 
@@ -283,7 +284,7 @@ def get_notifications(request):
         notifications.append({
             'type': 'success',
             'icon': 'check-circle',
-            'message': _('Welcome back, %(name)s!') % {'name': request.user.get_full_name() or request.user.username}
+            'message': _('Welcome back, %(name)s!') % {'name': user_display_name(request)['user_display_name']}
         })
 
     return notifications

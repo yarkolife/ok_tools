@@ -1,8 +1,10 @@
 """Look of the user pages: DASHBOARD_THEME, own files instead of CDNs."""
 
+from pathlib import Path
 import re
 
 import pytest
+from django.conf import settings as django_settings
 from django.contrib.auth.models import AnonymousUser
 from django.contrib.staticfiles import finders
 from django.template.loader import render_to_string
@@ -12,9 +14,11 @@ from django.urls import reverse
 from ok_tools.brand import USER_LOOKS
 from ok_tools.brand import dashboard_theme_file
 from ok_tools.brand import user_look
+from ok_tools.testing import create_user
+from ok_tools.views import get_notifications
 
 
-CDN = re.compile(r'(?:src|href)="https?://[^"]*(?:jsdelivr|cdnjs|googleapis|gstatic|unpkg)')
+CDN = re.compile(r'(?:src|href)="https?://[^"]*(?:jsdelivr|cdnjs|googleapis|gstatic|unpkg|jquery)')
 
 
 def test__brand__user_look__only_known_looks():
@@ -66,10 +70,43 @@ def test__base__nothing_from_a_cdn(client, name):
     assert not CDN.search(page)
 
 
+def test__templates__nothing_from_another_server():
+    """No template, staff pages included, loads a style sheet or script from elsewhere."""
+    foreign = re.compile(r'<(?:script|link)\b[^>]*(?:src|href)="(?:https?:)?//', re.I)
+    root = Path(django_settings.BASE_DIR)
+    found = [str(path.relative_to(root)) for path in root.glob('*/templates/**/*.html')
+             if foreign.search(path.read_text(encoding='utf-8'))]
+    assert not found
+
+
+def test__templates__vendor_files_exist():
+    """Every file below static/vendor that a template names is there."""
+    root = Path(django_settings.BASE_DIR)
+    names = {name for path in root.glob('*/templates/**/*.html')
+             for name in re.findall(r"'(vendor/[^']+)'", path.read_text(encoding='utf-8'))}
+    assert names
+    assert not [name for name in names if not finders.find(name)]
+
+
+@pytest.mark.django_db
+def test__dashboard__greeting_uses_the_name_of_the_profile(user_dict):
+    """The account itself has no name; the greeting said "None"."""
+    user = create_user(user_dict, verified=True)
+    request = RequestFactory().get('/')
+    request.user = user
+    message = get_notifications(request)[-1]['message']
+    assert user.profile.first_name in message
+    user.profile.delete()
+    request.user = type(user).objects.get(pk=user.pk)
+    message = get_notifications(request)[-1]['message']
+    assert user.email in message and 'None' not in message
+
+
 def test__static__css_references_exist():
     """The production storage refuses a style sheet that names a missing file."""
     for path in ('css/user.css', 'css/fonts.css', 'css/looks/okmq.css',
                  'vendor/bootstrap/bootstrap.min.css',
+                 'vendor/fontawesome/css/all.min.css',
                  'vendor/bootstrap-icons/bootstrap-icons.min.css'):
         text = open(finders.find(path), encoding='utf-8').read()
         assert 'sourceMappingURL' not in text

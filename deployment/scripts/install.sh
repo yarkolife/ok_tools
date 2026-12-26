@@ -873,12 +873,6 @@ elif [ "$INSTALL_MODE" = "2" ]; then
     echo "LOGGING_FILE=/app/logs/oktools.log" >> "$ENV_FILE"
     echo "" >> "$ENV_FILE"
 
-    # Bootstrap
-    echo "# Bootstrap" >> "$ENV_FILE"
-    echo "BOOTSTRAP_VERSION=5.3.3" >> "$ENV_FILE"
-    echo "BOOTSTRAP_ICONS_VERSION=1.11.0" >> "$ENV_FILE"
-    echo "" >> "$ENV_FILE"
-
     # API Configuration
     echo "# API Configuration" >> "$ENV_FILE"
     echo "API_PAGE_SIZE=20" >> "$ENV_FILE"

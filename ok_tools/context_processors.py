@@ -20,16 +20,6 @@ def user_display_name(request):
     return {'user_display_name': None}
 
 
-def bootstrap_context(request):
-    """Add Bootstrap configuration to global context."""
-    return {
-        'BOOTSTRAP_VERSION': settings.BOOTSTRAP_VERSION,
-        'BOOTSTRAP_CDN_URL': settings.BOOTSTRAP_CDN_URL,
-        'BOOTSTRAP_ICONS_VERSION': settings.BOOTSTRAP_ICONS_VERSION,
-        'BOOTSTRAP_ICONS_URL': settings.BOOTSTRAP_ICONS_URL,
-    }
-
-
 def nextcloud_context(request):
     """Add Nextcloud configuration to global context."""
     return {

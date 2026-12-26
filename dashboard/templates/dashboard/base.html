@@ -11,11 +11,11 @@
     <link rel="apple-touch-icon" href="{% static 'img/favicon.ico' %}">
     <title>{% block title %}{% trans "Main Dashboard" %}{% endblock %}</title>
     <!-- Bootstrap CSS -->
-    <link href="{{ BOOTSTRAP_CDN_URL }}/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
     <!-- Bootstrap Icons -->
-    <link href="{{ BOOTSTRAP_ICONS_URL }}/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}" rel="stylesheet">
     <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.js"></script>
+    <script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
     <!-- Custom CSS -->
     <link href="{% static_v 'dashboard/css/dashboard.css' %}" rel="stylesheet">
     {% include "ok_tools/_theme_head.html" %}
@@ -312,7 +312,7 @@
     </div>
 
     <!-- Bootstrap JS -->
-    <script src="{{ BOOTSTRAP_CDN_URL }}/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
     <!-- Custom JS removed - each page has its own functions -->
 
     <script>

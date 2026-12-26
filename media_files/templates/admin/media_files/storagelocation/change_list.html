@@ -5,8 +5,8 @@
 {{ block.super }}
 
 <!-- Bootstrap CSS/JS for stable modal behavior -->
-{% if ADMIN_UNFOLD_ENABLED %}{# full Bootstrap CSS would restyle the Unfold admin #}<link href="{% static_v 'ok_tools/css/ok_bs_lite.css' %}" rel="stylesheet">{% else %}<link href="{{ BOOTSTRAP_CDN_URL }}/dist/css/bootstrap.min.css" rel="stylesheet">{% endif %}
-<script src="{{ BOOTSTRAP_CDN_URL }}/dist/js/bootstrap.bundle.min.js"></script>
+{% if ADMIN_UNFOLD_ENABLED %}{# full Bootstrap CSS would restyle the Unfold admin #}<link href="{% static_v 'ok_tools/css/ok_bs_lite.css' %}" rel="stylesheet">{% else %}<link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">{% endif %}
+<script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
 
 <style>
     .scan-explanation { margin-top: 20px; padding: 15px; background: var(--ok-surface-hover, #e9ecef); border-radius: 4px; font-size: 13px; }

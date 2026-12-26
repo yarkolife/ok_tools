@@ -5,7 +5,7 @@
 
 {% block extrahead %}
 {{ block.super }}
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+<link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
 <link rel="stylesheet" href="{% static 'ok_tools/css/admin_signature.css' %}">
 <style>
     /* Hide signature fields in Status & Metadata section */
@@ -21,7 +21,7 @@
         display: none !important;
     }
 </style>
-<script src="https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js"></script>
+<script src="{% static 'vendor/signature_pad/signature_pad.umd.min.js' %}"></script>
 <script>
 (function() {
     'use strict';

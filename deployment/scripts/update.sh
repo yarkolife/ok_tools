@@ -1238,8 +1238,6 @@ if [ -f "$ENV_FILE" ]; then
     add_env_var_if_missing "MAIL_DEV_SETTINGS" "False"
     add_env_var_if_missing "MEDIA_AUTO_SCAN" "False"
     add_env_var_if_missing "MEDIA_AUTO_COPY_ON_SCHEDULE" "True"
-    add_env_var_if_missing "BOOTSTRAP_VERSION" "5.3.3"
-    add_env_var_if_missing "BOOTSTRAP_ICONS_VERSION" "1.11.0"
     add_env_var_if_missing "API_PAGE_SIZE" "20"
     add_env_var_if_missing "VIDEO_SCREEN_BOARD_DURATION" "20"
     add_env_var_if_missing "I18N_PHONE_REGION" "DE"

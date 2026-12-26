@@ -15,7 +15,7 @@
 {% block extrahead %}
 {{ block.super }}
 <!-- Bootstrap 5 JS only (no CSS to avoid conflicts with Django admin) -->
-<script src="{{ BOOTSTRAP_CDN_URL }}/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
 
 <!-- Minimal modal styles to make it work properly -->
 <style>

@@ -11,21 +11,18 @@
     <title>{% block title %}{{OK_NAME_SHORT}}{% endblock %}</title>
     <!-- Bootstrap CSS -->
     <link
-      href="{{ BOOTSTRAP_CDN_URL }}/dist/css/bootstrap.min.css"
+      href="{% static 'vendor/bootstrap/bootstrap.min.css' %}"
       rel="stylesheet"
-      crossorigin="anonymous"
     />
 
     <!-- jQuery 3.7.1 (latest stable) -->
     <script
-      src="https://code.jquery.com/jquery-3.7.1.min.js"
-      crossorigin="anonymous"
+      src="{% static 'vendor/jquery/jquery.min.js' %}"
     ></script>
 
     <!-- Bootstrap JS Bundle (includes Popper.js) -->
     <script
-      src="{{ BOOTSTRAP_CDN_URL }}/dist/js/bootstrap.bundle.min.js"
-      crossorigin="anonymous"
+      src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"
     ></script>
     <!-- Accessibility Menu Styles -->
     <link rel="stylesheet" href="{% static 'css/accessibility.css' %}">

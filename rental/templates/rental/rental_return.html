@@ -10,9 +10,9 @@
     <title>{% trans "Process return" %} — {{ rental.id }}</title>
     <link href="{% static 'admin/css/base.css' %}" rel="stylesheet">
     <link href="{% static_v 'rental/css/rental.css' %}" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
+    <link href="{% static 'vendor/fontawesome/css/all.min.css' %}" rel="stylesheet">
+    <link href="{% static 'css/fonts.css' %}" rel="stylesheet">
     {% include "ok_tools/_theme_head.html" %}
 </head>
 <body>
@@ -47,12 +47,8 @@
             {{ i18n_strings|json_script:"rr-i18n" }}
 {{ flags_json|json_script:"rr-flags" }}
 
-            <script src="https://unpkg.com/react@18.3.1/umd/react.production.min.js"
-                    integrity="sha384-DGyLxAyjq0f9SPpVevD6IgztCFlnMF6oW/XQGmfe+IsZ8TqEiDrcHkMLKI6fiB/Z"
-                    crossorigin="anonymous"></script>
-            <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js"
-                    integrity="sha384-gTGxhz21lVGYNMcdJOyq01Edg0jhn/c22nsx0kyqP0TxaV5WVdsSH1fSDUf5YJj1"
-                    crossorigin="anonymous"></script>
+            <script src="{% static 'vendor/react/react.production.min.js' %}"></script>
+            <script src="{% static 'vendor/react/react-dom.production.min.js' %}"></script>
             <script src="{% static 'rental/js/build/shared.js' %}"></script>
             <script src="{% static 'rental/js/build/return.js' %}"></script>
             <script src="{% static 'rental/js/build/entries/return-entry.js' %}"></script>

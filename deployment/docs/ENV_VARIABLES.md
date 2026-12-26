@@ -14,7 +14,7 @@ This document provides comprehensive reference for all environment variables use
 - [Email Configuration](#email-configuration)
 - [Organization Settings](#organization-settings)
 - [Media & NAS Storage](#media--nas-storage)
-- [Bootstrap Configuration](#bootstrap-configuration)
+- [Appearance](#appearance)
 - [Video Configuration](#video-configuration)
 - [I18n Configuration](#i18n-configuration)
 - [API Configuration](#api-configuration)
@@ -401,23 +401,7 @@ This document provides comprehensive reference for all environment variables use
 
 ---
 
-## Bootstrap Configuration
-
-### BOOTSTRAP_VERSION
-- **Description:** Bootstrap CSS framework version
-- **Type:** String
-- **Required:** No
-- **Default:** `5.3.3`
-- **Example:** `BOOTSTRAP_VERSION=5.3.2`
-- **Notes:** Must match available CDN version
-
-### BOOTSTRAP_ICONS_VERSION
-- **Description:** Bootstrap Icons version
-- **Type:** String
-- **Required:** No
-- **Default:** `1.11.0`
-- **Example:** `BOOTSTRAP_ICONS_VERSION=1.10.0`
-- **Notes:** Must match available CDN version
+## Appearance
 
 ### DASHBOARD_THEME
 - **Description:** Color theme for user dashboard

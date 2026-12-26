@@ -66,10 +66,6 @@ NAS_PLAYOUT_PATH=/tmp/test/playout
 NAS_ARCHIVE_PATH=/tmp/test/archive
 MEDIA_AUTO_SCAN=False
 
-# Bootstrap
-BOOTSTRAP_VERSION=5.3.3
-BOOTSTRAP_ICONS_VERSION=1.11.0
-
 # Logging
 LOGGING_FILE=/tmp/oktools_test.log
 BACKUP_DIR=/tmp/test/backups

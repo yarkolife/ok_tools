@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="{% static_v 'ok_tools/css/ok_bs_lite.css' %}">
   {% else %}
   <link rel="stylesheet"
-        href="{{ BOOTSTRAP_CDN_URL }}/dist/css/bootstrap.min.css">
+        href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
   {% endif %}
   <link rel="stylesheet" href="{% static_v 'planung/css/calendar_weeks.css' %}">
   <style>
@@ -905,11 +905,11 @@
 {% block footer %}
   {{ block.super }}
 
-  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <script src="{% static 'vendor/jquery/jquery.min.js' %}"></script>
 
-  <script src="{{ BOOTSTRAP_CDN_URL }}/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
 
-  <script src="https://code.jquery.com/ui/1.13.2/jquery-ui.min.js"></script>
+  <script src="{% static 'vendor/jquery-ui/jquery-ui.min.js' %}"></script>
 
   <script src="{% url 'javascript-catalog' %}"></script>
 

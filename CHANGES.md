@@ -11,11 +11,15 @@ Datenbank: keine Änderung
   * A page opened in the dark theme no longer flashes white first.
 * **Look *okmq* for the user pages**
   * ``DASHBOARD_THEME=okmq`` in ``.env`` shows the user pages and the posts app in the style of the website okmq.de: petrol, night blue and orange, font Archivo, light and dark. Without the setting nothing changes. The admin keeps ``BRAND_COLOR``.
-* User pages load Bootstrap, icons, fonts, the chart and the signature field from the installation itself; no request goes to jsDelivr, cdnjs or Google Fonts any more.
+* **All pages load styles, scripts, icons and fonts from the installation itself**
+  * This holds for the user pages, the rental pages of the staff, the dashboard, the notification center and the admin. No request goes to jsDelivr, cdnjs, unpkg, jQuery or Google Fonts any more, so the pages also work without internet access.
+  * ``BOOTSTRAP_VERSION`` and ``BOOTSTRAP_ICONS_VERSION`` have no effect any more and can be removed from ``.env``.
+* Fixed: the greeting on the user dashboard said *None* instead of the name. It now shows the name of the profile, or the e-mail address if there is none.
 * Fixed: with the side menu collapsed a white block stood in place of the logo.
 * Fixed: icons were missing on the user pages when ``BOOTSTRAP_ICONS_VERSION`` was not set.
 * Fixed: with ``DASHBOARD_THEME`` set to ``vibrant`` or ``dark`` the side menu was white on white and the main buttons were invisible in the light theme.
 * Fixed: on a phone the button *Open* in the list of one's own rentals was cut off, and the quantities of a rental request stood there without their names.
+* Manual: new screenshots in the chapter about posts.
 
 2026-12-25 (Version 4.114.1)
 ============================
