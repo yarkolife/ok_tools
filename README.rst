@@ -4,8 +4,8 @@ ok_tools
 
 A universal set of tools to support administrative tasks for community media organizations. Originally developed for the Offener Kanal system of Medienanstalt Sachsen-Anhalt, now configurable for any organization.
 
-**Current Version**: 4.114.1
-**Last Updated**: 25 December 2026
+**Current Version**: 4.115.0
+**Last Updated**: 26 December 2026
 
 Features
 ========
@@ -346,6 +346,7 @@ Features
   - ModelAdmins import their base classes and filter helpers from ``ok_tools.admin_base``, which resolves to Unfold or to the classic Django classes depending on the flag
   - One top bar with the organisation logo, notification bell and light/dark switch on the admin, rental pages, admin dashboard and notification centre; the light/dark choice is shared by all staff pages
   - Brand colour per installation (``BRAND_COLOR``); the palette for both themes is derived from it
+  - Look of the user pages per installation (``DASHBOARD_THEME``: ``default``, ``dark``, ``vibrant`` or ``okmq``, the style of okmq.de), each in light and dark; styles, icons and fonts of the user pages come from the installation itself
 
 - **REST API** - JSON endpoints for data access with token authentication
   - Rental API endpoints (equipment, rooms, requests, transactions)

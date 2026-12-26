@@ -1,4 +1,4 @@
-{% load i18n %}<!DOCTYPE html>
+{% load i18n static %}<!DOCTYPE html>
 <html lang="{{ LANGUAGE_CODE|default:'de' }}">
 <head>
   <meta charset="UTF-8">
@@ -8,10 +8,11 @@
   <title>{{ title }} — OK Tools</title>
   <link rel="manifest" href="{% url 'beitraege:manifest' %}">
   <link rel="apple-touch-icon" href="{% url 'beitraege:icon' 180 %}">
-  <meta name="theme-color" content="#1d5d7a">
+  <meta name="theme-color" content="{% if USER_LOOK == 'okmq' %}#004155{% else %}#1d5d7a{% endif %}">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="{% trans 'Posts' %}">
+  {% if USER_LOOK == 'okmq' %}<link rel="stylesheet" href="{% static 'css/fonts.css' %}">{% endif %}
   <style>
     :root { --bg: #f4f6f8; --card: #fff; --ink: #1d2733; --ink-2: #5b6673; --line: #dde3e9;
             --field: #fff; --brand: #1d5d7a; --on-brand: #fff; --brand-soft: #e3eef3;
@@ -46,7 +47,7 @@
     .choices label { display: inline-flex; gap: 8px; align-items: center; font-weight: 400; margin: 6px 0; }
     .errorlist { color: var(--bad); margin: 4px 0 0; padding: 0; list-style: none; font-size: 14px; }
     button, .button { display: block; width: 100%; margin-top: 16px; padding: 13px; border: 0; border-radius: 8px;
-             background: var(--brand); color: var(--on-brand); font-family: inherit; font-size: 16px; font-weight: 600; line-height: 1.2; text-align: center;
+             background: var(--action, var(--brand)); color: var(--on-action, var(--on-brand)); font-family: inherit; font-size: 16px; font-weight: 600; line-height: 1.2; text-align: center;
              text-decoration: none; cursor: pointer; }
     button.secondary, .button.secondary { background: transparent; color: var(--ink); border: 1px solid var(--line); }
     button.secondary { margin-top: 10px; }
@@ -72,7 +73,7 @@
     .pill.submitted, .pill.approved, .pill.publishing { background: var(--brand-soft); color: var(--brand); }
     .pill.published { background: color-mix(in srgb, var(--ok) 16%, transparent); color: var(--ok); }
     .pill.partial, .pill.draft { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); }
-    .pill.rejected, .pill.failed { background: color-mix(in srgb, var(--bad) 14%, transparent); color: var(--bad); }
+    .pill.rejected, .pill.failed { background: color-mix(in srgb, var(--bad) 10%, transparent); color: var(--bad); }
     .empty { text-align: center; padding: 8px 0 2px; }
     .empty p { margin: 0; }
     .empty .button { margin-top: 14px; }
@@ -102,6 +103,19 @@
     .install .actions { margin-top: 12px; }
     .install .actions button { width: auto; margin: 0; padding: 11px 16px; }
     .install .actions .later { background: transparent; color: var(--ink-2); border: 1px solid var(--line); }
+    :is(a, button, input, select, textarea):focus-visible { outline: 3px solid var(--action, var(--brand)); outline-offset: 2px; }
+    button, .button, .tab, .row-link { transition: background-color .14s ease, color .14s ease, transform .14s ease; }
+    :is(button, .button):active { transform: scale(.98); }
+    /* From page to page: a short fade, nothing waits for it */
+    @view-transition { navigation: auto; }
+    ::view-transition { pointer-events: none; }
+    ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .16s; }
+    @media (prefers-reduced-motion: reduce) {
+      @view-transition { navigation: none; }
+      * { transition: none !important; }
+      :is(button, .button):active { transform: none; }
+    }
+    {% if USER_LOOK == 'okmq' %}{% include 'beitraege/_look_okmq.html' %}{% endif %}
   </style>
 </head>
 <body>

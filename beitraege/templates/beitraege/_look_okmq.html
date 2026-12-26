@@ -1,0 +1,16 @@
+{# Look "okmq" (DASHBOARD_THEME=okmq), colours as in ok_tools/static/css/looks/okmq.css #}
+:root { --bg: #f3f6f6; --card: #fff; --ink: #101218; --ink-2: #4a5a61; --line: #dde6e8;
+        --field: #fff; --brand: #004155; --on-brand: #fff; --brand-soft: #e4eef1;
+        --action: #de8818; --on-action: #00222d;
+        --ok: #1b6e45; --bad: #a8201a; --warn: #8a4b00; }
+@media (prefers-color-scheme: dark) {
+  :root { --bg: #00222d; --card: #0a3a48; --ink: #e4edef; --ink-2: #b4cad0; --line: #1b4957;
+          --field: #06303c; --brand: #9bd0df; --on-brand: #00222d; --brand-soft: #14505f;
+          --action: #cf9a5e; --on-action: #00222d;
+          --ok: #8fdcb0; --bad: #f6b1ab; --warn: #efc983; }
+}
+body { font-family: Archivo, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+h1 { font-size: 1.5rem; font-weight: 800; font-stretch: 76%; line-height: 1.1; }
+h2 { font-weight: 750; font-stretch: 88%; }
+.card { border-radius: 16px; }
+button, .button { border-radius: 6px; font-weight: 700; }

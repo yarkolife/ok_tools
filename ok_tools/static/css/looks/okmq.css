@@ -1,0 +1,192 @@
+/*
+ * Look "okmq" (DASHBOARD_THEME=okmq): the user pages in the style of the
+ * website okmq.de, whose light and dark palette these values are taken from:
+ * petrol, night blue and orange, Archivo with condensed headings, flat cards
+ * with large corners, buttons with small ones.
+ *
+ * Only variables and a few signature details; components are in user.css.
+ */
+
+:root[data-look="okmq"] {
+  --okmq-petrol: #004155;
+  --okmq-night: #00222d;
+  --okmq-orange: #de8818;
+
+  --color-bg-primary: #f3f6f6;
+  --color-bg-secondary: #f3f6f6;
+  --color-bg-tertiary: #dfe8ea;
+  --color-bg-card: #ffffff;
+  --color-text-primary: #101218;
+  --color-text-secondary: #4a5a61;
+  --color-text-muted: #4a5a61;
+  --color-border: #dde6e8;
+  --color-border-light: #e5ebec;
+  --color-border-dark: #a9b9be;
+  --color-accent: #004155;
+  --color-accent-hover: #236078;
+  --color-accent-light: #e4eef1;
+  --color-success: #1d7a4c;
+  --color-warning: #f0b45a;
+  --color-danger: #b3261e;
+  --color-info: #236078;
+  --card-bg: #ffffff;
+  --card-border: #dde6e8;
+  --card-shadow: none;
+  --sidebar-bg: #004155;
+  --sidebar-text: #ffffff;
+  --sidebar-hover: rgba(255, 255, 255, .1);
+  --sidebar-active: rgba(255, 255, 255, .14);
+
+  --ui-bar: #ffffff;
+  --ui-card-line: transparent;
+  --ui-field-line: #75898f;
+  --ui-ink-2: #4a5a61;
+  --ui-heading: #004155;
+  --ui-accent: #004155;
+  --ui-action: var(--okmq-orange);
+  --ui-action-hover: #00222d;
+  --ui-on-action: #00222d;               /* white on this orange is only 2.8:1 */
+  --ui-on-action-hover: #ffffff;
+  --ui-focus: #b56a08;
+  --ui-marker: var(--okmq-orange);
+  --ui-on-success: #ffffff;  --ui-success-ink: #1b6e45;
+  --ui-on-warning: #00222d;  --ui-warning-ink: #8a4b00;
+  --ui-danger: #b3261e;      --ui-danger-ink: #a8201a;
+  --ui-on-info: #ffffff;     --ui-info-ink: #1c566d;
+  --ui-tint: 10%;
+  --ui-body: var(--ui-ink);
+  --ui-disabled: var(--color-bg-tertiary);
+  --ui-alert-text: var(--ui-ink);
+  --ui-info-soft: #e2edf1; --ui-success-soft: #e3f0e8; --ui-warning-soft: #fdf3e2; --ui-danger-soft: #f8e6e5;
+  --ui-outline-ink: var(--ui-ink);
+  --ui-outline-line: var(--ui-field-line);
+  --ui-outline-danger: var(--ui-danger-ink);
+  --ui-outline-danger-line: var(--ui-danger);
+  --ui-outline-success: var(--ui-success-ink); --ui-outline-warning: var(--ui-warning-ink); --ui-outline-info: var(--ui-info-ink);
+  --ui-btn-bg: transparent;
+  --ui-nav: rgba(255, 255, 255, .9);
+  --ui-th: var(--ui-ink-2);
+  --ui-th-bg: transparent;
+
+  --ui-font: 'Archivo', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --ui-heading-weight: 800;
+  --ui-heading-stretch: 76%;
+  --ui-radius: 16px;
+  --ui-radius-control: 8px;
+  --ui-btn-radius: 6px;
+  --ui-btn-border: 2px;
+  --ui-btn-weight: 700;
+  --ui-badge-radius: 999px;
+  --ui-shadow: none;
+  --ui-shadow-up: 0 18px 40px rgba(0, 34, 45, .14);
+  --ui-cta: linear-gradient(120deg, #004155 0%, #0b5368 100%);
+  --ui-cta-line: transparent;
+  --ui-chart-1: #236078;
+  --ui-chart-2: #1d7a4c;
+  --ui-chart-3: #de8818;
+}
+
+:root[data-look="okmq"][data-theme="dark"] {
+  --okmq-orange: #cf9a5e;
+
+  --color-bg-primary: #00222d;
+  --color-bg-secondary: #06303c;
+  --color-bg-tertiary: #14505f;
+  --color-bg-card: #0a3a48;
+  --color-text-primary: #e4edef;
+  --color-text-secondary: #b4cad0;
+  --color-text-muted: #b4cad0;
+  --color-border: #1b4957;
+  --color-border-light: #1b4957;
+  --color-border-dark: #2a5a68;
+  --color-accent: #0b5368;
+  --color-accent-hover: #8cc4d4;
+  --color-accent-light: #0e4757;
+  --color-success: #7ccf9f;
+  --color-warning: #e8bd6d;
+  --color-danger: #f0a09a;
+  --color-info: #8cc4d4;
+  --card-bg: #0a3a48;
+  --card-border: #1b4957;
+  --sidebar-bg: #001b24;
+  --sidebar-text: #ffffff;
+
+  --ui-bar: #00222d;
+  --ui-raised: var(--color-bg-secondary);
+  --ui-muted: var(--ui-ink-2);
+  --ui-card-line: #1b4957;
+  --ui-field: #06303c;
+  --ui-field-line: #6a97a4;
+  --ui-ink-2: #b4cad0;
+  --ui-heading: #ffffff;
+  --ui-accent: #9bd0df;
+  --ui-icon: #14607a;
+  --ui-avatar: #cf9a5e;
+  --ui-on-avatar: #00222d;
+  --ui-action-hover: #ffffff;
+  --ui-on-action-hover: #00222d;
+  --ui-focus: #e6b478;
+  --ui-check: #14708c;
+  --ui-on-success: #00222d;  --ui-success-ink: #8fdcb0;
+  --ui-on-warning: #00222d;  --ui-warning-ink: #efc983;
+  --ui-danger: #f0a09a;      --ui-on-danger: #00222d;  --ui-danger-ink: #f6b1ab;
+  --ui-on-info: #00222d;     --ui-info-ink: #9bd0df;
+  --ui-tint: 16%;
+  --ui-info-soft: #1f505e; --ui-success-soft: #1c5256; --ui-warning-soft: #2e4f4e; --ui-danger-soft: #2f4a55;
+  --ui-shadow-up: 0 0 0 1px var(--okmq-orange), 0 18px 40px rgba(0, 0, 0, .35);
+  --ui-cta: linear-gradient(120deg, #0a3a48 0%, #062f3b 100%);
+  --ui-cta-line: #1b4957;
+  --ui-chart-1: #8cc4d4;
+  --ui-chart-2: #7ccf9f;
+  --ui-chart-3: #cf9a5e;
+}
+
+:root[data-look="okmq"] .dashboard-body { line-height: 1.55; }
+:root[data-look="okmq"] .dashboard-body .sidebar { background: var(--sidebar-bg); }
+:root[data-look="okmq"] .dashboard-body :is(h1, h2, h3) { line-height: 1.05; }
+:root[data-look="okmq"] .dashboard-body :is(h5, h6, .card-title) { font-stretch: 88%; font-weight: 750; }
+:root[data-look="okmq"] ::selection { background: var(--okmq-orange); color: var(--okmq-night); }
+
+/* The website's short orange rule, here under the title of the page */
+:root[data-look="okmq"] .dashboard-body .top-navbar h4 { font-size: clamp(1.3rem, 1.1rem + .9vw, 1.8rem); }
+:root[data-look="okmq"] .dashboard-body .page-content h1:not(.card-header h1)::after {
+  content: "";
+  display: block;
+  width: 56px;
+  height: 5px;
+  margin-top: .7rem;
+  border-radius: 3px;
+  background: var(--okmq-orange);
+}
+:root[data-look="okmq"] .dashboard-body .page-content .text-center h1:not(.card-header h1)::after { margin-inline: auto; }
+
+/* Petrol block with the website's ring in the corner */
+:root[data-look="okmq"] .dashboard-body .call-to-action-card { position: relative; overflow: hidden; color: #fff; }
+:root[data-look="okmq"] .dashboard-body .call-to-action-card::after {
+  content: "";
+  position: absolute;
+  top: -70px;
+  right: -60px;
+  width: 220px;
+  height: 220px;
+  border: 30px solid rgba(222, 136, 24, .22);
+  border-radius: 50%;
+  pointer-events: none;
+}
+/* Links in the figures keep the light petrol */
+:root[data-look="okmq"] .dashboard-body .dashboard-card.stats-card .stats-details .text-primary { color: var(--ui-accent) !important; }
+:root[data-look="okmq"] .dashboard-body .dashboard-card.call-to-action-card :is(h3, p, small) { color: #fff !important; }
+:root[data-look="okmq"] .dashboard-body .call-to-action-card .btn-success { background: transparent; border-color: rgba(255, 255, 255, .75); color: #fff; }
+:root[data-look="okmq"] .dashboard-body .call-to-action-card .btn:hover { background: #fff; border-color: #fff; color: #00222d; }
+
+/* The logo is white on petrol; on the night blue of the dark theme only the
+   white part stays */
+:root[data-look="okmq"] .dashboard-body .sidebar-logo-small { filter: none; }
+:root[data-look="okmq"] .dashboard-body .sidebar-header { z-index: auto; }   /* else the logo cannot blend with the sidebar */
+:root[data-look="okmq"][data-theme="dark"] .dashboard-body .sidebar-logo { filter: grayscale(1) contrast(1.8); mix-blend-mode: screen; }
+
+/* Rental: the figures of the member's own bookings */
+:root[data-look="okmq"] .dashboard-body .workflow-step .stats-card-primary { background: var(--ui-icon, var(--color-accent)) !important; color: #fff !important; }
+:root[data-look="okmq"] .dashboard-body .workflow-step .stats-card-success { background: var(--ui-success) !important; color: var(--ui-on-success) !important; }
+:root[data-look="okmq"] .dashboard-body .workflow-step .stats-card-warning { background: var(--ui-warning) !important; color: var(--ui-on-warning) !important; }
+:root[data-look="okmq"] .dashboard-body .workflow-step .stats-card * { color: inherit !important; }

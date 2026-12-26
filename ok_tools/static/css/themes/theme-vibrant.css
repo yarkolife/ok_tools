@@ -8,7 +8,20 @@
     --danger-color: #ef4444;
     --dark-color: #1e293b;
     --light-color: #f1f5f9;
+
+    /* Names used by the newer style sheets; without them the side menu was
+       white on white and the main buttons had no colour */
+    --color-accent: var(--primary-color);
+    --color-accent-hover: #4f46e5;
+    --color-success: var(--success-color);
+    --color-info: var(--info-color);
+    --color-warning: var(--warning-color);
+    --sidebar-bg: var(--primary-color);
+    --sidebar-text: #ffffff;
+    --sidebar-hover: #4f46e5;
+    --sidebar-active: #4338ca;
 }
+html[data-theme="light"] { --ui-nav: #ffffff; }
 
 /* Sidebar gradient for vibrant theme */
 .sidebar {

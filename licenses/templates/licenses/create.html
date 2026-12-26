@@ -25,7 +25,7 @@
 
     <!-- Basic Information Card -->
     <div class="dashboard-card mb-4">
-        <div class="card-header" style="padding: 1.5rem;">
+        <div class="card-header">
             <h5 class="card-title" style="margin-bottom: 0.75rem;">
                 <i class="bi bi-file-earmark-text text-primary me-2"></i>
                 {% trans 'Basic Information' %}
@@ -119,7 +119,7 @@
 
     <!-- Media Settings Card -->
     <div class="dashboard-card mb-4">
-        <div class="card-header" style="padding: 1.5rem;">
+        <div class="card-header">
             <h5 class="card-title" style="margin-bottom: 0.75rem;">
                 <i class="bi bi-broadcast text-success me-2"></i>
                 {% trans 'Media Settings' %}
@@ -191,7 +191,7 @@
 
     <!-- Exchange Settings Card -->
     <div class="dashboard-card mb-4">
-        <div class="card-header" style="padding: 1.5rem;">
+        <div class="card-header">
             <h5 class="card-title" style="margin-bottom: 0.75rem;">
                 <i class="bi bi-share text-info me-2"></i>
                 {% trans 'Exchange Settings' %}
@@ -239,7 +239,7 @@
 
     <!-- Special Settings Card -->
     <div class="dashboard-card mb-4">
-        <div class="card-header" style="padding: 1.5rem;">
+        <div class="card-header">
             <h5 class="card-title" style="margin-bottom: 0.75rem;">
                 <i class="bi bi-gear text-warning me-2"></i>
                 {% trans 'Special Settings' %}
@@ -389,7 +389,7 @@
 
     <!-- Signature Section -->
     <div class="dashboard-card mb-4" id="draw-sign-create-card" style="display: none;">
-        <div class="card-header" style="padding: 1.5rem;">
+        <div class="card-header">
             <h5 class="card-title" style="margin-bottom: 0.75rem;">
                 <i class="bi bi-pen text-dark me-2"></i>
                 {% trans 'Signature' %}
@@ -528,114 +528,6 @@
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'licenses/css/tags_input.css' %}">
 <style>
-    .form-label {
-        font-weight: 600;
-        color: #495057;
-        margin-bottom: 0.5rem;
-    }
-
-    .form-label .text-danger {
-        font-size: 1.1em;
-    }
-
-    /* Red asterisk for required fields (for crispy forms compatibility) */
-    label.required::after,
-    .form-label.required::after {
-        content: " *";
-        color: #dc3545;
-        font-weight: bold;
-    }
-
-    .card-subtitle {
-        font-size: 0.875rem;
-        color: #6c757d;
-        margin-bottom: 0.5rem;
-    }
-
-    .card-header .card-subtitle + .card-subtitle {
-        margin-top: 1rem;
-    }
-
-    .card-header p {
-        margin-bottom: 0.75rem;
-    }
-
-    .card-header p:last-child {
-        margin-bottom: 0;
-    }
-
-    .form-text {
-        font-size: 0.8rem;
-        color: #6c757d;
-        margin-top: 0.25rem;
-    }
-
-    #license-form .form-control {
-        border-radius: 8px;
-        border: 1px solid #e3e6f0;
-        padding: 0.75rem 1rem;
-        font-size: 0.9rem;
-        transition: all 0.2s ease;
-    }
-
-    #license-form .form-control:focus {
-        border-color: #5e72e4;
-        box-shadow: 0 0 0 0.2rem rgba(94, 114, 228, 0.25);
-    }
-
-    #license-form .form-select {
-        border-radius: 8px;
-        border: 1px solid #e3e6f0;
-        padding: 0.75rem 1rem;
-        font-size: 0.9rem;
-    }
-
-    #license-form .form-select:focus {
-        border-color: #5e72e4;
-        box-shadow: 0 0 0 0.2rem rgba(94, 114, 228, 0.25);
-    }
-
-    #license-form .form-check-input:checked {
-        background-color: #5e72e4;
-        border-color: #5e72e4;
-    }
-
-    #license-form .form-check-input:focus {
-        box-shadow: 0 0 0 0.2rem rgba(94, 114, 228, 0.25);
-    }
-
-    .form-check-label {
-        font-weight: 500;
-        color: #495057;
-    }
-
-    /* Custom styles for screen board checkbox */
-    .form-check {
-        margin-top: 0.5rem;
-    }
-
-    .form-check-input {
-        width: 1.2em;
-        height: 1.2em;
-        margin-top: 0.1em;
-        margin-right: 0.5em;
-        border: 2px solid #6c757d;
-        border-radius: 4px;
-    }
-
-    .form-check-input:checked {
-        background-color: #5e72e4;
-        border-color: #5e72e4;
-    }
-
-    .form-check-input:focus {
-        box-shadow: 0 0 0 0.2rem rgba(94, 114, 228, 0.25);
-    }
-
-    #license-form .card-body {
-        padding: 1.5rem;
-    }
-
     #license-form .col-md-12,
     #license-form .col-md-6,
     #license-form .col-md-4 {
@@ -648,19 +540,6 @@
         margin-bottom: 0;
     }
 
-    .dashboard-card .card-header {
-        display: block !important;
-        padding: 1.5rem;
-        background-color: #f8f9fa;
-        border-bottom: 1px solid #e9ecef;
-    }
-
-    .dashboard-card .card-header .card-title {
-        display: block;
-        margin-bottom: 0.85rem !important;
-        line-height: 1.35;
-    }
-
     .signature-clear-row {
         display: flex;
         flex-direction: column;
@@ -668,37 +547,7 @@
         gap: 0.5rem;
     }
 
-    .dashboard-card .card-header .card-subtitle {
-        display: block;
-        margin-bottom: 0.85rem !important;
-        line-height: 1.5;
-    }
-
-    .dashboard-card .card-header .card-subtitle:last-child {
-        margin-bottom: 0 !important;
-    }
-
     @media (max-width: 767.98px) {
-        .dashboard-card .card-header {
-            padding: 1.1rem;
-        }
-
-        .dashboard-card .card-header .card-title {
-            display: flex !important;
-            flex-direction: row !important;
-            align-items: center !important;
-            gap: 0.45rem;
-            margin-bottom: 0.75rem !important;
-        }
-
-        .dashboard-card .card-header .card-title i {
-            margin-right: 0 !important;
-        }
-
-        .dashboard-card .card-header .card-subtitle {
-            margin-bottom: 0.75rem !important;
-        }
-
         .signature-clear-row {
             align-items: center;
             text-align: center;
@@ -720,7 +569,6 @@
     .action-buttons .action-btn {
         min-height: 52px;
         padding: 0.75rem 1.25rem;
-        border-radius: 0.9rem;
         font-weight: 600;
         display: inline-flex;
         align-items: center;
@@ -774,7 +622,7 @@
     }
 
     .signature-wrapper {
-        background-color: #f8f9fa;
+        background-color: var(--color-bg-secondary);
     }
 
     /* Visual guide only (must NOT be saved into the canvas) */
@@ -804,7 +652,6 @@
         align-items: center;
         justify-content: center;
         gap: 0.5rem;
-        border-radius: 0.9rem;
         padding: 0.62rem 1rem;
         border-width: 1px;
         font-weight: 600;
@@ -814,12 +661,6 @@
         width: 1rem;
         height: 1rem;
         flex: 0 0 auto;
-    }
-
-    .signature-method-btn.active {
-        background-color: #e8f0ff;
-        border-color: #5e72e4;
-        color: #364fc7;
     }
 
     @media (max-width: 767.98px) {
@@ -838,7 +679,7 @@
 
 {% block extra_js %}
 <script src="{% static 'licenses/js/tags_input.js' %}"></script>
-<script src="https://cdn.jsdelivr.net/npm/signature_pad@4.2.0/dist/signature_pad.umd.min.js"></script>
+<script src="{% static 'vendor/signature_pad/signature_pad.umd.min.js' %}"></script>
 <script>
     let currentLicenseId = null;
     let currentLicenseNumber = null;

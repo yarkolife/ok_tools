@@ -161,9 +161,9 @@
                             <a href="{% url 'privacy_policy' %}" class="btn btn-outline-secondary btn-sm">
                                 <i class="bi bi-shield-check me-2"></i>{% trans "Privacy statement" %}
                             </a>
-                            {% if OK_WEBSITE %}<a href="{{ OK_WEBSITE }}/impressum/" target="_blank" class="btn btn-outline-secondary btn-sm">{% endif %}
+                            {% if OK_WEBSITE %}<a href="{{ OK_WEBSITE }}/impressum/" target="_blank" class="btn btn-outline-secondary btn-sm">
                                 <i class="bi bi-file-text me-2"></i>{% trans "Legal notice" %}
-                            </a>
+                            </a>{% endif %}
                         </div>
                         <div class="mt-3">
                             <small class="text-muted">

@@ -523,7 +523,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     const status = rental.status_display || rental.status || '';
                     return `
                         <a href="${rental.detail_url}" class="user-request d-block border rounded p-2 mb-2 text-reset text-decoration-none">
-                            <div class="d-flex justify-content-between align-items-start gap-2">
+                            <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
                                 <span class="fw-semibold">${labelRequest} ${rental.id}: ${this.escapeHtml(rental.project_name || '')}</span>
                                 <span class="badge ${this.getStatusBadgeClass(rental.status)}">${this.escapeHtml(status)}</span>
                             </div>
@@ -1167,7 +1167,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 locationHeader.innerHTML = `
                     <div class="location-group-header p-3 bg-light border rounded">
                         <h6 class="mb-2">
-                            <i class="bi bi-map-marker-alt me-2 text-primary"></i>
+                            <i class="bi bi-geo-alt me-2 text-primary"></i>
                             <span class="location-hierarchy">${this.formatLocationPath(locationPath)}</span>
                         </h6>
                         <small class="text-muted">${itemsInLocation.length} ${gettext('items')}</small>
@@ -1202,13 +1202,13 @@ document.addEventListener('DOMContentLoaded', function() {
                 <div class="item-card p-3 w-100 h-100 d-flex flex-column border rounded" data-item-id="${item.id}" style="min-height: 150px;">
                     <div class="d-flex justify-content-between align-items-start mb-2">
                         <div class="d-flex align-items-center gap-2" style="min-width: 0;">
-                            ${item.thumbnail_url ? `<img src="${item.thumbnail_url}" alt="" loading="lazy" class="item-thumb" title="${gettext('Click to enlarge')}" style="width: 40px; height: 40px; object-fit: cover; border-radius: 6px; border: 1px solid #dee2e6; flex-shrink: 0; cursor: zoom-in;">` : ''}
+                            ${item.thumbnail_url ? `<img src="${item.thumbnail_url}" alt="" loading="lazy" class="item-thumb" title="${gettext('Click to enlarge')}" style="width: 40px; height: 40px; object-fit: cover; border-radius: 6px; border: 1px solid var(--color-border, #dee2e6); flex-shrink: 0; cursor: zoom-in;">` : ''}
                             <h6 class="mb-1">${this.escapeHtml(item.description || item.inventory_number || gettext('Unknown'))}</h6>
                         </div>
                         <span class="badge bg-success status-badge">${gettext('Available')}</span>
                     </div>
                     <div class="d-flex align-items-center text-muted small mb-1">
-                        <span class="me-3"><i class="bi bi-barcode me-1"></i>${this.escapeHtml(item.inventory_number || gettext('N/A'))}</span>
+                        <span class="me-3"><i class="bi bi-upc-scan me-1"></i>${this.escapeHtml(item.inventory_number || gettext('N/A'))}</span>
                         <span><i class="bi bi-tag me-1"></i>${this.escapeHtml(item.category || gettext('No category'))}</span>
                     </div>
                     <div class="d-flex justify-content-between align-items-center mt-auto">
@@ -1323,13 +1323,13 @@ document.addEventListener('DOMContentLoaded', function() {
                                 <div>
                                     <strong>${item.description}</strong>
                                     <br><small class="text-muted">${item.inventory_number}</small>
-                                    <br><small class="text-muted"><i class="bi bi-map-marker-alt me-1"></i>${item.location}</small>
+                                    <br><small class="text-muted"><i class="bi bi-geo-alt me-1"></i>${item.location}</small>
                                     <br><small class="text-muted"><i class="bi bi-tag me-1"></i>${item.category}</small>
                                 </div>
                                 <div class="text-end">
                                     <span class="badge bg-primary">${item.quantity}x</span>
                                     <button type="button" class="btn btn-sm btn-outline-danger ms-1 remove-item-btn" data-item-index="${index}">
-                                        <i class="bi bi-times"></i>
+                                        <i class="bi bi-x-lg"></i>
                                     </button>
                                 </div>
                             </div>
@@ -1357,7 +1357,7 @@ document.addEventListener('DOMContentLoaded', function() {
                                 </div>
                                 <div class="text-end">
                                     <button type="button" class="btn btn-sm btn-outline-danger ms-1 remove-room-btn" data-room-index="${index}">
-                                        <i class="bi bi-times"></i>
+                                        <i class="bi bi-x-lg"></i>
                                     </button>
                                 </div>
                             </div>
@@ -2001,7 +2001,7 @@ document.addEventListener('DOMContentLoaded', function() {
             let html = '';
             this.rooms.forEach(room => {
                 const availabilityClass = room.is_available ? 'list-group-item-action' : 'list-group-item-secondary';
-                const availabilityIcon = room.is_available ? 'bi-check-circle text-success' : 'bi-times-circle text-danger';
+                const availabilityIcon = room.is_available ? 'bi-check-circle text-success' : 'bi-x-circle text-danger';
                 const availabilityText = room.is_available ? gettext('Available') : gettext('Unavailable');
 
                 html += `
@@ -2017,7 +2017,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             <span class="badge bg-primary">${room.capacity} ${gettext('people')}</span>
                         </div>
                         <small class="text-muted d-block mt-1">
-                            <i class="bi bi-map-marker-alt me-1"></i>${room.location || gettext('Location not specified')}
+                            <i class="bi bi-geo-alt me-1"></i>${room.location || gettext('Location not specified')}
                         </small>
                         ${!room.is_available ? `<small class="text-danger d-block mt-1"><i class="bi bi-info-circle me-1"></i>${room.availability_info}</small>` : ''}
                     </div>`;
@@ -2114,7 +2114,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     </div>
                 </div>
                 <div class="alert alert-info p-2">
-                    <small><i class="fas fa-info-circle me-1"></i>${gettext('Working hours')}: ${RENTAL_WORKING_HOURS_SUMMARY}</small>
+                    <small><i class="bi bi-info-circle me-1"></i>${gettext('Working hours')}: ${RENTAL_WORKING_HOURS_SUMMARY}</small>
                 </div>
                 <div id="roomAvailabilityStatus" class="mt-3"></div>`;
 

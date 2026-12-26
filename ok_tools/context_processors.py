@@ -39,9 +39,15 @@ def nextcloud_context(request):
 
 def dashboard_theme_context(request):
     """Add dashboard theme configuration to global context."""
+    from ok_tools.brand import dashboard_theme_file
+    from ok_tools.brand import user_look
+
+    look = user_look(settings.DASHBOARD_THEME)
     return {
         'DASHBOARD_THEME': settings.DASHBOARD_THEME,
-        'DASHBOARD_THEME_FILE': f'css/themes/theme-{settings.DASHBOARD_THEME}.css',
+        'DASHBOARD_THEME_FILE': dashboard_theme_file(settings.DASHBOARD_THEME),
+        'USER_LOOK': look,
+        'USER_LOOK_FILE': f'css/looks/{look}.css' if look else '',
     }
 
 

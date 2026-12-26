@@ -31,7 +31,7 @@
         {% csrf_token %}
 
         <div class="dashboard-card mb-4" id="license-info-card">
-            <div class="card-header" style="padding: 1.5rem;">
+            <div class="card-header">
                 <h5 class="card-title" style="margin-bottom: 0.75rem;">
                     <i class="bi bi-file-earmark-text text-primary me-2"></i>
                     {% trans 'Basic Information' %}
@@ -124,7 +124,7 @@
         </div>
 
         <div class="dashboard-card mb-4">
-            <div class="card-header" style="padding: 1.5rem;">
+            <div class="card-header">
                 <h5 class="card-title" style="margin-bottom: 0.75rem;">
                     <i class="bi bi-broadcast text-success me-2"></i>
                     {% trans 'Media Settings' %}
@@ -195,7 +195,7 @@
         </div>
 
         <div class="dashboard-card mb-4">
-            <div class="card-header" style="padding: 1.5rem;">
+            <div class="card-header">
                 <h5 class="card-title" style="margin-bottom: 0.75rem;">
                     <i class="bi bi-share text-info me-2"></i>
                     {% trans 'Exchange Settings' %}
@@ -242,7 +242,7 @@
         </div>
 
         <div class="dashboard-card mb-4">
-            <div class="card-header" style="padding: 1.5rem;">
+            <div class="card-header">
                 <h5 class="card-title" style="margin-bottom: 0.75rem;">
                     <i class="bi bi-gear text-warning me-2"></i>
                     {% trans 'Special Settings' %}
@@ -557,40 +557,6 @@
         max-width: 100%;
     }
 
-    #license-form .form-control {
-        border-radius: 8px;
-        border: 1px solid #e3e6f0;
-        padding: 0.75rem 1rem;
-        font-size: 0.9rem;
-        transition: all 0.2s ease;
-    }
-
-    #license-form .form-control:focus {
-        border-color: #5e72e4;
-        box-shadow: 0 0 0 0.2rem rgba(94, 114, 228, 0.25);
-    }
-
-    #license-form .form-select {
-        border-radius: 8px;
-        border: 1px solid #e3e6f0;
-        padding: 0.75rem 1rem;
-        font-size: 0.9rem;
-    }
-
-    #license-form .form-select:focus {
-        border-color: #5e72e4;
-        box-shadow: 0 0 0 0.2rem rgba(94, 114, 228, 0.25);
-    }
-
-    #license-form .form-check-input:checked {
-        background-color: #5e72e4;
-        border-color: #5e72e4;
-    }
-
-    #license-form .form-check-input:focus {
-        box-shadow: 0 0 0 0.2rem rgba(94, 114, 228, 0.25);
-    }
-
     /* Signature canvas styling */
     .signature-pad-container {
         position: relative;
@@ -606,7 +572,7 @@
     }
 
     .signature-wrapper {
-        background-color: #f8f9fa;
+        background-color: var(--color-bg-secondary);
     }
 
     .signature-clear-row {
@@ -632,12 +598,6 @@
         position: relative;
     }
 
-    .card-subtitle {
-        font-size: 0.875rem;
-        color: #6c757d;
-        margin-bottom: 0;
-    }
-
     .signature-method-buttons {
         display: flex;
         flex-wrap: wrap;
@@ -649,7 +609,6 @@
         align-items: center;
         justify-content: center;
         gap: 0.5rem;
-        border-radius: 0.9rem;
         padding: 0.62rem 1rem;
         border-width: 1px;
         font-weight: 600;
@@ -661,12 +620,6 @@
         flex: 0 0 auto;
     }
 
-    .signature-method-btn.active {
-        background-color: #e8f0ff;
-        border-color: #5e72e4;
-        color: #364fc7;
-    }
-
     @media (max-width: 767.98px) {
         .container-fluid.py-4 {
             padding-left: 0.75rem !important;
@@ -676,45 +629,6 @@
         #license-form .dashboard-card,
         #license-form .card {
             overflow: hidden;
-        }
-
-        #license-form .card-header {
-            display: grid;
-            grid-template-columns: 1fr;
-            gap: 0.35rem;
-            padding: 1rem !important;
-        }
-
-        #license-form .card-title {
-            display: flex !important;
-            flex-direction: row !important;
-            align-items: center !important;
-            gap: 0.5rem;
-            line-height: 1.25;
-            width: 100%;
-            min-width: 0;
-            margin-bottom: 0 !important;
-        }
-
-        #license-form .card-title i {
-            flex: 0 0 auto;
-        }
-
-        #license-form .card-title .me-2 {
-            margin-right: 0 !important;
-        }
-
-        #license-form .card-subtitle {
-            display: block;
-            width: 100%;
-            margin-top: 0 !important;
-            margin-bottom: 0 !important;
-            line-height: 1.35;
-        }
-
-        #license-form .card-body {
-            padding-left: 1rem;
-            padding-right: 1rem;
         }
 
         .signature-method-buttons {
@@ -746,21 +660,12 @@
             text-align: center;
         }
     }
-
-    /* Red asterisk for required fields */
-    label.required::after,
-    .form-label.required::after,
-    .control-label.required::after {
-        content: " *";
-        color: #dc3545;
-        font-weight: bold;
-    }
 </style>
 {% endblock %}
 
 {% block extra_js %}
 <script src="{% static 'licenses/js/tags_input.js' %}"></script>
-<script src="https://cdn.jsdelivr.net/npm/signature_pad@4.2.0/dist/signature_pad.umd.min.js"></script>
+<script src="{% static 'vendor/signature_pad/signature_pad.umd.min.js' %}"></script>
 <script>
     document.addEventListener("DOMContentLoaded", function () {
         function isMobileOrTabletDevice() {

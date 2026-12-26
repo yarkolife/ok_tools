@@ -93,6 +93,15 @@ function initializeCharts() {
 
         // Create new chart with real data
         try {
+            // A look of the user pages may set its own colours (css/looks/*)
+            const rootStyle = getComputedStyle(document.documentElement);
+            const chartColor = (name, fallback) => rootStyle.getPropertyValue(name).trim() || fallback;
+            const chartColors = [
+                chartColor('--ui-chart-1', '#5e72e4'),
+                chartColor('--ui-chart-2', '#2dce89'),
+                chartColor('--ui-chart-3', '#f5365c')
+            ];
+            const chartFill = (color) => color + (isDarkTheme ? '33' : '1a');
             const chartOptions = {
                 responsive: true,
                 maintainAspectRatio: false,
@@ -144,20 +153,20 @@ function initializeCharts() {
                     datasets: [{
                         label: dashboardTranslate('licenses', 'Licenses'),
                         data: window.monthlyStats.licenses || [],
-                        borderColor: '#5e72e4',
-                        backgroundColor: isDarkTheme ? 'rgba(94, 114, 228, 0.2)' : 'rgba(94, 114, 228, 0.1)',
+                        borderColor: chartColors[0],
+                        backgroundColor: chartFill(chartColors[0]),
                         tension: 0.4
                     }, {
                         label: dashboardTranslate('rentals', 'Rentals'),
                         data: window.monthlyStats.rentals || [],
-                        borderColor: '#2dce89',
-                        backgroundColor: isDarkTheme ? 'rgba(45, 206, 137, 0.2)' : 'rgba(45, 206, 137, 0.1)',
+                        borderColor: chartColors[1],
+                        backgroundColor: chartFill(chartColors[1]),
                         tension: 0.4
                     }, {
                         label: dashboardTranslate('contributions', 'Contributions'),
                         data: window.monthlyStats.contributions || [],
-                        borderColor: '#f5365c',
-                        backgroundColor: isDarkTheme ? 'rgba(245, 54, 92, 0.2)' : 'rgba(245, 54, 92, 0.1)',
+                        borderColor: chartColors[2],
+                        backgroundColor: chartFill(chartColors[2]),
                         tension: 0.4
                     }]
                 },

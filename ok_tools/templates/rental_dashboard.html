@@ -134,7 +134,7 @@
                             <i class="bi bi-building me-1"></i>{% trans "Book a room" %}
                         </button>
                         <button class="btn btn-outline-warning flex-fill" id="showSetsBtn">
-                            <i class="bi bi-layer-group me-1"></i>{% trans "Show Sets" %}
+                            <i class="bi bi-collection me-1"></i>{% trans "Show Sets" %}
                         </button>
                     </div>
                 </div>
@@ -199,7 +199,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="equipmentSetsModalLabel">
-                    <i class="bi bi-layer-group text-primary me-2"></i>{% trans "Equipment Sets" %}
+                    <i class="bi bi-collection text-primary me-2"></i>{% trans "Equipment Sets" %}
                 </h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
@@ -436,7 +436,7 @@
         height: auto !important;
         margin-bottom: 0 !important;
         padding-bottom: 1rem !important;
-        border-bottom: 1px solid #dee2e6 !important;
+        border-bottom: 1px solid var(--color-border) !important;
     }
     
     .card-body.border-bottom .row {
@@ -480,8 +480,8 @@
         flex-direction: column !important;
         min-height: 150px !important;
         width: 100% !important;
-        background: white !important;
-        border: 1px solid #dee2e6 !important;
+
+
     }
     
     /* Align rooms filter button with category filter select */
@@ -513,7 +513,7 @@
     }
     .dashboard-card.booking-step .card-body { flex: 0 0 auto !important; }
     #roomsFilterBtn { height: auto; min-height: 44px; }
-    .stats-caption { font-size: .7rem; opacity: .8; text-align: center; }
+    .stats-caption { font-size: .75rem; text-align: center; }
     .user-request:hover { border-color: var(--bs-primary, var(--primary-color)) !important; }
 
     /* "Selected, not booked yet": fixed at the bottom until sent */

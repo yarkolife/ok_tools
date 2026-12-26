@@ -53,9 +53,9 @@
                                     {{ item.inventory_item.description|default:item.inventory_item.inventory_number }}
                                     <div class="small text-muted">{{ item.inventory_item.inventory_number }}</div>
                                 </td>
-                                <td>{{ item.quantity_requested }}</td>
-                                <td>{{ item.quantity_issued|default:0 }}</td>
-                                <td>{{ item.quantity_returned|default:0 }}</td>
+                                <td data-label="{% trans 'Quantity requested' %}">{{ item.quantity_requested }}</td>
+                                <td data-label="{% trans 'Quantity issued' %}">{{ item.quantity_issued|default:0 }}</td>
+                                <td data-label="{% trans 'Quantity returned' %}">{{ item.quantity_returned|default:0 }}</td>
                             </tr>
                             {% endfor %}
                         </tbody>
@@ -86,8 +86,8 @@
                             {% for room_rental in rental.room_rentals.all %}
                             <tr>
                                 <td>{{ room_rental.room.name }}</td>
-                                <td>{{ room_rental.people_count }}</td>
-                                <td>
+                                <td data-label="{% trans 'People' %}">{{ room_rental.people_count }}</td>
+                                <td data-label="{% trans 'Period' %}">
                                     {{ room_rental.get_start_date|date:"d.m.Y H:i" }} – {{ room_rental.get_end_date|date:"d.m.Y H:i" }}
                                 </td>
                             </tr>

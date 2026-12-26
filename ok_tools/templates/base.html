@@ -1,7 +1,7 @@
-{% load static %}
+{% load static ok_static %}
 {% load i18n %}
 <!DOCTYPE html>
-<html lang="{{ LANGUAGE_CODE|default:'de' }}" data-theme="light">
+<html lang="{{ LANGUAGE_CODE|default:'de' }}" data-theme="light"{% if USER_LOOK %} data-look="{{ USER_LOOK }}"{% endif %}>
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -10,24 +10,33 @@
     <link rel="shortcut icon" type="image/x-icon" href="{% static 'img/favicon.ico' %}">
     <link rel="apple-touch-icon" href="{% static 'img/favicon.ico' %}">
     <title>{% block title %}{% trans "OK Tools Dashboard" %}{% endblock %}</title>
-    <!-- Bootstrap CSS -->
-    <link href="{{ BOOTSTRAP_CDN_URL }}/dist/css/bootstrap.min.css" rel="stylesheet">
-    <!-- Bootstrap Icons -->
-    <link href="{{ BOOTSTRAP_ICONS_URL }}/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- The chosen theme before the first paint, so a dark page does not flash light (same rule as theme-manager.js) -->
+    <script>
+        (function () {
+            var theme = null;
+            try { theme = localStorage.getItem('ok-tools-theme'); } catch (e) { /* storage blocked */ }
+            if (!theme) { theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; }
+            document.documentElement.setAttribute('data-theme', theme === 'dark' ? 'dark' : 'light');
+        })();
+    </script>
+    <!-- Bootstrap, icons and fonts come from this server, not from a CDN -->
+    <link href="{% static_v 'css/fonts.css' %}" rel="stylesheet">
+    <link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
+    <link href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}" rel="stylesheet">
     <!-- Main CSS with design system -->
     <link href="{% static 'css/main.css' %}" rel="stylesheet">
     <!-- Legacy dashboard CSS (will be gradually replaced) -->
     <link href="{% static 'css/dashboard.css' %}" rel="stylesheet">
-     <!-- Dashboard Theme CSS -->
-     <link href="{% static DASHBOARD_THEME_FILE %}" rel="stylesheet">
-     <link href="{% static 'css/themes/theme-dark.css' %}" rel="stylesheet">
-     <!-- FontAwesome 6.4 -->
-     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-     <!-- Inter & JetBrains Mono Fonts -->
-     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
-     {% block extra_css %}{% endblock %}
+    <!-- Dashboard Theme CSS -->
+    <link href="{% static DASHBOARD_THEME_FILE %}" rel="stylesheet">
+    <link href="{% static 'css/themes/theme-dark.css' %}" rel="stylesheet">
+    <!-- Layout, components and motion of the user pages; then the look of this installation, if it has one -->
+    <link href="{% static_v 'css/user.css' %}" rel="stylesheet">
+    {% if USER_LOOK_FILE %}<link href="{% static_v USER_LOOK_FILE %}" rel="stylesheet">{% endif %}
+    {% block extra_css %}{% endblock %}
 </head>
 <body class="dashboard-body">
+    <a class="ok-skip-link" href="#main-content">{% trans "Skip to main content" %}</a>
     <!-- Sidebar -->
     <nav id="sidebar" class="sidebar">
         <div class="sidebar-header">
@@ -40,11 +49,11 @@
                 <img
                     src="{% if OK_LOGO_SMALL_URL %}{{ OK_LOGO_SMALL_URL }}{% elif OK_LOGO_LARGE_URL %}{{ OK_LOGO_LARGE_URL }}{% else %}{% static 'img/logo.png' %}{% endif %}"
                     alt="OK Tools"
-                    class="sidebar-logo sidebar-logo-small"
+                    class="sidebar-logo sidebar-logo-small{% if not OK_LOGO_SMALL_URL %} is-large-logo{% endif %}"
                 >
             </div>
-            <button class="btn btn-link sidebar-toggle d-lg-none" id="sidebarToggle">
-                <i class="bi bi-list"></i>
+            <button class="btn btn-link sidebar-toggle d-lg-none" id="sidebarToggle" aria-label="{% trans 'Close menu' %}">
+                <i class="bi bi-x-lg" aria-hidden="true"></i>
             </button>
         </div>
 
@@ -123,8 +132,8 @@
             <div class="container-fluid">
                 <div class="d-flex justify-content-between align-items-center">
                     <div class="d-flex align-items-center">
-                        <button class="btn btn-link sidebar-toggle d-lg-none me-3" id="sidebarToggleTop">
-                            <i class="bi bi-list"></i>
+                        <button class="btn btn-link sidebar-toggle d-lg-none me-3" id="sidebarToggleTop" aria-label="{% trans 'Menu' %}">
+                            <i class="bi bi-list" aria-hidden="true"></i>
                         </button>
                         <h4 class="mb-0">{% block page_title %}Dashboard{% endblock %}</h4>
                     </div>
@@ -180,7 +189,7 @@
         </nav>
 
         <!-- Page Content -->
-        <main class="page-content">
+        <main class="page-content" id="main-content" tabindex="-1">
             <div class="container-fluid">
                 {% if messages %}
                     <div class="messages-container">
@@ -236,7 +245,7 @@
     <!-- COMING_SOON_MODAL_END -->
 
     <!-- Bootstrap JS -->
-    <script src="{{ BOOTSTRAP_CDN_URL }}/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
     <!-- Theme Manager JS -->
     <script src="{% static 'js/theme-manager.js' %}"></script>
     <!-- Custom JS -->

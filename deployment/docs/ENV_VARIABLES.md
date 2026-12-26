@@ -424,9 +424,10 @@ This document provides comprehensive reference for all environment variables use
 - **Type:** String
 - **Required:** No
 - **Default:** `default`
-- **Example:** `DASHBOARD_THEME=default` or `DASHBOARD_THEME=dark` or `DASHBOARD_THEME=vibrant`
+- **Example:** `DASHBOARD_THEME=default` or `DASHBOARD_THEME=dark` or `DASHBOARD_THEME=vibrant` or `DASHBOARD_THEME=okmq`
 - **Notes:**
-  - Available themes: `default` (blue), `dark` (dark background with orange accents), `vibrant` (purple)
+  - Available themes: `default` (blue), `dark` (dark background with orange accents), `vibrant` (purple), `okmq` (look of the website okmq.de: petrol, night blue and orange, font Archivo, in light and dark)
+  - `okmq` is a look: a style sheet `ok_tools/static/css/looks/<name>.css` on top of the default theme, also used by the posts app. It does not change the admin; its colour is `BRAND_COLOR`
   - Affects colors, gradients, and styling of the user dashboard interface
 
 ### BRAND_COLOR

@@ -157,6 +157,10 @@
   
   /* ===== LAYOUT ===== */
   
+  --sidebar-bg: #004354;            /* used when the theme sets none */
+  --sidebar-text: #ffffff;
+  --sidebar-hover: rgba(255, 255, 255, 0.1);
+  --sidebar-active: rgba(255, 255, 255, 0.2);
   --sidebar-width: 260px;
   --sidebar-collapsed-width: 70px;
   --topbar-height: 64px;

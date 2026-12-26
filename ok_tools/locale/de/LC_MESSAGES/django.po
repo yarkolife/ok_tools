@@ -6913,3 +6913,11 @@ msgstr "Benachrichtigungsstatistik"
 #: ok_tools/unfold_templates/unfold/helpers/navigation_header.html
 msgid "Search apps and models..."
 msgstr "Seiten suchen …"
+
+#: ok_tools/templates/base.html
+msgid "Menu"
+msgstr "Menü"
+
+#: ok_tools/templates/base.html
+msgid "Close menu"
+msgstr "Menü schließen"

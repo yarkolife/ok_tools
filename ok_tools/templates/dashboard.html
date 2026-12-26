@@ -20,9 +20,9 @@
 .year-in-review-banner { display: grid; gap: .25rem; padding: 1.25rem 1.5rem; border-radius: 1rem;
   background: radial-gradient(120% 140% at 0% 0%, #0b5368 0%, #00222d 60%); color: #e4edef; text-decoration: none; }
 .year-in-review-banner:hover { color: #fff; box-shadow: 0 0 0 2px #cf9a5e; }
-.year-in-review-kicker { color: #cf9a5e; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; font-size: .8rem; }
+.year-in-review-kicker { color: #e8b87e; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; font-size: .8rem; }
 .year-in-review-title { font-size: 1.5rem; font-weight: 800; color: #fff; }
-.year-in-review-action { color: #cf9a5e; font-weight: 600; }
+.year-in-review-action { color: #e8b87e; font-weight: 600; }
 </style>
 {% endif %}
 <div class="row">
@@ -336,7 +336,7 @@
 <!-- JavaScript translations -->
 <script src="{% url 'javascript-catalog' %}"></script>
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}"></script>
 <!-- Pass monthly statistics data to JavaScript using json_script tag -->
 {{ monthly_stats|json_script:"monthly-stats-data" }}
 

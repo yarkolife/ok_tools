@@ -1,3 +1,22 @@
+2026-12-26 (Version 4.115.0)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: keine Änderung
+
+* **User pages: improved design for all installations, in their present colours**
+  * Start page, login, profile, licenses, contributions, rental and signing: clearer cards and headings, key figures side by side with their icon, larger buttons and fields, less empty space. On a phone the menu, *Register* and *Login* fit in one line and nothing is wider than the screen.
+  * Short transitions from page to page and at buttons, cards and dialogs. Nobody has to wait for them, and they are off when the device asks for reduced motion.
+  * Text on coloured buttons and badges, grey text and the lines of fields have enough contrast now (WCAG AA) in the light and the dark theme; the keyboard focus is always visible. The colours of the installation stay as they are.
+  * A page opened in the dark theme no longer flashes white first.
+* **Look *okmq* for the user pages**
+  * ``DASHBOARD_THEME=okmq`` in ``.env`` shows the user pages and the posts app in the style of the website okmq.de: petrol, night blue and orange, font Archivo, light and dark. Without the setting nothing changes. The admin keeps ``BRAND_COLOR``.
+* User pages load Bootstrap, icons, fonts, the chart and the signature field from the installation itself; no request goes to jsDelivr, cdnjs or Google Fonts any more.
+* Fixed: with the side menu collapsed a white block stood in place of the logo.
+* Fixed: icons were missing on the user pages when ``BOOTSTRAP_ICONS_VERSION`` was not set.
+* Fixed: with ``DASHBOARD_THEME`` set to ``vibrant`` or ``dark`` the side menu was white on white and the main buttons were invisible in the light theme.
+* Fixed: on a phone the button *Open* in the list of one's own rentals was cut off, and the quantities of a rental request stood there without their names.
+
 2026-12-25 (Version 4.114.1)
 ============================
 

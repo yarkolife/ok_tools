@@ -25,6 +25,12 @@ THEME_BRAND_COLORS = {
     "vibrant": "#6366f1",
 }
 
+# Looks of the user pages (DASHBOARD_THEME): a style sheet
+# static/css/looks/<name>.css with fonts, colours and shapes for the light
+# and the dark theme, on top of the default theme.
+# The admin keeps the colours of BRAND_COLOR.
+USER_LOOKS = ("okmq",)
+
 # Lightness (OKLCH, %) and chroma factor of each palette step.
 _STEPS = {
     "50": (97.4, 0.16),
@@ -59,6 +65,18 @@ def resolve_brand_color(brand_color: str | None, dashboard_theme: str | None) ->
     return (normalize_hex(brand_color)
             or THEME_BRAND_COLORS.get((dashboard_theme or "").strip().lower())
             or DEFAULT_BRAND_COLOR)
+
+
+def user_look(dashboard_theme: str | None) -> str:
+    """Name of the look of the user pages, '' for the colours of a plain theme."""
+    name = (dashboard_theme or "").strip().lower()
+    return name if name in USER_LOOKS else ""
+
+
+def dashboard_theme_file(dashboard_theme: str | None) -> str:
+    """Static path of the theme style sheet; a look builds on the default theme."""
+    name = "default" if user_look(dashboard_theme) else dashboard_theme
+    return f"css/themes/theme-{name}.css"
 
 
 # ---- colour math (sRGB <-> OKLab/OKLCH) ----
