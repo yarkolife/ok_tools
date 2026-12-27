@@ -1251,12 +1251,12 @@ class ToolsConfig(models.Model):
         verbose_name=_('Suggestions: end of the night'),
         help_text=_('What is not finished goes on in the next night.'),
     )
-    reel_list_repeats = models.BooleanField(
+    reel_repeats = models.BooleanField(
         default=False,
-        verbose_name=_('Show repeats without a reel'),
+        verbose_name=_('Reels for repeats as well'),
         help_text=_(
-            'Off: Reel Studio lists only premieres under "Reel missing". On: repeats with a Mediathek link '
-            'as well, if the notification about missing reels includes them; no suggestions are prepared for them.'
+            'Off: only premieres get suggestions and are listed under "Reel missing". On: repeats with a Mediathek '
+            'link as well; their suggestions are prepared after those of the premieres.'
         ),
     )
     # The Instagram API cannot share a reel to Facebook, so it is published a

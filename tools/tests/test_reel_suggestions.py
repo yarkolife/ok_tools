@@ -219,7 +219,7 @@ def test_only_premieres_without_a_reel(config, broadcast, video):
         assert night.coming() == []
 
 
-def test_repeats_are_listed_only_if_wanted(switched_on, broadcast, video, staff, client):
+def test_repeats_are_listed_and_prepared_only_if_wanted(switched_on, broadcast, video, staff, client):
     from contributions.models import Contribution
     from notifications import org
 
@@ -238,11 +238,27 @@ def test_repeats_are_listed_only_if_wanted(switched_on, broadcast, video, staff,
         Contribution.objects.create(
             license=broadcast, broadcast_date=timezone.make_aware(datetime(2026, 1, 1, 18)), live=False)
         assert reels.missing_numbers() == [19082] and listed() == []
-        ToolsConfig.objects.update(reel_list_repeats=True)
-        assert listed() == [19082]
-        ToolsConfig.objects.update(reel_list_repeats=False)
+        assert night.coming() == []
+        ToolsConfig.objects.update(reel_repeats=True)
+        assert listed() == [19082] and night.coming() == [(plan.datum, 19082)]
+        License.objects.filter(pk=broadcast.pk).update(mediathek_url='')
+        assert listed() == [] and night.coming() == []
+        License.objects.filter(pk=broadcast.pk).update(mediathek_url='https://media.example.org/w/1')
+        ToolsConfig.objects.update(reel_repeats=False)
         _done(broadcast, video)
         assert listed() == [19082]
+
+
+def test_premieres_are_prepared_before_repeats(switched_on, db):
+    from notifications import checks
+
+    today = timezone.localdate()
+    entries = [{'number': number, 'date': today + timedelta(days=days)} for number, days in ((1, 1), (2, 5), (3, 3))]
+    ToolsConfig.objects.update(reel_repeats=True)
+    with mock.patch.object(checks, '_own_planned_entries', return_value=(entries, {1, 2, 3})), \
+            mock.patch.object(checks, '_reel_relevant_entries', side_effect=lambda found, scope: [
+                one for one in found if scope != 'premieres' or one['number'] != 1]):
+        assert [number for _day, number in night.coming()] == [3, 2, 1]
 
 
 @pytest.mark.parametrize('state', [{'planned': True}, {'draft': True}, {'draft': True, 'planned': False}, {}])

@@ -15,7 +15,7 @@ Oben suchen Sie eine Sendung nach Nummer oder Titel. Darunter stehen die Gruppen
 | Gruppe | Was darin steht |
 |---|---|
 | In Arbeit | Reels, die gerade erstellt werden |
-| Reel fehlt | Kommende Premieren, die ein Reel bekommen sollen. **Vorschläge fertig** heißt: Ausschnitte und Hooks [liegen bereit](#vorschlaege). Wiederholungen stehen hier nur, wenn das in der Tools-Konfiguration eingeschaltet ist oder Vorschläge für sie fertig sind; über die Suche finden Sie jede Sendung |
+| Reel fehlt | Kommende Premieren, die ein Reel bekommen sollen. **Vorschläge fertig** heißt: Ausschnitte und Hooks [liegen bereit](#vorschlaege). Wiederholungen aus der Mediathek stehen hier nur, wenn **Reels auch für Wiederholungen** in der Tools-Konfiguration eingeschaltet ist oder Vorschläge für sie fertig sind; über die Suche finden Sie jede Sendung |
 | Entwürfe | Angefangene Reels, auch wenn das Erstellen nicht geklappt hat |
 | Fertig | Fertige Reels, das neueste zuerst |
 
@@ -90,7 +90,8 @@ Hinweis. Bei einer Datei, die nicht in der Liste steht, zeigt das Reel die Bildm
 
 Ist das eingeschaltet, hört der Server nachts die Videos kommender **Premieren** ohne
 Reel an und schlägt bis zu fünf Ausschnitte mit Hooks vor. Auch Sendepläne, die noch
-**Entwurf** sind, zählen; die nächste Sendung kommt zuerst. Sind die Vorschläge fertig,
+**Entwurf** sind, zählen; die nächste Sendung kommt zuerst. Auf Wunsch (Einstellung **Reels
+auch für Wiederholungen**) folgen danach Wiederholungen, die in der Mediathek stehen. Sind die Vorschläge fertig,
 steht die Sendung auf der Startseite unter „Reel fehlt“. Es wird nichts von selbst
 erstellt oder veröffentlicht.
 

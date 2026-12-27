@@ -155,7 +155,7 @@ Features
     reel again while the old one stays in place, the previous version kept for 30 days;
     the 15 seconds are chosen on a film strip and watched with sound, and the upright frame is placed by the faces in
     every shot (found on the own server), moves along with a face that moves, or is set by hand;
-    for coming premieres up to five parts with hooks are suggested, prepared at night from what is said in the video
+    for coming premieres (and, if wanted, repeats) up to five parts with hooks are suggested, prepared at night from what is said in the video
     (optional, needs a renderer with speech recognition);
     reels can also be made on the phone, in the tab *Reels* of the post app
   - **Instagram posting**: every rendered reel becomes a post draft (caption template, broadcast time, collab accounts of

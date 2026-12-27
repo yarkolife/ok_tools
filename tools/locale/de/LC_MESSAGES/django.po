@@ -5901,11 +5901,11 @@ msgstr "Vorschläge: Beginn der Nacht"
 msgid "Suggestions: end of the night"
 msgstr "Vorschläge: Ende der Nacht"
 
-msgid "Show repeats without a reel"
-msgstr "Wiederholungen ohne Reel anzeigen"
+msgid "Reels for repeats as well"
+msgstr "Reels auch für Wiederholungen"
 
-msgid "Off: Reel Studio lists only premieres under \"Reel missing\". On: repeats with a Mediathek link as well, if the notification about missing reels includes them; no suggestions are prepared for them."
-msgstr "Aus: Das Reel-Studio zeigt unter „Reel fehlt“ nur Premieren. An: auch Wiederholungen mit Mediathek-Link, wenn die Benachrichtigung über fehlende Reels sie einschließt; Vorschläge werden für sie nicht vorbereitet."
+msgid "Off: only premieres get suggestions and are listed under \"Reel missing\". On: repeats with a Mediathek link as well; their suggestions are prepared after those of the premieres."
+msgstr "Aus: Nur Premieren bekommen Vorschläge und stehen unter „Reel fehlt“. An: auch Wiederholungen mit Mediathek-Link; ihre Vorschläge werden nach denen der Premieren vorbereitet."
 
 msgid "From this time on the renderer may work on suggestions."
 msgstr "Ab dieser Uhrzeit darf der Renderer an Vorschlägen arbeiten."

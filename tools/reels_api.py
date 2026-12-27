@@ -106,8 +106,8 @@ class ReelListView(_StudioPage):
         done = known.exclude(filename='').exclude(render_state=Reel.RENDERING).order_by('-rendered_at', '-pk')
         page = Paginator(done, self.per_page).get_page(self.request.GET.get('page'))
         taken = set(known.values_list('license__number', flat=True))
-        wanted = reels.missing_numbers()
-        if wanted and not ToolsConfig.get_config().reel_list_repeats:
+        wanted = reels.missing_numbers(repeats=True)
+        if wanted and not ToolsConfig.get_config().reel_repeats:
             # A repeat somebody asked suggestions for stays in the list.
             kept = {*reels.missing_numbers(repeats=False), *reel_suggestions.ready_numbers(wanted)}
             wanted = [number for number in wanted if number in kept]

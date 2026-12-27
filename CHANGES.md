@@ -4,9 +4,9 @@
 Unterbrechung: Web-Oberfläche ~1 Min
 Datenbank: Migration
 
-* **tools: Reel Studio lists premieres only, repeats on request**
-  * "Reel missing" (desktop and phone) no longer shows repeats, for which no suggestions are prepared at night. A repeat somebody asked suggestions for appears once they are ready.
-  * New setting *Show repeats without a reel* in the tools configuration, off after the update. The notification about missing reels does not change, it keeps its own setting for repeats. Any broadcast can still be found by number or title.
+* **tools: a setting decides whether repeats get reels as well**
+  * New setting *Reels for repeats as well* in the tools configuration, off after the update. Off: only premieres are listed under "Reel missing" (desktop and phone) and get suggestions. On: repeats with a Mediathek link as well; their suggestions are prepared at night after those of the premieres.
+  * A repeat somebody asked suggestions for appears once they are ready. Any broadcast can still be found by number or title. The notification about missing reels does not change, it keeps its own setting for repeats.
 
 2026-12-27 (Version 4.121.1)
 ============================

@@ -176,7 +176,7 @@ class ToolsConfigAdmin(SecretFieldsMixin, ModelAdmin):
                 'reel_suggestions_enabled',
                 'reel_suggestions_from',
                 'reel_suggestions_until',
-                'reel_list_repeats',
+                'reel_repeats',
             ),
             'description': _(
                 'External reel renderer. The tool card, page and license admin action '

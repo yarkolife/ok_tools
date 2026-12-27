@@ -60,28 +60,33 @@ def is_night(config) -> bool:
 
 
 def coming() -> list[tuple]:
-    """``(day, number)`` of the premieres that should get a reel, the next one first."""
-    found = cache.get(COMING)
+    """``(day, number)`` of what should get a reel: the next premiere first, then repeats if wanted."""
+    repeats = ToolsConfig.get_config().reel_repeats
+    key = f'{COMING}.{int(repeats)}'
+    found = cache.get(key)
     if found is None:
         from media_files.utils import numbers_with_reel
         from notifications import checks
         from notifications import config as notices
         from notifications.event_types import REEL_SCOPE_PREMIERES
+        from notifications.event_types import REEL_SCOPE_PREMIERES_AND_MEDIATHEK
 
         days = notices.get_params('media_files.missing_reel').get('horizon_days', 3)
         entries = checks._own_planned_entries(days, require_confirmed=False, drafts=True)[0]
-        entries = checks._reel_relevant_entries(entries, REEL_SCOPE_PREMIERES)
+        premieres = {entry['number'] for entry in checks._reel_relevant_entries(entries, REEL_SCOPE_PREMIERES)}
+        entries = checks._reel_relevant_entries(
+            entries, REEL_SCOPE_PREMIERES_AND_MEDIATHEK if repeats else REEL_SCOPE_PREMIERES)
         ready, first = numbers_with_reel({entry['number'] for entry in entries}), {}
         for entry in entries:
             if entry['number'] not in ready:
                 first[entry['number']] = min(first.get(entry['number'], entry['date']), entry['date'])
-        found = sorted((day, number) for number, day in first.items())
-        cache.set(COMING, found, COMING_SECONDS)
+        found = sorted(((day, number) for number, day in first.items()), key=lambda one: (one[1] not in premieres, one))
+        cache.set(key, found, COMING_SECONDS)
     return found
 
 
 def _next() -> ReelPreparation | None:
-    """The broadcast to work on: begun ones, then those asked for, then the next premiere."""
+    """The broadcast to work on: begun ones, then those asked for, then the next one coming."""
     from licenses.models import License
 
     now = timezone.now()
@@ -413,7 +418,7 @@ def ready_numbers(numbers) -> set[int]:
 
 
 def ready_ahead() -> list[int]:
-    """Premieres with suggestions, also those of a day that is still a draft."""
+    """Coming broadcasts with suggestions, also those of a day that is still a draft."""
     if not is_on():
         return []
     numbers = [number for _day, number in coming()]
