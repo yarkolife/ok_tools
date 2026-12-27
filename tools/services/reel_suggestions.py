@@ -220,8 +220,10 @@ def _step(one: ReelPreparation) -> str:
         return AGAIN
     unsure = next((part for part in one.parts if 'doubt' not in part), None)
     if unsure:
+        texts = reels.license_texts(one.license, [])
         unsure['again'] = _listen_again(one, unsure)
-        unsure['doubt'] = reel_search.doubtful(unsure['text'], unsure['again'])
+        unsure['doubt'] = reel_search.doubtful(
+            unsure['text'], unsure['again'], f"{texts['title']} {texts['description']}")
         one.save(update_fields=['parts'])
         return AGAIN
     for turn, part in enumerate(one.parts):

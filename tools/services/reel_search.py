@@ -6,6 +6,7 @@ among the parts found here.
 """
 
 from . import reel_parts
+from difflib import SequenceMatcher
 import base64
 import re
 import subprocess
@@ -31,6 +32,7 @@ END = re.compile(r'[.!?…]["“]?$')
 DARK, STILL = 22, 1.5              # mean brightness; mean change between two seconds
 PICTURE = 216, 384                 # of a card
 RATE = 50                          # loudness values per second
+NEARLY = .85                       # two spellings of one name
 ALIKE = .8                         # correlation of two loudness curves that belong together
 
 
@@ -116,20 +118,45 @@ def _long_words(text: str) -> list[str]:
     return re.findall(r'[^\W\d_]{4,}', text.lower())
 
 
-def doubtful(text: str, again: str) -> list[str]:
-    """Words that were understood differently when listened to again.
+def _short_nouns(text: str) -> list[str]:
+    """Words of three letters with a capital inside a sentence: "Ohr", "Tor"."""
+    return [word.lower() for word in re.findall(r'(?<![.!?…:] )(?<!^)\b([A-ZÄÖÜ][a-zäöüß]{2})\b', text)
+            if word.lower() not in SMALL_WORDS]
+
+
+def _misspelt(text: str, about: str) -> list[str]:
+    """Names that are written a little differently in the title or the description."""
+    def names(source):
+        return dict.fromkeys(word.lower() for word in re.findall(r'\b[A-ZÄÖÜ][^\W\d_]{5,}', source))
+
+    right = names(about)
+    return [word for word in names(text) if word not in right and any(
+        word[0] == name[0] and word[-2:] == name[-2:] and SequenceMatcher(None, word, name).ratio() >= NEARLY
+        for name in right)]
+
+
+def doubtful(text: str, again: str, about: str = '') -> list[str]:
+    """Words that were understood differently when listened to again, or differ from a name in ``about``.
 
     How sure the recogniser says it is does not show its mistakes; that it
     hears a wrong word differently the second time does.
     """
-    second = _joined(again)
-    return list(dict.fromkeys(word for word in _long_words(text) if word not in second)) if second else []
+    second, heard, found = _joined(again), re.findall(r'[^\W\d_]+', again.lower()), []
+    if second:
+        found += [word for word in _long_words(text) if word not in second]
+        found += [word for word in _short_nouns(text) if word not in heard]
+    return list(dict.fromkeys(found + _misspelt(text, about)))
 
 
 def leans_on_doubt(line: str, doubt: list[str], again: str, about: str) -> bool:
     """Whether a hook uses a word that may be wrong; title and description are right."""
-    known = _joined(f'{again} {about}')
-    return any(word not in known and any(word in one or one in word for one in doubt) for word in _long_words(line))
+    if line.startswith('„') and again and _joined(line[1:].partition('“')[0]) not in _joined(again):
+        return True             # a quotation has to be heard twice as it stands
+    second, right = _joined(again), _joined(about)
+    if {word for word in doubt if len(word) == 3} & set(re.findall(r'[^\W\d_]+', line.lower())):
+        return True
+    return any(word not in right and (word in doubt or word not in second and any(
+        word in one or one in word for one in doubt if len(one) > 3)) for word in _long_words(line))
 
 
 # ---------------------------------------------------------------------------

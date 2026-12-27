@@ -132,6 +132,24 @@ def test_words_understood_differently_the_second_time():
     assert not leans('Die Musterdatanne', about='Die Musterdatanne im Garten')
 
 
+def test_short_words_names_and_quotations_are_compared_too():
+    text, again = 'Das geht gleich ins Ohr. Wir fahren nach Mustarstadt, weisst du?', 'Das geht gleich im Tor. Wir fahren nach Mustarstadt, weiss ich.'
+    about = 'Ein Ausflug nach Musterstadt'
+    doubt = reel_search.doubtful(text, again, about)
+    assert doubt == ['weisst', 'ohr', 'mustarstadt']
+    assert reel_search.doubtful(text, '', about) == ['mustarstadt']
+    assert reel_search.doubtful('Der Tag. Alle Musterstädter.', 'Der Tag. Alle Musterstädter.', about) == []
+
+    def leans(line):
+        return reel_search.leans_on_doubt(line, doubt, again, about)
+
+    assert leans('Das Lied geht ins Ohr') and leans('Die Reise nach Mustarstadt')
+    assert not leans('Die Reise nach Musterstadt') and not leans('Ohrringe auf dem Ausflug')
+    assert leans('„Das geht gleich ins Ohr“ Ein Ausflug') and not leans('„Wir fahren nach“ Ein Ausflug')
+    assert reel_search.leans_on_doubt('„Weiss du?“ Ein Ausflug', [], again, about)
+    assert not reel_search.leans_on_doubt('„Weiss du?“ Ein Ausflug', [], '', about)
+
+
 def test_hooks_with_a_doubtful_word_are_left_out(switched_on, broadcast, video, renderer):
     first = {'status': 'done', 'words': say(100, *STORY), 'until': 600, 'last': True}
     renderer.get.side_effect = [first, {'status': 'done', 'words': say(100, STORY[0], 'Einmal rollte der Zweig.')}]

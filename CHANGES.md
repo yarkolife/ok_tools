@@ -1,3 +1,11 @@
+2026-12-27 (Version 4.121.1)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: keine Änderung
+
+* Fixed: suggested hooks could still use misheard words. Short nouns ("Ohr") are compared too, a quotation is only offered if it was heard the same way twice, and names spelled a little differently from the title or description of the broadcast are underlined and not used in hooks. This applies to broadcasts prepared from now on.
+
 2026-12-27 (Version 4.121.0)
 ============================
 
