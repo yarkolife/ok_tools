@@ -1,3 +1,11 @@
+2026-12-27 (Version 4.126.1)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: keine Änderung
+
+* Fixed: suggested reel parts with music had no hooks if the description of the broadcast was very short. Missing hooks are now written from title and description in three scenarios.
+
 2026-12-27 (Version 4.126.0)
 ============================
 

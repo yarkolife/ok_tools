@@ -25,6 +25,7 @@ from django.db.models import F
 from django.db.models import Q
 from django.utils import timezone
 from django.utils.translation import gettext as _
+from itertools import zip_longest
 import logging
 import time
 
@@ -45,6 +46,8 @@ LOCK, LOCK_SECONDS = 'tools.reel_suggestions.lock', 1800
 COMING, COMING_SECONDS = 'tools.reel_suggestions.coming', 600
 KEEP_AFTER = timedelta(days=30)       # after the broadcast
 SAME_LENGTH = .5                      # seconds
+FEWEST_HOOKS = 3                      # of a part with music, as many as a card shows
+PLAIN_TYPES = 'emotion', 'sachlich', 'frage'
 CARD_FIELDS = ('second', 'end', 'text', 'face', 'picture', 'loud', 'music')
 
 LISTEN_AGAIN_SECONDS = 180            # wait at most so long for some seconds of speech
@@ -466,7 +469,21 @@ def _hooks_about(one: ReelPreparation) -> list[dict]:
     texts = reels.license_texts(one.license, [])
     about = '. '.join(filter(None, (texts['title'], one.license.subtitle, texts['description'])))
     found = [given for given in _hooks(one, {'text': about}, 0) if not given['zeile1'].startswith('„')]
-    return found                      # nobody says these sentences, so they are no quotations
+    # Nobody says these sentences, so there are no quotations.
+    return found if len(found) >= FEWEST_HOOKS else [*found, *_plain_hooks(one, texts)]
+
+
+def _plain_hooks(one: ReelPreparation, texts: dict) -> list[dict]:
+    """A short description gives the strict hooks too little; these ask for less."""
+    try:
+        found = [[{**given, 'hook_type': kind} for given in okmq_reel.generate_hooks(
+            texts['title'], hook_type=kind, description=texts['description'] or None, n=3)] for kind in PLAIN_TYPES]
+    except okmq_reel.OkmqError:
+        if one.errors < MOST_ERRORS - 1:
+            raise
+        return []
+    # One of every scenario first.
+    return _usable([given for row in zip_longest(*found) for given in row if given], [], '', texts)
 
 
 def _usable(found: list, doubt: list, again: str, texts: dict) -> list[dict]:

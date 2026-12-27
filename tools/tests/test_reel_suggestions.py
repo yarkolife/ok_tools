@@ -90,11 +90,12 @@ def renderer():
             mock.patch.object(okmq_reel, 'get_speech') as get, \
             mock.patch.object(okmq_reel, 'choose_parts', return_value=[1, 0]) as choose, \
             mock.patch.object(okmq_reel, 'hooks_for_part', return_value=GIVEN) as hooks, \
+            mock.patch.object(okmq_reel, 'generate_hooks', return_value=[]) as plain, \
             mock.patch.object(reel_search, 'sound_of', side_effect=_quiet) as sound, \
             mock.patch.object(reel_search, 'begin', side_effect=lambda _path, second: second + .5), \
             mock.patch.object(reel_search, 'seen', return_value=SEEN) as seen:
         get.return_value = {'status': 'done', 'words': say(100, *STORY) + say(300, *STORY[::-1]), 'until': 600, 'last': True}
-        yield mock.Mock(start=start, get=get, choose=choose, hooks=hooks, seen=seen, sound=sound)
+        yield mock.Mock(start=start, get=get, choose=choose, hooks=hooks, seen=seen, sound=sound, plain=plain)
 
 
 def _wanted(*numbers):
@@ -423,6 +424,39 @@ def test_a_concert_gets_parts_with_music(switched_on, broadcast, video, renderer
     assert not renderer.choose.called and renderer.hooks.call_count == 1
     assert broadcast.description in renderer.hooks.call_args.args[2]
     assert [hook['zeile1'] for part in one.parts for hook in part['hooks']] == ['Wer backt hier?'] * 5
+
+
+def _concert(renderer):
+    renderer.get.return_value = {'status': 'done', 'words': [], 'until': 600, 'last': True}
+    renderer.sound.side_effect = _plays((30, 200), (220, 540))
+    with _wanted(19082):
+        for _minute in range(5):
+            night.work()
+            ReelPreparation.objects.update(retry_at=None)
+    return ReelPreparation.objects.get()
+
+
+def test_a_short_description_gives_hooks_all_the_same(switched_on, broadcast, video, renderer):
+    renderer.hooks.return_value = []
+    renderer.plain.side_effect = lambda _title, hook_type, **_more: [
+        {'zeile1': f'{hook_type} {number}', 'zeile2': 'Backen'} for number in range(2)]
+    parts = _concert(renderer).parts
+    assert renderer.plain.call_count == 3                       # written once for all parts
+    assert [(hook['type'], hook['zeile1']) for hook in parts[0]['hooks'][:4]] == [
+        ('emotion', 'emotion 0'), ('sachlich', 'sachlich 0'), ('frage', 'frage 0'), ('emotion', 'emotion 1')]
+    assert len({part['hooks'][0]['zeile1'] for part in parts}) == 5
+
+
+def test_enough_hooks_need_no_others(switched_on, broadcast, video, renderer):
+    renderer.hooks.return_value = [{**GIVEN[0], 'zeile1': f'Was backt Haus {number}?'} for number in range(3)]
+    assert len(_concert(renderer).parts[0]['hooks']) == 3 and not renderer.plain.called
+
+
+def test_parts_with_music_stay_without_hooks_if_nothing_writes_them(switched_on, broadcast, video, renderer):
+    renderer.hooks.return_value = []
+    renderer.plain.side_effect = okmq_reel.OkmqError('no model')
+    one = _concert(renderer)
+    assert (one.status, one.parts[0]['hooks']) == ('done', [])
 
 
 def test_words_and_music_share_the_places(switched_on, broadcast, video, renderer):
