@@ -1,0 +1,70 @@
+{% extends "beitraege/_base.html" %}
+{% load i18n ok_static %}
+{% block content %}
+<link rel="stylesheet" href="{% static_v 'tools/reel_studio.css' %}">
+<link rel="stylesheet" href="{% static_v 'beitraege/reel.css' %}">
+<div class="editor reel" id="reel">
+  {% csrf_token %}
+  <a class="back" href="{{ list_url }}">‹ {% trans "All reels" %}</a>
+  <h1>{{ license.number }} {{ license.title }}</h1>
+  <p class="meta" id="saved" role="status"></p>
+  <p class="editor-note is-error" id="problem" role="alert" hidden></p>
+
+  <section class="card" id="doneBox" hidden>
+    <h2>{% trans "Finished reel" %}</h2>
+    <video id="doneVideo" controls preload="metadata" playsinline></video>
+    <p id="doneHook"></p>
+    <p id="doneInfo" class="meta"></p>
+    <p id="doneUnknown" class="meta" hidden>{% trans "Settings not saved: this reel was made before Reel Studio kept them. Fill in the page to make it again." %}</p>
+    <p id="doneChanged" class="meta" hidden>{% trans "The settings below have been changed since. The reel stays as it is until you make it again." %}</p>
+    {% if by_hand and publishes %}<a class="button" href="{% url 'beitraege:reel_weiter' license.number %}">{% trans "Publish" %}</a>
+    {% elif by_hand %}<p class="meta">{% trans "Somebody who may publish reels finds it under Publish." %}</p>{% endif %}
+    <button type="button" class="editor-button" id="discard" hidden>{% trans "Discard the changes" %}</button>
+  </section>
+
+  <p id="noVideo" class="editor-note" hidden>{% trans "There is no video for this broadcast yet." %}</p>
+  <section class="card reel-suggest" id="suggestions" hidden>
+    <h2>{% trans "Suggestions" %}</h2>
+    <p id="suggestNote" class="meta" role="status"></p>
+    <div id="suggestCards" class="reel-cards"></div>
+    <p id="suggestCheck" class="meta" hidden>{% trans "Recognised automatically. Please check the wording and the names." %} <span id="suggestDoubt" hidden>{% trans "Underlined words may be wrong." %}</span></p>
+    <button type="button" class="editor-button" id="suggestAgain" hidden></button>
+  </section>
+
+  <section class="card">
+    <h2>{% trans "Hook" %}</h2>
+    <p id="partPlace" class="meta" role="status"></p>
+    <label for="hook1">{% trans "First hook line" %}</label><input type="text" id="hook1" maxlength="200" autocomplete="off">
+    <label for="hook2">{% trans "Second hook line" %}</label><input type="text" id="hook2" maxlength="200" autocomplete="off">
+    <label for="hookType">{% trans "Hook type" %}</label>
+    <select id="hookType">{% for key, label in hook_types %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>
+  </section>
+
+  <div class="reel-do">
+    <p id="published" class="meta" hidden>{% trans "This reel has already been published. Making it again does not change the published post." %}</p>
+    <p id="renderError" class="editor-note is-error" hidden></p>
+    <p id="renderStatus" class="meta" role="status"></p>
+    <button type="button" id="render"></button>
+  </div>
+  <button type="button" class="editor-button is-danger" id="remove" hidden>{% trans "Delete the draft" %}</button>
+
+  {# Only on the desktop so far; the shared scripts fill these in as well. #}
+  <div hidden>
+    <a id="doneDownload"></a><div id="postBox"><a id="postLink"></a><p id="postNoHook"></p></div>
+    <div id="previousBox"><p id="previousInfo"></p><a id="previousWatch"></a><button type="button" id="restore"></button></div>
+    <input id="location"><div id="videoBox"><select id="video"></select></div>
+    <video id="player" preload="none"></video><p id="noPlayer"></p><button type="button" id="useTime"></button>
+    <details id="pathBox"><input id="path"></details>
+    <button type="button" id="makeHooks"></button><p id="hooksStatus"></p><div id="hooks"></div>
+    <select id="cta"><option value=""></option></select><input type="checkbox" id="badge">
+  </div>
+</div>
+<script>
+window.reelPlaces = {
+  from: "{% filter escapejs %}{% trans 'Part from {time}' %}{% endfilter %}",
+  middle: "{% filter escapejs %}{% trans 'Part: the middle of the video' %}{% endfilter %}",
+  own: "{% filter escapejs %}{% trans 'You choose a part of your own on the desktop.' %}{% endfilter %}"
+};
+</script>
+{% include "tools/_reel_scripts.html" %}
+{% endblock %}

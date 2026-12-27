@@ -16,9 +16,10 @@ def post_tabs(user) -> dict:
     tabs = {
         'write': writes,
         'posts': writes or user.has_perm('beitraege.freigeben_alle') or user.beitrag_themen.exists(),
-        'publish': False, 'due': 0,
+        'publish': False, 'due': 0, 'reels': False,
     }
     try:
+        tabs['reels'] = by_hand.may_make_reels(user)
         if by_hand.is_switched_on() and by_hand.may_publish(user):
             tabs.update(publish=True, due=by_hand.due_count(user))
     except Exception:  # the pages for writing work without it

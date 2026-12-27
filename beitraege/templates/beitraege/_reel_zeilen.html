@@ -1,0 +1,11 @@
+{% load i18n %}{% for row in rows %}
+<a class="row-link" href="{% url 'beitraege:reel' row.number %}"><span>
+  <strong>{{ row.number }} {{ row.title }}</strong>
+  <span class="meta">{% if row.day %}{{ row.day|date:"D, d.m.Y" }}{% if row.time %}, {{ row.time }}{% endif %}{% else %}{% trans "not in the plan" %}{% endif %}</span>
+  {% if show_state %}<span class="pill{% if row.state == 'done' %} published{% elif row.state == 'draft' %} draft{% elif row.state == 'work' %} approved{% endif %}">{% if row.state == 'missing' %}{% trans "No reel yet" %}{% elif row.state == 'draft' %}{% trans "Draft" %}{% elif row.state == 'work' %}{% trans "In work" %}{% else %}{% trans "Finished" %}{% endif %}</span>{% endif %}
+  {% if row.ready %}<span class="pill approved">{% trans "Suggestions ready" %}</span>{% endif %}
+  {% if row.hook %}<span class="meta">„{{ row.hook }}“</span>{% endif %}
+  {% if row.at %}<span class="meta">{{ row.at|date:"d.m.Y H:i" }}{% if row.by %} · {{ row.by }}{% endif %}</span>{% endif %}
+  {% if row.error %}<span class="problems">{% trans "Not finished:" %} {{ row.error|truncatechars:120 }}</span>{% endif %}
+</span></a>
+{% endfor %}

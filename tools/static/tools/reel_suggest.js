@@ -52,12 +52,13 @@
             button.onclick = () => {
                 for (const other of cards.querySelectorAll('video')) other.pause();
                 const video = element('video', 'reel-card-picture');
-                video.controls = video.autoplay = video.playsInline = true;
+                video.controls = video.playsInline = true;
                 // The small copy is made on the first request, that takes some seconds.
                 video.poster = image.src;
                 video.src = `${urls.part}?video=${found.video}&second=${part.second}`;
                 button.replaceWith(video);
                 video.closest('.reel-card').classList.add('is-playing');
+                video.play().catch(() => { /* Sound may need a tap on the controls. */ });
             };
             return button;
         }
@@ -146,8 +147,17 @@
             }
         }
 
-        byId('suggestAgain').onclick = () => {
-            if (!mine().parts.length || confirm(words.sureAgain)) send('again');
+        const again = byId('suggestAgain');
+        again.onclick = async () => {
+            if (!page.canAct() || !mine() || again.hidden || again.disabled) return;
+            if (mine().parts.length && !await window.reelAsk(words.sureAgain)) return;
+            if (!page.canAct() || !mine() || again.hidden || again.disabled) return;
+            again.disabled = true;
+            try {
+                await send('again');
+            } finally {
+                again.disabled = false;
+            }
         };
 
         return { show, showChoice };

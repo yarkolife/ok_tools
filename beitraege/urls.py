@@ -1,6 +1,7 @@
 """URLs of posts."""
 
 from . import pwa
+from . import reels
 from . import views
 from django.urls import path
 
@@ -19,6 +20,9 @@ urlpatterns = [
     path('freigabe/<str:token>/zurueckziehen/', views.freigabe_zurueckziehen,
          name='freigabe_zurueckziehen'),
     path('<int:pk>/zurueckziehen/', views.zurueckziehen, name='zurueckziehen'),
+    path('reels/', reels.liste, name='reels'),
+    path('reels/<int:number>/', reels.reel, name='reel'),
+    path('reels/<int:number>/veroeffentlichen/', reels.weiter, name='reel_weiter'),
     path('veroeffentlichen/', views.veroeffentlichen, name='veroeffentlichen'),
     path('veroeffentlichen/reel/<int:pk>/reel.mp4', views.reel_datei, name='reel_datei'),
     path('veroeffentlichen/reel/<int:pk>/bild.jpg', views.reel_bild, name='reel_bild'),

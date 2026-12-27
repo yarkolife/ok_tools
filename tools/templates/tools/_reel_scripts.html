@@ -1,0 +1,69 @@
+{# State, texts, addresses and scripts; also for the page in the app on the phone. #}
+{% load i18n ok_static %}
+{{ state|json_script:"reelStart" }}
+<script>
+window.reelWords = {
+    yes: "{% filter escapejs %}{% trans 'Yes' %}{% endfilter %}",
+    no: "{% filter escapejs %}{% trans 'No' %}{% endfilter %}",
+    saving: "{% filter escapejs %}{% trans 'Saving…' %}{% endfilter %}",
+    saved: "{% filter escapejs %}{% trans 'Saved at {time}' %}{% endfilter %}",
+    unsaved: "{% filter escapejs %}{% trans 'Not saved, trying again' %}{% endfilter %}",
+    reload: "{% filter escapejs %}{% trans 'Reload the page' %}{% endfilter %}",
+    offline: "{% filter escapejs %}{% trans 'The server does not answer. Please try again.' %}{% endfilter %}",
+    made: "{% filter escapejs %}{% trans 'Made on {at}' %}{% endfilter %}",
+    madeBy: "{% filter escapejs %}{% trans 'Made on {at} by {name}' %}{% endfilter %}",
+    until: "{% filter escapejs %}{% trans 'is kept until {date}' %}{% endfilter %}",
+    make: "{% filter escapejs %}{% trans 'Make the reel' %}{% endfilter %}",
+    again: "{% filter escapejs %}{% trans 'Make it again with these settings' %}{% endfilter %}",
+    working: "{% filter escapejs %}{% trans 'The reel is being made, about 2 to 3 minutes. You can close this page.' %}{% endfilter %}",
+    failed: "{% filter escapejs %}{% trans 'The reel could not be made:' %}{% endfilter %}",
+    kept: "{% filter escapejs %}{% trans 'The finished reel has not been changed.' %}{% endfilter %}",
+    ofTotal: "{% filter escapejs %}{% trans 'of {time}' %}{% endfilter %}",
+    preparing: "{% filter escapejs %}{% trans 'Preparing the 15 seconds and looking for faces…' %}{% endfilter %}",
+    beyond: "{% filter escapejs %}{% trans 'The video has been replaced and is shorter now. Please choose the part again.' %}{% endfilter %}",
+    replaced: "{% filter escapejs %}{% trans 'The length of the video has changed since this part was chosen. Please check it.' %}{% endfilter %}",
+    play: "{% filter escapejs %}{% trans 'Play' %}{% endfilter %}",
+    pause: "{% filter escapejs %}{% trans 'Pause' %}{% endfilter %}",
+    shot: "{% filter escapejs %}{% trans 'Shot {number} of {count}' %}{% endfilter %}",
+    byFace: "{% filter escapejs %}{% trans 'frame placed by faces' %}{% endfilter %}",
+    byPath: "{% filter escapejs %}{% trans 'frame follows the face' %}{% endfilter %}",
+    byHand: "{% filter escapejs %}{% trans 'frame moved by hand' %}{% endfilter %}",
+    byMiddle: "{% filter escapejs %}{% trans 'no face found, frame in the middle. Please check.' %}{% endfilter %}",
+    hooksWorking: "{% filter escapejs %}{% trans 'Looking for hooks, about a minute. You can close this page.' %}{% endfilter %}",
+    hooksFor: "{% filter escapejs %}{% trans 'Suggestions for: {type}' %}{% endfilter %}",
+    suggestWaiting: "{% filter escapejs %}{% trans 'Suggestions are prepared in the coming night.' %}{% endfilter %}",
+    suggestWorking: "{% filter escapejs %}{% trans 'Suggestions are being prepared at night, {percent} of the video has been listened to.' %}{% endfilter %}",
+    suggestDone: "{% filter escapejs %}{% trans 'Choose a part or a hook. Everything can be changed afterwards.' %}{% endfilter %}",
+    suggestEmpty: "{% filter escapejs %}{% trans 'No suggestions: there is too little speech in this video.' %}{% endfilter %}",
+    suggestFailed: "{% filter escapejs %}{% trans 'The suggestions could not be prepared:' %}{% endfilter %}",
+    suggestDoubt: "{% filter escapejs %}{% trans 'The video has been replaced, please check the place.' %}{% endfilter %}",
+    suggestMoved: "{% filter escapejs %}{% trans 'The video has been replaced, the parts are being searched for in the new one…' %}{% endfilter %}",
+    suggestAsk: "{% filter escapejs %}{% trans 'Prepare suggestions tonight' %}{% endfilter %}",
+    suggestAgain: "{% filter escapejs %}{% trans 'Prepare anew tonight' %}{% endfilter %}",
+    sureAgain: "{% filter escapejs %}{% trans 'Prepare new suggestions in the coming night? The present ones are deleted.' %}{% endfilter %}",
+    take: "{% filter escapejs %}{% trans 'Take this part' %}{% endfilter %}",
+    listen: "{% filter escapejs %}{% trans 'Watch this part' %}{% endfilter %}",
+    more: "{% filter escapejs %}{% trans 'More hooks' %}{% endfilter %}",
+    doubt: "{% filter escapejs %}{% trans 'Understood differently when listened to again' %}{% endfilter %}",
+    noFace: "{% filter escapejs %}{% trans 'no face' %}{% endfilter %}",
+    sureRestore: "{% filter escapejs %}{% trans 'Bring back the previous version? The current one is kept in its place.' %}{% endfilter %}",
+    sureDiscard: "{% filter escapejs %}{% trans 'Discard the changes and go back to the settings of the finished reel?' %}{% endfilter %}",
+    sureRemove: "{% filter escapejs %}{% trans 'Delete this draft with its hooks?' %}{% endfilter %}",
+};
+window.reelUrls = {
+    state: "{% url 'tools:api_reel' license.number %}",
+    strip: "{% url 'tools:api_reel_strip' license.number %}",
+    part: "{% url 'tools:api_reel_part' license.number %}",
+    suggestions: "{% url 'tools:api_reel_suggestions' license.number %}",
+    hooks: "{% url 'tools:api_reel_hooks' license.number %}",
+    render: "{% url 'tools:api_reel_render' license.number %}",
+    restore: "{% url 'tools:api_reel_restore' license.number %}",
+    discard: "{% url 'tools:api_reel_discard' license.number %}",
+    cta: "{% url 'tools:api_reel_cta' %}",
+    list: "{{ list_url }}",
+};
+</script>
+<script src="{% static_v 'tools/reel_ask.js' %}"></script>
+<script src="{% static_v part_script %}"></script>
+<script src="{% static_v 'tools/reel_suggest.js' %}"></script>
+<script src="{% static_v 'tools/reel_studio.js' %}"></script>

@@ -1,3 +1,17 @@
+2026-12-27 (Version 4.121.0)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: keine Änderung
+
+* **beitraege, tools: Reels made on the phone, inside the post app**
+  * New tab *Reels* for all staff: search, reels in work, missing ones (*Vorschläge fertig* where suggestions are ready), drafts and finished ones.
+  * The page of a reel shows the suggestions as cards to move with the finger, the hook to change, and *Reel erstellen* always at the bottom. The draft is the same as on the desktop.
+  * From the finished reel, *Veröffentlichen* leads straight to the page that publishes it by hand (for those who may publish reels).
+  * Staff without rights on posts used to be refused by the app; they now start with the tab *Reels*.
+  * A part of one's own, the frame, the texts of the broadcast and the previous version stay on the desktop for now.
+  * Reel Studio saves when the app goes to the background and shows the present state when it comes back. Questions like *Entwurf löschen?* have their own window.
+
 2026-12-27 (Version 4.120.1)
 ============================
 

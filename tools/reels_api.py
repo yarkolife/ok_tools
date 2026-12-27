@@ -73,6 +73,8 @@ class ReelListView(_StudioPage):
     """Broadcasts without a reel, drafts, reels in work and finished ones."""
 
     template_name = 'tools/reel_list.html'
+    page_name = 'tools:reel_edit'
+    per_page = PER_PAGE
 
     def get(self, request, *args, **kwargs):
         """Addresses from before 4.111.0 name a video file."""
@@ -81,10 +83,10 @@ class ReelListView(_StudioPage):
             from media_files.models import VideoFile
             number = VideoFile.objects.filter(pk=int(video)).values_list('number', flat=True).first()
             if number and License.objects.filter(number=number).exists():
-                return redirect('tools:reel_edit', number)
+                return redirect(self.page_name, number)
         query = request.GET.get('q', '').strip()
         if query.isdigit() and len(query) < 10 and License.objects.filter(number=int(query)).exists():
-            return redirect('tools:reel_edit', int(query))
+            return redirect(self.page_name, int(query))
         return super().get(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
@@ -94,7 +96,7 @@ class ReelListView(_StudioPage):
         context['query'] = query
         if query:
             context['found'] = self.rows(list(
-                reels.matching_licenses(query).select_related('profile', 'category')[:PER_PAGE]))
+                reels.matching_licenses(query).select_related('profile', 'category')[:self.per_page]))
             return context
         for reel in Reel.objects.filter(render_state=Reel.RENDERING):
             reels.forget_lost(reel)
@@ -102,7 +104,7 @@ class ReelListView(_StudioPage):
         work = known.filter(render_state=Reel.RENDERING).order_by('render_started_at')
         drafts = known.filter(filename='').exclude(render_state=Reel.RENDERING).order_by('-edited_at', '-pk')
         done = known.exclude(filename='').exclude(render_state=Reel.RENDERING).order_by('-rendered_at', '-pk')
-        page = Paginator(done, PER_PAGE).get_page(self.request.GET.get('page'))
+        page = Paginator(done, self.per_page).get_page(self.request.GET.get('page'))
         taken = set(known.values_list('license__number', flat=True))
         wanted = [*reels.missing_numbers(), *reel_suggestions.ready_ahead()]
         missing = {
@@ -157,6 +159,8 @@ class ReelEditView(_StudioPage):
     """The reel of one broadcast."""
 
     template_name = 'tools/reel_studio.html'
+    list_name = 'tools:reel_studio'
+    part_script = 'tools/reel_part.js'
 
     def get_context_data(self, **kwargs):
         """The page starts with the complete state."""
@@ -166,6 +170,7 @@ class ReelEditView(_StudioPage):
         threading.Thread(target=okmq_reel.warmup, daemon=True).start()
         context.update({
             'license': license, 'state': state_of(reels.reel_of(license)),
+            'list_url': reverse(self.list_name), 'part_script': self.part_script,
             'fields': [
                 ('title', _('Title')), ('author', _('Author')), ('show', _('Show (kicker, optional)')),
                 ('day', _('TV day')), ('time', _('TV time')), ('description', _('Description'))],

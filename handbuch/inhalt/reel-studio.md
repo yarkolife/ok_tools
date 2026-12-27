@@ -112,6 +112,23 @@ ersetzt, sucht OK-Tools die Stellen im neuen; steht dort **Stelle bitte prüfen*
 das nicht sicher geklappt. Der erkannte Text bleibt auf den eigenen Servern und wird
 30 Tage nach der Sendung gelöscht.
 
+### Mit dem Handy {#handy}
+
+![Liste, Vorschläge und fertiges Reel in der App](bilder/k06-reel-studio-handy.jpg "Der Tab „Reels“ in der App für Posts")
+
+In der [App für Posts](../beitraege/) gibt es den Tab **Reels** für alle Mitarbeitenden.
+Er zeigt dieselben Sendungen und Entwürfe wie der Computer.
+
+1. Sendung antippen oder nach Nummer oder Titel suchen.
+2. Die Vorschläge mit dem Finger zur Seite schieben, einen Ausschnitt ansehen und
+   einen Hook antippen. Den Text können Sie darunter ändern.
+3. **Reel erstellen** antippen. Die App können Sie dabei schließen.
+4. Das fertige Reel ansehen. **Veröffentlichen** führt weiter zu Instagram und
+   Facebook, wenn Sie das dürfen.
+
+Einen eigenen Ausschnitt, den Rahmen und die Texte der Sendung ändern Sie am Computer;
+der Entwurf ist derselbe.
+
 ## 4. Ein fertiges Reel ändern {#aendern}
 
 ![Fertiges Reel mit Post und voriger Version](bilder/k03-reel-studio-fertig.jpg "Das alte Reel gilt, bis das neue fertig ist")

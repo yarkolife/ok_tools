@@ -1533,3 +1533,18 @@ msgstr "Erinnerung am Abend"
 #: beitraege/models.py
 msgid "By hand only: from this time on, one notification per day about reels and posts nobody has marked yet. It goes to those who subscribed to the notifications of the module Posts and may publish."
 msgstr "Nur bei „Von Hand“: ab dieser Uhrzeit einmal am Tag eine Benachrichtigung über Reels und Posts, die noch niemand markiert hat. Sie geht an alle, die Benachrichtigungen des Moduls Posts abonniert haben und veröffentlichen dürfen."
+
+msgid "Part from {time}"
+msgstr "Ausschnitt ab {time}"
+
+msgid "Part: the middle of the video"
+msgstr "Ausschnitt: die Mitte des Videos"
+
+msgid "You choose a part of your own on the desktop."
+msgstr "Einen eigenen Ausschnitt wählen Sie am Computer."
+
+msgid "Somebody who may publish reels finds it under Publish."
+msgstr "Wer Reels veröffentlichen darf, findet es unter „Veröffentlichen“."
+
+msgid "This reel is not published by hand."
+msgstr "Dieses Reel wird nicht von Hand veröffentlicht."

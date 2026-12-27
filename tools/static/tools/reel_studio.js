@@ -27,6 +27,9 @@
     let timer = null;
     let stopped = false;      // somebody else changed the reel: nothing is sent any more
     let busy = false;
+    let pollTimer = null;
+    let refreshPending = false;
+    let reading = null;
     let ctas = [];
     let part = null;
     let suggest = null;
@@ -81,22 +84,37 @@
     }
 
     /* Resolves to true when the server has what the page shows. */
-    async function save() {
+    function save() {
         clearTimeout(timer);
-        if (saving) await saving;
+        if (saving) return saving;
         if (stopped) return false;
         if (!dirty) return true;
+        saving = flush();
+        return saving;
+    }
+
+    // All callers wait for the same sequence of revisions.
+    async function flush() {
+        try {
+            while (dirty) {
+                clearTimeout(timer);
+                if (!await saveOne()) return false;
+            }
+            return true;
+        } finally {
+            saving = null;
+            if (refreshPending) poll();
+        }
+    }
+
+    async function saveOne() {
         dirty = false;
-        let good = false;
-        saving = ask(urls.state, { settings, revision: state.revision }, { keepalive: true }).then(answer => {
-            state.revision = answer.revision;
-            state.saved = true;
-            if (state.done) state.done.changed = answer.changed;
-            good = true;
-            failing = false;
-            if (!dirty) showSaved(fill(words.saved, { time: clock(Date.now(), { timeStyle: 'short' }) }));
-        }, error => {
+        let answer;
+        try {
+            answer = await ask(urls.state, { settings, revision: state.revision }, { keepalive: true });
+        } catch (error) {
             dirty = true;
+            clearTimeout(timer);
             if (error.code === 'changed') {
                 stopped = true;
                 showSaved('');
@@ -107,29 +125,46 @@
                 showSaved(words.unsaved, true);
                 timer = setTimeout(save, RETRY_AFTER);
             }
-        });
-        await saving;
-        saving = null;
-        if (good) {
-            byId('remove').hidden = Boolean(state.done);
-            showChangedNote();
+            return false;
         }
-        return good && !dirty ? true : good ? save() : false;
+        state.revision = answer.revision;
+        state.saved = true;
+        if (state.done) state.done.changed = answer.changed;
+        failing = false;
+        if (!dirty) showSaved(fill(words.saved, { time: clock(Date.now(), { timeStyle: 'short' }) }));
+        byId('remove').hidden = Boolean(state.done);
+        showChangedNote();
+        return true;
     }
 
-    addEventListener('pagehide', () => {
-        if (dirty && !stopped && !saving) {
-            dirty = false;
-            ask(urls.state, { settings, revision: state.revision }, { keepalive: true }).then(
-                answer => { state.revision = answer.revision; }, () => { dirty = true; });
-        }
-    });
+    function hide() {
+        // A frozen request may finish long after the page returns.
+        reading = null;
+        clearTimeout(pollTimer);
+        if (dirty) save();
+    }
+
+    function resume() {
+        if (document.hidden) return;
+        refreshPending = true;
+        poll();
+    }
+
+    document.addEventListener('visibilitychange', () => document.hidden ? hide() : resume());
+    addEventListener('pagehide', hide);
+    addEventListener('pageshow', event => { if (event.persisted) resume(); });
     addEventListener('beforeunload', event => { if (dirty && !stopped && (saving || failing)) event.preventDefault(); });
 
     // ----- buttons --------------------------------------------------------
 
+    const canAct = () => !busy && !stopped;
+
     async function act(name) {
-        if (busy) return;
+        if (!canAct()) return;
+        if (reading) {
+            reading = null;
+            pollTimer = setTimeout(poll, POLL);
+        }
         busy = true;
         showButtons();
         complain('');
@@ -144,17 +179,20 @@
         }
         busy = false;
         showButtons();
+        if (refreshPending) poll();
     }
 
     byId('makeHooks').onclick = () => act('hooks');
     byId('render').onclick = () => act('render');
-    byId('restore').onclick = () => { if (confirm(words.sureRestore)) act('restore'); };
-    byId('discard').onclick = () => { if (confirm(words.sureDiscard)) act('discard'); };
-    byId('remove').onclick = async () => {
-        if (!confirm(words.sureRemove)) return;
-        await act('discard');
-        if (!state.saved) location.href = urls.list;
-    };
+    for (const [id, question] of [['restore', words.sureRestore], ['discard', words.sureDiscard], ['remove', words.sureRemove]]) {
+        const button = byId(id);
+        button.onclick = async () => {
+            if (!canAct() || button.disabled || button.hidden || !await window.reelAsk(question)) return;
+            if (!canAct() || button.disabled || button.hidden) return;
+            await act(id === 'remove' ? 'discard' : id);
+            if (id === 'remove' && !state.saved) location.href = urls.list;
+        };
+    }
 
     // ----- the state of the server ----------------------------------------
 
@@ -175,13 +213,21 @@
     }
 
     async function poll() {
-        if ((state.rendering || state.hooksRunning) && !busy && !stopped && !document.hidden) {
+        clearTimeout(pollTimer);
+        if (document.hidden || stopped || reading) return;
+        if ((refreshPending || state.rendering || state.hooksRunning) && !busy && !saving) {
+            const request = ask(urls.state);
+            reading = request;
+            refreshPending = false;
             try {
-                const answer = await ask(urls.state);
-                if (!busy && !stopped) take(answer, false);
+                const answer = await request;
+                if (reading === request && canAct()) take(answer, false);
             } catch (error) { /* the next round asks again */ }
+            if (reading !== request) return;
+            reading = null;
+            refreshPending = false;
         }
-        setTimeout(poll, POLL);
+        pollTimer = setTimeout(poll, POLL);
     }
 
     function showButtons() {
@@ -378,9 +424,11 @@
     byId('cta').onchange = event => { settings.cta = event.target.selectedOptions[0].cta || null; changed(); };
     byId('badge').onchange = event => { settings.badge = event.target.checked; changed(); };
 
-    part = window.reelPart({ ask, words, urls, fill, changed, settings: () => settings, state: () => state });
+    part = window.reelPart
+        ? window.reelPart({ ask, words, urls, fill, changed, settings: () => settings, state: () => state })
+        : { show() {}, showHook() {} };
     suggest = window.reelSuggest({
-        ask, words, urls, fill, complain, settings: () => settings, state: () => state, take,
+        ask, words, urls, fill, complain, settings: () => settings, state: () => state, take, canAct,
         /* A part, and maybe one of its hooks, as if chosen below by hand. */
         choose(video, second, hook) {
             settings.path = '';

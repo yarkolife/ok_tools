@@ -103,6 +103,11 @@ def may_post_reels(user) -> bool:
     return bool(user.has_perm('tools.publish_reelpost') and reels_possible())
 
 
+def may_make_reels(user) -> bool:
+    """Reel Studio is for all staff, in the app as on the desktop."""
+    return bool(user.is_authenticated and user.is_active and user.is_staff and reels_possible())
+
+
 def may_publish(user) -> bool:
     """Whoever may approve posts or reels also publishes them."""
     if not user.is_authenticated or not user.is_active:

@@ -1,5 +1,13 @@
 /* Reel Studio; the basics come from slideshow_editor.css. */
 .reel, .reels { max-width: 1100px; }
+.reel-ask { box-sizing: border-box; width: 26rem; max-width: calc(100vw - 32px); padding: 20px; border-radius: 10px;
+  border: 1px solid var(--ok-line-2, #ced4da); background: var(--ok-surface, #fff); color: var(--ok-ink, #333); }
+.reel-ask::backdrop { background: rgba(0, 0, 0, .55); }
+.reel-ask p { margin: 0 0 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.reel-ask div { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 10px; }
+.reel-ask button { min-height: 44px; padding: 8px 18px; border-radius: 6px; border: 1px solid var(--ok-line-2, #ced4da);
+  background: var(--ok-surface-2, #f1f3f5); color: inherit; font: inherit; cursor: pointer; }
+.reel-ask button:focus-visible { outline: 2px solid var(--ok-brand, #007cba); outline-offset: 2px; }
 .reel select, .reel textarea { padding: 7px 10px; border: 1px solid var(--ok-line-2, #ced4da); border-radius: 6px; font: inherit;
   font-size: 14px; background: var(--ok-surface, #fff); color: var(--ok-ink, #333); box-sizing: border-box; }
 .reel select { height: 38px; padding-right: 30px; max-width: 100%; }

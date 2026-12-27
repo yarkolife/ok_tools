@@ -196,6 +196,9 @@ heute offen ist. Dort warten freigegebene Posts und fertige Reels: heute Fällig
 Liegengebliebenes der letzten 7 Tage und unter **Demnächst** die nächsten 7 Tage.
 Zu sehen ist, was man selbst freigeben darf.
 
+Ist das Reel-Studio eingerichtet, sehen alle Mitarbeitenden auch den Reiter **Reels**:
+Dort entstehen Reels [mit dem Handy](../reel-studio/#handy).
+
 ![Reiter „Veröffentlichen“ mit Reels und einem Post, je mit Knöpfen für Instagram und Facebook](bilder/b10-veroeffentlichen.jpg "Veröffentlichen: ein Knopf je Plattform, der Haken zeigt Erledigtes.")
 
 1. **Instagram** oder **Facebook** antippen und warten, bis „Bereit zum Teilen“

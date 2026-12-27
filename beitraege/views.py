@@ -111,6 +111,8 @@ def meine(request):
     if not _works_with_posts(request.user):
         if by_hand.is_switched_on() and by_hand.may_publish(request.user):
             return redirect('beitraege:veroeffentlichen')  # publishes reels only
+        if by_hand.may_make_reels(request.user):
+            return redirect('beitraege:reels')
         raise PermissionDenied
     own = Beitrag.objects.filter(created_by=request.user).select_related('thema')[:30]
     waiting = []
