@@ -183,7 +183,17 @@
     }
 
     byId('makeHooks').onclick = () => act('hooks');
-    byId('render').onclick = () => act('render');
+    byId('render').onclick = async () => {
+        if (!canAct()) return;
+        // A frame moved by hand must not stay behind when the part was moved right before.
+        busy = true;
+        showButtons();
+        byId('renderStatus').textContent = words.working;
+        await part.ready();
+        busy = false;
+        await act('render');
+        byId('renderStatus').textContent = state.rendering ? words.working : '';
+    };
     for (const [id, question] of [['restore', words.sureRestore], ['discard', words.sureDiscard], ['remove', words.sureRemove]]) {
         const button = byId(id);
         button.onclick = async () => {
@@ -426,7 +436,7 @@
 
     part = window.reelPart
         ? window.reelPart({ ask, words, urls, fill, changed, settings: () => settings, state: () => state })
-        : { show() {}, showHook() {} };
+        : { show() {}, showHook() {}, ready: () => Promise.resolve() };
     suggest = window.reelSuggest({
         ask, words, urls, fill, complain, settings: () => settings, state: () => state, take, canAct,
         /* A part, and maybe one of its hooks, as if chosen below by hand. */

@@ -16,6 +16,7 @@ from django.utils.translation import gettext as _
 
 
 FINISHED = 10       # on one page of the list
+PHONE_STEPS = [('-30', '−30'), ('-5', '−5'), ('-1', '−1'), ('1', '+1'), ('5', '+5'), ('30', '+30')]     # seconds
 
 
 def _studio():
@@ -37,8 +38,10 @@ def liste(request):
 def reel(request, number):
     """The reel of one broadcast."""
     page = type('PhoneReel', (_studio().ReelEditView,), {
-        'template_name': 'beitraege/reel.html', 'list_name': 'beitraege:reels', 'part_script': 'beitraege/reel_teil.js',
+        'template_name': 'beitraege/reel.html', 'list_name': 'beitraege:reels', 
+        'part_scripts': ('tools/reel_part.js', 'beitraege/reel_teil.js'),
         'extra_context': {
+            'phone_steps': PHONE_STEPS,
             'by_hand': by_hand.is_switched_on(),
             'publishes': request.user.is_authenticated and by_hand.may_post_reels(request.user)}})
     return page.as_view()(request, number=number)

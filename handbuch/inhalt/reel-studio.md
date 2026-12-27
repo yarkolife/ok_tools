@@ -127,8 +127,20 @@ Er zeigt dieselben Sendungen und Entwürfe wie der Computer.
 4. Das fertige Reel ansehen. **Veröffentlichen** führt weiter zu Instagram und
    Facebook, wenn Sie das dürfen.
 
-Einen eigenen Ausschnitt, den Rahmen und die Texte der Sendung ändern Sie am Computer;
-der Entwurf ist derselbe.
+**Kein Vorschlag passt?** Tippen Sie auf **Ausschnitt**:
+
+![Bereich „Ausschnitt“ mit Filmstreifen und gelbem Rahmen, daneben Hook und Ende des Reels](bilder/k07-reel-studio-handy-ausschnitt.jpg "Eigener Ausschnitt, Rahmen, Hook und Ende auf dem Handy")
+
+- Tippen Sie auf den Filmstreifen oder ziehen Sie das gelbe Feld; die Knöpfe
+  verschieben um 1, 5 oder 30 Sekunden. **Ganzes Video ansehen** hilft beim Suchen,
+  **Reel hier beginnen** übernimmt die Stelle.
+- Den gelben Rahmen im Bild schieben Sie mit dem Finger zur Seite, wenn etwas
+  Wichtiges fehlt. **Wieder automatisch** nimmt das zurück.
+- **Hooks vorschlagen** sucht Hooks nach Titel und Beschreibung der Sendung.
+- Unter **Ende des Reels** stehen Schlusstext und Mediathek-Plakette.
+
+Nur am Computer ändern Sie die Texte der Sendung, nehmen eine Datei, die nicht in der
+Liste steht, oder holen die vorige Fassung zurück; der Entwurf ist derselbe.
 
 ## 4. Ein fertiges Reel ändern {#aendern}
 

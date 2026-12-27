@@ -1540,9 +1540,6 @@ msgstr "Ausschnitt ab {time}"
 msgid "Part: the middle of the video"
 msgstr "Ausschnitt: die Mitte des Videos"
 
-msgid "You choose a part of your own on the desktop."
-msgstr "Einen eigenen Ausschnitt wählen Sie am Computer."
-
 msgid "Somebody who may publish reels finds it under Publish."
 msgstr "Wer Reels veröffentlichen darf, findet es unter „Veröffentlichen“."
 
@@ -1560,3 +1557,9 @@ msgstr "Instagram teilt es auch auf Facebook: Damit ist beides markiert."
 
 msgid "Marked as published on Instagram and Facebook."
 msgstr "Als veröffentlicht markiert: Instagram und Facebook."
+
+msgid "Tap on the strip or move the yellow frame. The buttons move it by seconds."
+msgstr "Auf den Streifen tippen oder den gelben Rahmen ziehen. Die Knöpfe verschieben um Sekunden."
+
+msgid "The video is a file chosen on the desktop."
+msgstr "Das Video ist eine am Computer gewählte Datei."

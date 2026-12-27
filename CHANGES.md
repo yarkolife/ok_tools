@@ -1,3 +1,15 @@
+2026-12-27 (Version 4.124.0)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: keine Änderung
+
+* **beitraege, tools: a part of one's own on the phone**
+  * The page of a reel in the post app has the film strip, buttons for 1, 5 and 30 seconds, the preview with sound and the upright frame, moved with the finger. It is folded up as long as a suggestion is chosen. *Ganzes Video ansehen* takes the place from the running video.
+  * *Hooks vorschlagen*, the closing text and the mediathek badge are on the phone as well. The texts of the broadcast, a file that is not in the list and the previous version stay on the desktop.
+  * Fixed: a frame moved by hand was lost when the part was moved right before *Reel erstellen* (desktop as well).
+  * Fixed: with several video files, a place chosen by hand could be used in a file added later. It now stays with the file it was chosen in.
+
 2026-12-27 (Version 4.123.0)
 ============================
 

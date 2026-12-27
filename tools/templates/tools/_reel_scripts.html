@@ -64,6 +64,7 @@ window.reelUrls = {
 };
 </script>
 <script src="{% static_v 'tools/reel_ask.js' %}"></script>
-<script src="{% static_v part_script %}"></script>
+{% for script in part_scripts %}<script src="{% static_v script %}"></script>
+{% endfor %}
 <script src="{% static_v 'tools/reel_suggest.js' %}"></script>
 <script src="{% static_v 'tools/reel_studio.js' %}"></script>

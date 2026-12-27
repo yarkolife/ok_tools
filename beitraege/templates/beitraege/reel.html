@@ -31,14 +31,65 @@
     <button type="button" class="editor-button" id="suggestAgain" hidden></button>
   </section>
 
+  <details class="card reel-own-part" id="ownPart">
+    <summary><span>{% trans "Part of the video" %}<small id="partPlace" class="meta" role="status"></small></span></summary>
+    <div id="videoPick"><div id="videoBox"><label for="video">{% trans "Video" %}</label><select id="video"></select></div></div>
+    <div id="choose" hidden>
+      <p class="meta">{% trans "Tap on the strip or move the yellow frame. The buttons move it by seconds." %}</p>
+      <div class="reel-when"><input type="text" id="startTime" class="reel-time" autocomplete="off" inputmode="text" aria-label="{% trans 'Start of the reel' %}"> <span id="totalTime" class="meta"></span>
+        <button type="button" class="editor-button" id="toMiddle">{% trans "Middle of the video" %}</button></div>
+      <div id="strip" class="reel-strip" role="slider" tabindex="0" aria-valuemin="0" aria-label="{% trans 'Start of the reel' %}">
+        {% for one in strip %}<img alt="" draggable="false">{% endfor %}<span id="stripWindow"></span>
+      </div>
+      <div class="reel-steps">{% for step, label in phone_steps %}<button type="button" class="editor-button" data-step="{{ step }}" aria-label="{{ label }} s">{{ label }}</button>{% endfor %}</div>
+      <p id="partNote" class="editor-note" hidden></p>
+      <p id="partStatus" class="meta" role="status"></p>
+      <div id="part" class="reel-stage" hidden>
+        <div id="wide">
+          <video id="partVideo" playsinline preload="auto"></video>
+          <div id="frame" role="slider" tabindex="0" aria-valuemin="0" aria-valuemax="100" aria-label="{% trans 'Position of the upright frame' %}"></div>
+        </div>
+        <div class="reel-shots"><div id="shots"></div><span id="partProgress"></span></div>
+        <div class="reel-both">
+          <div class="reel-screen">
+            <canvas id="reelCanvas" width="405" height="720" role="img" aria-label="{% trans 'Preview of the reel' %}"></canvas>
+            <div id="reelHook"><b id="reelHook1"></b><span id="reelHook2"></span></div>
+          </div>
+          <div>
+            <button type="button" class="editor-button" id="partPlay">{% trans "Play" %}</button>
+            <p id="shotInfo" class="meta" role="status"></p>
+            <button type="button" class="editor-button" id="shotStill" hidden>{% trans "Keep the frame still" %}</button>
+            <button type="button" class="editor-button" id="shotAuto" hidden>{% trans "Automatic again" %}</button>
+            <p id="noCuts" class="meta" hidden>{% trans "OK-Tools cannot write into the folder of the reels. The reel shows the middle of the picture." %}</p>
+          </div>
+        </div>
+      </div>
+      <details id="wholeBox">
+        <summary>{% trans "Watch the whole video" %}</summary>
+        <video id="player" controls preload="none" playsinline></video>
+        <p id="noPlayer" class="meta" hidden>{% trans "The browser cannot show this format. Please use the strip above." %}</p>
+        <button type="button" class="editor-button" id="useTime">{% trans "Start the reel here" %}</button>
+      </details>
+    </div>
+  </details>
+
   <section class="card">
     <h2>{% trans "Hook" %}</h2>
-    <p id="partPlace" class="meta" role="status"></p>
-    <label for="hook1">{% trans "First hook line" %}</label><input type="text" id="hook1" maxlength="200" autocomplete="off">
-    <label for="hook2">{% trans "Second hook line" %}</label><input type="text" id="hook2" maxlength="200" autocomplete="off">
     <label for="hookType">{% trans "Hook type" %}</label>
     <select id="hookType">{% for key, label in hook_types %}<option value="{{ key }}">{{ label }}</option>{% endfor %}</select>
+    <label for="hook1">{% trans "First hook line" %}</label><input type="text" id="hook1" maxlength="200" autocomplete="off">
+    <label for="hook2">{% trans "Second hook line" %}</label><input type="text" id="hook2" maxlength="200" autocomplete="off">
+    <button type="button" class="editor-button" id="makeHooks">{% trans "Suggest hooks" %}</button>
+    <p class="meta" id="hooksStatus" role="status"></p>
+    <div id="hooks" class="reel-hooks"></div>
   </section>
+
+  <details class="card">
+    <summary>{% trans "End of the reel" %}</summary>
+    <label for="cta">{% trans "Closing text" %}</label>
+    <select id="cta"><option value="">{% trans "Automatic (matching hook type)" %}</option></select>
+    <label class="reel-badge"><input type="checkbox" id="badge"> {% trans "Show mediathek badge" %}</label>
+  </details>
 
   <div class="reel-do">
     <p id="published" class="meta" hidden>{% trans "This reel has already been published. Making it again does not change the published post." %}</p>
@@ -52,18 +103,16 @@
   <div hidden>
     <a id="doneDownload"></a><div id="postBox"><a id="postLink"></a><p id="postNoHook"></p></div>
     <div id="previousBox"><p id="previousInfo"></p><a id="previousWatch"></a><button type="button" id="restore"></button></div>
-    <input id="location"><div id="videoBox"><select id="video"></select></div>
-    <video id="player" preload="none"></video><p id="noPlayer"></p><button type="button" id="useTime"></button>
+    <input id="location">
+    <div id="startOnly"><input id="startOnlyTime"></div>
     <details id="pathBox"><input id="path"></details>
-    <button type="button" id="makeHooks"></button><p id="hooksStatus"></p><div id="hooks"></div>
-    <select id="cta"><option value=""></option></select><input type="checkbox" id="badge">
   </div>
 </div>
 <script>
 window.reelPlaces = {
   from: "{% filter escapejs %}{% trans 'Part from {time}' %}{% endfilter %}",
   middle: "{% filter escapejs %}{% trans 'Part: the middle of the video' %}{% endfilter %}",
-  own: "{% filter escapejs %}{% trans 'You choose a part of your own on the desktop.' %}{% endfilter %}"
+  file: "{% filter escapejs %}{% trans 'The video is a file chosen on the desktop.' %}{% endfilter %}"
 };
 </script>
 {% include "tools/_reel_scripts.html" %}

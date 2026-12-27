@@ -105,7 +105,7 @@ def test_no_link_leaves_the_app(client, publisher, broadcast, address):
 
 
 @pytest.mark.parametrize('address, scripts', [
-    (PAGE, (*SCRIPTS, 'beitraege/reel_teil.js')), ('/tools/reel-studio/19204/', (*SCRIPTS, 'tools/reel_part.js'))])
+    (PAGE, (*SCRIPTS, 'tools/reel_part.js', 'beitraege/reel_teil.js')), ('/tools/reel-studio/19204/', (*SCRIPTS, 'tools/reel_part.js'))])
 def test_both_pages_have_everything_the_scripts_ask_for(client, publisher, broadcast, address, scripts):
     client.force_login(publisher)
     content = client.get(address).content.decode()

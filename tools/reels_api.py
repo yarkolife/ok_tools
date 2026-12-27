@@ -165,7 +165,7 @@ class ReelEditView(_StudioPage):
 
     template_name = 'tools/reel_studio.html'
     list_name = 'tools:reel_studio'
-    part_script = 'tools/reel_part.js'
+    part_scripts = ('tools/reel_part.js',)
 
     def get_context_data(self, **kwargs):
         """The page starts with the complete state."""
@@ -175,7 +175,7 @@ class ReelEditView(_StudioPage):
         threading.Thread(target=okmq_reel.warmup, daemon=True).start()
         context.update({
             'license': license, 'state': state_of(reels.reel_of(license)),
-            'list_url': reverse(self.list_name), 'part_script': self.part_script,
+            'list_url': reverse(self.list_name), 'part_scripts': self.part_scripts,
             'fields': [
                 ('title', _('Title')), ('author', _('Author')), ('show', _('Show (kicker, optional)')),
                 ('day', _('TV day')), ('time', _('TV time')), ('description', _('Description'))],

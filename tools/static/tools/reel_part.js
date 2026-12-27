@@ -45,6 +45,9 @@
         let timer = null;
         let drawing = 0;
         let dragged = null;       // while the window is pulled along the strip
+        let resting = false;      // the page has folded this up
+        let stripLeft = false;    // and pictures of the strip are still missing
+        const waiting = [];       // who wants to know when the part is ready
 
         const latest = () => (video.seconds ? Math.max(0, video.seconds - SECONDS) : 86400);
         const second = () => {
@@ -66,6 +69,8 @@
             dragged = null;
             const start = page.settings().start;
             Object.assign(start, { mode: 'manual', second: value, length: video.seconds });
+            // A place belongs to the file it was chosen in, also if a better one is added later.
+            page.settings().video = video.id;
             page.changed();
             showPlace();
             load();
@@ -76,7 +81,7 @@
             const total = video.seconds;
             byId('startTime').value = at === null ? '' : clock(at);
             byId('totalTime').textContent = total ? fill(words.ofTotal, { time: clock(total) }) : '';
-            byId('toMiddle').hidden = !total || page.settings().start.mode === 'auto';
+            byId('toMiddle').hidden = page.settings().start.mode === 'auto';
             const strip = byId('strip');
             strip.hidden = !total;
             if (total && at !== null) {
@@ -95,18 +100,54 @@
         }
 
         /* One picture after the other: the network storage is slow with several at once. */
-        async function loadStrip() {
+        async function loadStrip(goOn) {
             const mine = video;
-            const boxes = [...document.querySelectorAll('#strip img')];
-            for (const box of boxes) box.removeAttribute('src');
+            const all = [...document.querySelectorAll('#strip img')];
+            stripLeft = false;
+            if (!goOn) for (const box of all) box.removeAttribute('src');
+            const boxes = all.map((box, number) => [number, box]).filter(([, box]) => !box.hasAttribute('src'));
             if (!mine.seconds) return;
-            for (const [number, box] of boxes.entries()) {
+            for (const [number, box] of boxes) {
                 await new Promise(done => {
                     box.onload = box.onerror = done;
                     box.src = `${page.urls.strip}?video=${mine.id}&frame=${number}`;
                 });
-                if (video !== mine) return;
+                if (video !== mine || resting) {
+                    if (video === mine) stripLeft = true;
+                    return;
+                }
             }
+        }
+
+        // Both controls share one pointer. Safari can take it back to scroll.
+        let grip = null;
+        function track(box, begin, slide, finish, cancel) {
+            const active = event => grip && grip.box === box && grip.id === event.pointerId;
+            box.onpointerdown = event => {
+                if (event.button || grip || event.isPrimary === false) return;
+                grip = { box, id: event.pointerId, from: event.clientX, top: event.clientY,
+                    touch: event.pointerType === 'touch', moved: false };
+                box.setPointerCapture(grip.id);
+                begin(event, grip);
+            };
+            box.onpointermove = event => {
+                if (!active(event)) return;
+                const dx = event.clientX - grip.from;
+                if (grip.touch && !grip.moved && (Math.abs(dx) < 6 || Math.abs(dx) <= Math.abs(event.clientY - grip.top))) return;
+                slide(event, grip, dx);
+            };
+            box.onpointerup = event => {
+                if (!active(event)) return;
+                const last = grip;
+                grip = null;
+                finish(event, last);
+            };
+            box.onpointercancel = box.onlostpointercapture = event => {
+                if (!active(event)) return;
+                const last = grip;
+                grip = null;
+                cancel(last);
+            };
         }
 
         const strip = byId('strip');
@@ -114,14 +155,15 @@
             const box = strip.getBoundingClientRect();
             return (event.clientX - box.left) / box.width * video.seconds - SECONDS / 2;
         };
-        strip.onpointerdown = event => {
-            if (event.button) return;
-            strip.setPointerCapture(event.pointerId);
+        track(strip, (event, drag) => {
+            if (!drag.touch) choose(under(event), false);
+        }, (event, drag) => {
+            drag.moved = true;
             choose(under(event), false);
-        };
-        strip.onpointermove = event => { if (dragged !== null) choose(under(event), false); };
-        strip.onpointerup = () => { if (dragged !== null) choose(dragged, true); };
-        strip.onpointercancel = () => { dragged = null; showPlace(); };
+        }, event => choose(dragged ?? under(event), true), () => {
+            dragged = null;
+            showPlace();
+        });
         const steps = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1, PageDown: -15, PageUp: 15 };
         strip.onkeydown = event => {
             const step = steps[event.key] ?? { Home: -1e9, End: 1e9 }[event.key];
@@ -155,10 +197,70 @@
 
         // ----- the small copy ---------------------------------------------
 
+        let firstTimer = null;
+        let warming = null;
+        let seekTo = null;
+
+        function applySeek() {
+            if (seekTo === null || !player.readyState || warming) return;
+            player.currentTime = seekTo;
+            seekTo = null;
+        }
+
+        function stopWarmup() {
+            clearTimeout(firstTimer);
+            if (!warming) return;
+            player.pause();
+            player.muted = warming.muted;
+            warming = null;
+            applySeek();
+        }
+
+        function warmUp() {
+            clearTimeout(firstTimer);
+            if (loaded && loaded === wanted) firstTimer = setTimeout(() => firstPicture(loaded), 600);
+        }
+
+        // Safari may wait for play() before decoding even the first picture.
+        async function firstPicture(key) {
+            if (key !== wanted || resting || document.hidden || !player.paused || player.readyState >= 2) return;
+            const attempt = { muted: player.muted };
+            warming = attempt;
+            player.muted = true;
+            try {
+                await player.play();
+            } catch {
+                // Autoplay may need a user gesture.
+                if (warming === attempt) stopWarmup();
+                return;
+            }
+            if (warming !== attempt) return;
+            seekTo = seekTo ?? 0;
+            stopWarmup();
+            showFrame();
+        }
+
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+                warmUp();
+                return;
+            }
+            stopWarmup();
+            player.pause();
+        });
+
         function tell(text, bad) {
             byId('partStatus').textContent = text;
             byId('partStatus').classList.toggle('reels-error', Boolean(bad));
         }
+
+        /* What is shown belongs to another part until the new one is there: nobody may change it. */
+        function pause(on) {
+            byId('part').classList.toggle('is-waiting', on);
+            byId('part').inert = on;
+        }
+
+        const tellReady = () => { for (const done of waiting.splice(0)) done(); };
 
         function load() {
             const at = video ? second() : null;
@@ -166,10 +268,13 @@
             if (key === wanted) return;
             wanted = key;
             clearTimeout(timer);
+            seekTo = null;
+            stopWarmup();
             player.pause();
             byId('part').hidden = !key;
-            byId('part').classList.add('is-waiting');
+            pause(true);
             tell(key ? words.preparing : '');
+            if (!key) tellReady();
             if (key) timer = setTimeout(() => fetchPart(key, video.id, at), loaded ? WAIT : 0);
         }
 
@@ -181,17 +286,22 @@
                 if (!response.ok) throw new Error(words.offline);
                 const file = await response.blob();
                 if (key !== wanted) return;
-                if (player.src) URL.revokeObjectURL(player.src);
+                stopWarmup();
+                const previous = player.src;
                 player.src = URL.createObjectURL(file);
+                if (previous) URL.revokeObjectURL(previous);
                 part = answer;
                 loaded = key;
-                byId('part').classList.remove('is-waiting');
+                warmUp();
+                pause(false);
                 byId('wide').style.aspectRatio = `${part.width} / ${part.height}`;
                 tell('');
                 takeShots(id, at);
+                tellReady();
             } catch (error) {
                 if (key !== wanted) return;
                 wanted = '';      // the next change tries again
+                tellReady();
                 tell(error.message, true);
             }
         }
@@ -201,6 +311,7 @@
 
         /* Positions set by hand stay with their shot when the part is moved a little. */
         function takeShots(id, at) {
+            if (grip && grip.box !== strip) grip = null;
             const frame = page.settings().frame;
             shots = part.shots.map(shot => ({ ...shot }));
             const same = frame && Math.abs(frame.second - at) < .02 && frame.shots.length === shots.length
@@ -250,7 +361,9 @@
         /* The draft gets all shots as soon as one was moved, else nothing. */
         function keep() {
             const [id, at] = loaded.split('|').map(Number);
-            page.settings().frame = shots.some(shot => shot.by === 'hand')
+            const moved = shots.some(shot => shot.by === 'hand');
+            if (moved) page.settings().video = id;
+            page.settings().frame = moved
                 ? { video: id, second: at, shots: shots.map(({ at: begin, x, by, path }) => ({ at: begin, x, by, path })) } : null;
             page.changed();
         }
@@ -266,7 +379,10 @@
                 const button = document.createElement('button');
                 button.type = 'button';
                 button.style.flexGrow = end(index) - shot.at;
-                button.onclick = () => { player.currentTime = shot.at + .02; };
+                button.onclick = () => {
+                    seekTo = shot.at + .02;
+                    applySeek();
+                };
                 return button;
             }));
             showFrame();
@@ -300,6 +416,7 @@
         function draw() {
             if (!part || player.readyState < 2) return;
             const [w, h] = [player.videoWidth, player.videoHeight];
+            if (!w || !h) return;
             const [cutWidth, cutHeight] = [Math.min(w, h * 9 / 16), Math.min(h, w * 16 / 9)];
             const x = limit(place() * w - cutWidth / 2, 0, w - cutWidth);
             picture.drawImage(player, x, (h - cutHeight) / 2, cutWidth, cutHeight, 0, 0, canvas.width, canvas.height);
@@ -312,35 +429,45 @@
             drawing = player.paused || player.ended ? 0 : requestAnimationFrame(follow);
         }
 
+        player.onloadedmetadata = applySeek;
         player.onloadeddata = player.onseeked = () => showFrame();
         player.onplay = player.onpause = player.onended = () => {
+            if (warming) return;
             byId('partPlay').textContent = player.paused || player.ended ? words.play : words.pause;
             if (!drawing) follow();
         };
         byId('partPlay').onclick = () => {
+            stopWarmup();
             if (player.paused || player.ended) player.play().catch(error => { if (error.name !== 'AbortError') tell(error.message, true); });
             else player.pause();
         };
 
         const frame = byId('frame');
-        let grip = null;
-        frame.onpointerdown = event => {
-            if (event.button) return;
+        track(frame, (event, drag) => {
+            if (drag.touch) return;
             event.preventDefault();
             frame.focus();
-            frame.setPointerCapture(event.pointerId);
             player.pause();       // else the next shot would be moved
-            grip = { from: event.clientX, x: place(), moved: false };
-        };
-        frame.onpointermove = event => {
-            if (!grip || (!grip.moved && Math.abs(event.clientX - grip.from) < 3)) return;
-            grip.moved = true;
-            move(grip.x + (event.clientX - grip.from) / byId('wide').clientWidth);
-        };
-        frame.onpointerup = frame.onpointercancel = () => {
-            if (grip && grip.moved) keep();
-            grip = null;
-        };
+            drag.x = place();
+        }, (event, drag, dx) => {
+            if (!drag.moved) {
+                if (Math.abs(dx) < 3) return;
+                if (drag.touch) {
+                    player.pause();
+                    drag.x = place();
+                }
+                drag.moved = true;
+                drag.original = shots;
+                shots = shots.map(shot => ({ ...shot }));
+            }
+            move(drag.x + dx / byId('wide').clientWidth);
+        }, (event, drag) => {
+            if (drag.moved) keep();
+        }, drag => {
+            if (!drag.moved) return;
+            shots = drag.original;
+            showFrame();
+        });
         frame.onkeydown = event => {
             const step = { ArrowLeft: -.01, ArrowRight: .01 }[event.key];
             if (!step) return;
@@ -368,6 +495,10 @@
             /* The settings or the video have changed. */
             show(chosen) {
                 const other = !video || !chosen || video.id !== chosen.id;
+                if (other) {
+                    grip = null;
+                    dragged = null;
+                }
                 video = chosen;
                 byId('choose').hidden = !video;
                 byId('startOnly').hidden = Boolean(video);
@@ -383,6 +514,23 @@
                 load();
                 // The same part, but perhaps other positions, for example after discarding.
                 if (part && before && before === wanted) takeShots(video.id, second());
+            },
+            /* Resolves when positions set by hand have gone along with a part moved just now. */
+            ready() {
+                const { frame } = page.settings();
+                const moved = video && frame && wanted && wanted !== loaded && frame.shots.some(shot => shot.by === 'hand');
+                return moved ? new Promise(done => { waiting.push(done); }) : Promise.resolve();
+            },
+            /* Folded up and opened again; a part on its way still arrives. */
+            rest(on) {
+                resting = on;
+                if (on) {
+                    stopWarmup();
+                    player.pause();
+                } else {
+                    if (stripLeft) loadStrip(true);
+                    warmUp();
+                }
             },
             showHook() {
                 const { hook, hook_type: type } = page.settings();

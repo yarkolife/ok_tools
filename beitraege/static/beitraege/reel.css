@@ -33,6 +33,37 @@
 .reel button.reel-card-hook { margin: 0 0 8px; padding: 12px; border-radius: 8px; font-weight: 400; line-height: 1.35; }
 .reel .reel-card-hook small { font-size: 13px; }
 
+/* The part of one's own. */
+.reel details.card > summary { font-size: 18px; color: var(--ink); margin: 0; }
+.reel summary { justify-content: space-between; gap: 12px; list-style: none; }
+.reel summary::-webkit-details-marker { display: none; }
+.reel summary::after { content: ""; flex: none; width: 9px; height: 9px; margin-right: 4px; border: solid var(--ink-2); border-width: 0 2px 2px 0;
+  transform: rotate(45deg); }
+.reel details[open] > summary::after { transform: rotate(-135deg); }
+.reel summary small { display: block; margin-top: 2px; font-weight: 400; font-size: 14px; }
+.reel-when { display: flex; align-items: center; gap: 8px; margin: 10px 0; }
+.reel .reel-when input { width: 96px; flex: none; margin: 0; font-size: 18px; font-weight: 600; text-align: center; }
+.reel-when .meta { white-space: nowrap; }
+.reel .reel-when button { width: auto; margin: 0 0 0 auto; padding: 8px 12px; min-height: 44px; font-size: 14px; }
+.reel .reel-strip { height: 64px; margin: 14px 0; touch-action: pan-y; -webkit-touch-callout: none; -webkit-user-select: none; }
+.reel .reel-strip span { min-width: 14px; }
+.reel #frame { touch-action: pan-y; }
+.reel-steps { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.reel .reel-steps button { min-width: 0; margin: 0; padding: 0; min-height: 44px; font-size: 15px; font-variant-numeric: tabular-nums; }
+.reel .reel-stage { display: block; }
+.reel #wide { max-height: none; }
+.reel #shots button { width: auto; margin: 0; height: 44px; min-height: 0; }
+.reel-both { display: flex; gap: 14px; margin-top: 16px; }
+.reel-both .reel-screen { flex: 0 0 44%; }
+.reel-both > div:last-child { flex: 1; min-width: 0; }
+.reel-both .editor-button { margin: 0 0 8px; padding: 12px 8px; }
+.reel #player { display: block; width: 100%; max-height: 60vh; border-radius: 8px; background: #000; }
+.reel .reel-hooks { margin: 10px 0 0; }
+.reel .reel-hooks:empty { display: none; }
+.reel .reel-hooks button { margin: 0; padding: 12px; font-weight: 400; line-height: 1.35; }
+.reel .reel-badge { display: flex; align-items: center; gap: 10px; min-height: 44px; }
+.reel .reel-badge input { width: 22px; height: 22px; margin: 0; }
+
 /* The one button of the page stays in reach of the thumb. */
 .reel-do { position: sticky; bottom: 0; z-index: 4; margin: 0 -16px 14px; padding: 10px 16px max(12px, env(safe-area-inset-bottom));
   background: var(--bg); border-top: 1px solid var(--line); }
