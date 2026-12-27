@@ -15,7 +15,7 @@ Oben suchen Sie eine Sendung nach Nummer oder Titel. Darunter stehen die Gruppen
 | Gruppe | Was darin steht |
 |---|---|
 | In Arbeit | Reels, die gerade erstellt werden |
-| Reel fehlt | Kommende Sendungen, die ein Reel bekommen sollen, nach denselben Regeln wie die Benachrichtigung. **Vorschläge fertig** heißt: Ausschnitte und Hooks [liegen bereit](#vorschlaege) |
+| Reel fehlt | Kommende Premieren, die ein Reel bekommen sollen. **Vorschläge fertig** heißt: Ausschnitte und Hooks [liegen bereit](#vorschlaege). Wiederholungen stehen hier nur, wenn das in der Tools-Konfiguration eingeschaltet ist oder Vorschläge für sie fertig sind; über die Suche finden Sie jede Sendung |
 | Entwürfe | Angefangene Reels, auch wenn das Erstellen nicht geklappt hat |
 | Fertig | Fertige Reels, das neueste zuerst |
 

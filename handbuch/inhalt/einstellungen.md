@@ -486,6 +486,7 @@ URL und API-Schlüssel eingetragen sind.
 | Ausgabespeicher, Unterverzeichnis | Wohin fertige Reels geschrieben werden. |
 | Tägliche Reel-Erinnerung, Empfänger, Uhrzeit | Morgens eine E-Mail mit den Reels des Tages. Zur selben Uhrzeit werden freigegebene Reels veröffentlicht. |
 | Vorschläge nachts vorbereiten, Beginn und Ende der Nacht | Für kommende Premieren ohne Reel schlägt der Renderer nachts [Ausschnitte und Hooks](../reel-studio/#vorschlaege) vor. Braucht einen Renderer mit Spracherkennung. In dieser Zeit (sonst 19:00 bis 04:00) ist er ausgelastet; Reels, auf die jemand wartet, gehen vor. |
+| Wiederholungen ohne Reel anzeigen | Aus: „Reel fehlt“ zeigt nur Premieren. An: auch Wiederholungen mit Mediathek-Link; nachts werden für sie keine Vorschläge vorbereitet. |
 
 ### Instagram {#instagram}
 

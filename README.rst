@@ -4,7 +4,7 @@ ok_tools
 
 A universal set of tools to support administrative tasks for community media organizations. Originally developed for the Offener Kanal system of Medienanstalt Sachsen-Anhalt, now configurable for any organization.
 
-**Current Version**: 4.121.1
+**Current Version**: 4.122.0
 **Last Updated**: 27 December 2026
 
 Features
@@ -151,7 +151,7 @@ Features
   - **Jobs**: everything the server makes in the background on one page (titles, conversions, slideshows, sound, reels,
     copies) for all staff: waiting, running, failed, interrupted and finished; repeat, cancel while waiting, settle
   - **Reel Studio**: one reel per broadcast, attached to its license; drafts shared by all staff and saved by themselves,
-    a start page (missing, drafts, in work, finished), suggested hooks and rendering in the background, making a finished
+    a start page (missing for premieres and, if wanted, repeats; drafts, in work, finished), suggested hooks and rendering in the background, making a finished
     reel again while the old one stays in place, the previous version kept for 30 days;
     the 15 seconds are chosen on a film strip and watched with sound, and the upright frame is placed by the faces in
     every shot (found on the own server), moves along with a face that moves, or is set by hand;

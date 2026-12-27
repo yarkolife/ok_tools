@@ -611,14 +611,19 @@ def clean_up() -> int:
 # The start page
 # ---------------------------------------------------------------------------
 
-def missing_numbers() -> list[int]:
-    """Coming broadcasts without a reel, by the rules of the notification."""
+def missing_numbers(repeats: bool = True) -> list[int]:
+    """Coming broadcasts without a reel, by the rules of the notification; maybe premieres only."""
     try:
         from notifications import config
         from notifications import registry
+        from notifications.event_types import REEL_SCOPE_PARAM
+        from notifications.event_types import REEL_SCOPE_PREMIERES
 
         code = 'media_files.missing_reel'
-        found = registry.get_check(code)(config.get_params(code))
+        params = config.get_params(code)
+        if not repeats:
+            params = {**params, REEL_SCOPE_PARAM.name: REEL_SCOPE_PREMIERES}
+        found = registry.get_check(code)(params)
     except Exception:
         logger.exception('Could not look for broadcasts without a reel')
         return []

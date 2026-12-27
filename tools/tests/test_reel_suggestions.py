@@ -18,6 +18,7 @@ from django.utils import timezone
 from licenses.models import License
 from tools.models import Reel
 from tools.models import ReelPreparation
+from tools.models import ToolsConfig
 from tools.services import jobs
 from tools.services import okmq_reel
 from tools.services import reel_search
@@ -216,6 +217,32 @@ def test_only_premieres_without_a_reel(config, broadcast, video):
         Contribution.objects.all().delete()
         _file(config, '19082_Reel_261113.mp4', number=19082, is_preview=True)
         assert night.coming() == []
+
+
+def test_repeats_are_listed_only_if_wanted(switched_on, broadcast, video, staff, client):
+    from contributions.models import Contribution
+    from notifications import org
+
+    License.objects.filter(pk=broadcast.pk).update(mediathek_url='https://media.example.org/w/1')
+    plan = _plan(timezone.localdate() + timedelta(days=2), 19082)
+    plan.json_plan = {**plan.json_plan, 'planned': True}
+    plan.save()
+
+    def listed():
+        cache.clear()
+        page = client.get(reverse('tools:reel_studio'))
+        return [row['number'] for row in page.context['missing']]
+
+    with mock.patch.object(org, 'own_license_numbers', return_value={19082}):
+        assert listed() == [19082]
+        Contribution.objects.create(
+            license=broadcast, broadcast_date=timezone.make_aware(datetime(2026, 1, 1, 18)), live=False)
+        assert reels.missing_numbers() == [19082] and listed() == []
+        ToolsConfig.objects.update(reel_list_repeats=True)
+        assert listed() == [19082]
+        ToolsConfig.objects.update(reel_list_repeats=False)
+        _done(broadcast, video)
+        assert listed() == [19082]
 
 
 @pytest.mark.parametrize('state', [{'planned': True}, {'draft': True}, {'draft': True, 'planned': False}, {}])
