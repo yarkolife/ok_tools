@@ -91,7 +91,8 @@ def candidates(words, length: float) -> list[dict]:
             if (one['end'] - first['start'] > LONGEST or not one['whole'] or one['sure'] < UNSURE
                     or number > index and one['start'] - sentences[number - 1]['end'] > 2.5):
                 break
-            if one['end'] - first['start'] >= SHORTEST:
+            # "Why?" at the very end leaves out the answer; a whole question may well end a reel.
+            if one['end'] - first['start'] >= SHORTEST and not (one['text'].endswith('?') and one['words'] <= 3):
                 last = number
         if last is None or sentences[last]['end'] > high:
             continue
@@ -105,6 +106,30 @@ def candidates(words, length: float) -> list[dict]:
         if len(chosen) < MOST and all(abs(one['second'] - other['second']) >= apart for other in chosen):
             chosen.append(one)
     return sorted(chosen, key=lambda one: one['second'])
+
+
+def _joined(text: str) -> str:
+    return re.sub(r'[\W_]+', '', text.lower())
+
+
+def _long_words(text: str) -> list[str]:
+    return re.findall(r'[^\W\d_]{4,}', text.lower())
+
+
+def doubtful(text: str, again: str) -> list[str]:
+    """Words that were understood differently when listened to again.
+
+    How sure the recogniser says it is does not show its mistakes; that it
+    hears a wrong word differently the second time does.
+    """
+    second = _joined(again)
+    return list(dict.fromkeys(word for word in _long_words(text) if word not in second)) if second else []
+
+
+def leans_on_doubt(line: str, doubt: list[str], again: str, about: str) -> bool:
+    """Whether a hook uses a word that may be wrong; title and description are right."""
+    known = _joined(f'{again} {about}')
+    return any(word not in known and any(word in one or one in word for one in doubt) for word in _long_words(line))
 
 
 # ---------------------------------------------------------------------------

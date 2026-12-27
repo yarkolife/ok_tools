@@ -71,6 +71,19 @@
             return button;
         }
 
+        /* Words understood differently the second time are underlined. */
+        function spoken(part) {
+            const line = element('p');
+            for (const piece of part.text.split(/([\p{L}]+)/u)) {
+                if ((part.doubt || []).includes(piece.toLowerCase())) {
+                    const word = element('u', '', piece);
+                    word.title = words.doubt;
+                    line.append(word);
+                } else line.append(piece);
+            }
+            return line;
+        }
+
         function card(part, index, found) {
             const box = element('article', 'reel-card');
             const side = element('div', 'reel-card-side');
@@ -79,7 +92,7 @@
             choices.push([box, part, null]);
             side.append(picture(part, index, found), take);
             const text = element('div', 'reel-card-text');
-            text.append(element('b', '', `${clock(part.second)}${part.face < 0.1 ? ` · ${words.noFace}` : ''}`), element('p', '', part.text));
+            text.append(element('b', '', `${clock(part.second)}${part.face < 0.1 ? ` · ${words.noFace}` : ''}`), spoken(part));
             const hooks = part.hooks || [];
             text.append(...hooks.slice(0, open.has(index) ? hooks.length : SHOWN).map(hook => hookButton(part, hook, found)));
             if (hooks.length > SHOWN && !open.has(index)) {
@@ -111,6 +124,7 @@
                         done: found.doubtful ? words.suggestDoubt : words.suggestDone }[found.status] || '';
             byId('suggestNote').classList.toggle('is-warning', Boolean(found.doubtful || found.status === 'failed'));
             byId('suggestCheck').hidden = !found.parts.length;
+            byId('suggestDoubt').hidden = !found.parts.some(part => (part.doubt || []).length);
             cards.replaceChildren(...(found.moved ? [] : found.parts.map((part, index) => card(part, index, found))));
             const again = byId('suggestAgain');
             again.hidden = found.on === false || found.status === 'waiting' || found.status === 'working';

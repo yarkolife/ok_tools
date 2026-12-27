@@ -89,7 +89,7 @@
             <h3>{% trans 'Suggestions' %}</h3>
             <p id="suggestNote" class="editor-hint" role="status"></p>
             <div id="suggestCards" class="reel-cards"></div>
-            <p id="suggestCheck" class="editor-hint" hidden>{% trans 'Recognised automatically. Please check the wording and the names.' %}</p>
+            <p id="suggestCheck" class="editor-hint" hidden>{% trans 'Recognised automatically. Please check the wording and the names.' %} <span id="suggestDoubt" hidden>{% trans 'Underlined words may be wrong.' %}</span></p>
             <button type="button" class="editor-button" id="suggestAgain" hidden></button>
         </div>
         <div id="choose" hidden>
@@ -226,6 +226,7 @@ window.reelWords = {
     take: "{% filter escapejs %}{% trans 'Take this part' %}{% endfilter %}",
     listen: "{% filter escapejs %}{% trans 'Watch this part' %}{% endfilter %}",
     more: "{% filter escapejs %}{% trans 'More hooks' %}{% endfilter %}",
+    doubt: "{% filter escapejs %}{% trans 'Understood differently when listened to again' %}{% endfilter %}",
     noFace: "{% filter escapejs %}{% trans 'no face' %}{% endfilter %}",
     sureRestore: "{% filter escapejs %}{% trans 'Bring back the previous version? The current one is kept in its place.' %}{% endfilter %}",
     sureDiscard: "{% filter escapejs %}{% trans 'Discard the changes and go back to the settings of the finished reel?' %}{% endfilter %}",

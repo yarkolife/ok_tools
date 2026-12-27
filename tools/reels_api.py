@@ -15,12 +15,12 @@ from .services import reel_search
 from .services import reel_suggestions
 from .services import reels
 from .views import _reel_studio_configured
+from .views import _serve_file_with_range
 from .views import check_tools_enabled
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.contrib.auth.mixins import UserPassesTestMixin
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.http import FileResponse
 from django.http import Http404
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
@@ -306,7 +306,7 @@ class ReelPartView(_ReelVideoView):
         """The small copy itself."""
         video = self.video(request.GET.get('video'))
         file = reel_parts.part_of(video.full_path, self.second(video, request.GET.get('second')))[0]
-        return FileResponse(open(file, 'rb'), content_type='video/mp4')
+        return _serve_file_with_range(request, file)     # Safari plays nothing without ranges
 
 
 class ReelSuggestionsView(_ReelAPIView):

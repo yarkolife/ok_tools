@@ -111,6 +111,39 @@ def test_weak_and_doubtful_parts():
     assert reel_search.candidates([], 600) == []
 
 
+def test_a_part_does_not_end_with_a_bare_why():
+    part, = reel_search.candidates(say(100, *STORY, 'Wirklich warum?'), 600)
+    assert part['text'] == ' '.join(STORY)
+    part, = reel_search.candidates(say(100, *STORY, 'Was sagte die Oma dazu?'), 600)
+    assert part['text'].endswith('dazu?')
+
+
+def test_words_understood_differently_the_second_time():
+    text, again = 'Wo war denn die Musterdatanne? Der Baum ist da.', 'Wo war denn die Musterdorf-Tanne? Der Baum ist da.'
+    doubt = reel_search.doubtful(text, again)
+    assert doubt == ['musterdatanne']
+    assert reel_search.doubtful(text, '') == []
+
+    def leans(line, about=''):
+        return reel_search.leans_on_doubt(line, doubt, again, about)
+
+    assert leans('„Wo war denn die Musterdatanne?“') and leans('Alle suchen Musterdatannen')
+    assert not leans('Wer hat die Tanne gefunden?') and not leans('Der Baum ist wieder da')
+    assert not leans('Die Musterdatanne', about='Die Musterdatanne im Garten')
+
+
+def test_hooks_with_a_doubtful_word_are_left_out(switched_on, broadcast, video, renderer):
+    first = {'status': 'done', 'words': say(100, *STORY), 'until': 600, 'last': True}
+    renderer.get.side_effect = [first, {'status': 'done', 'words': say(100, STORY[0], 'Einmal rollte der Zweig.')}]
+    renderer.choose.return_value = [0]
+    with _wanted(19082):
+        night.work()
+        night.work()
+    part, = ReelPreparation.objects.get().parts
+    assert 'teig' in part['doubt'] and 'kuchen' not in part['doubt']
+    assert [hook['zeile1'] for hook in part['hooks']] == ['Wer backt hier?']
+
+
 def test_parts_are_spread_over_the_broadcast():
     words = [word for number in range(60) for word in say(60 + number * 13, *STORY)]
     found = [one['second'] for one in reel_search.candidates(words, 900)]
@@ -210,18 +243,19 @@ def test_a_night_from_the_video_to_the_hooks(switched_on, broadcast, video, rend
     # Nothing is done twice.
     with _wanted(19082):
         assert night.work() == 'nothing'
-    assert renderer.start.call_count == 1
+    assert [call.kwargs for call in renderer.start.call_args_list] == [{}, {'urgent': True}, {'urgent': True}]
 
 
 def test_an_interrupted_night_goes_on_where_it_stopped(switched_on, broadcast, video, renderer):
     renderer.get.side_effect = [
         {'status': 'done', 'words': say(100, *STORY), 'until': 320, 'last': False},
         okmq_reel.OkmqUnknown('restarted'),
-        {'status': 'done', 'words': [], 'until': 600, 'last': True}]
+        {'status': 'done', 'words': [], 'until': 600, 'last': True},
+        {'status': 'error'}]
     with _wanted(19082):
         for _minute in range(4):
             night.work()
-    assert [call.args[1] for call in renderer.start.call_args_list] == [0, 320, 320]
+    assert [call.args[1] for call in renderer.start.call_args_list][:3] == [0, 320, 320]
     assert ReelPreparation.objects.get().status == 'done'
 
 
@@ -251,7 +285,7 @@ def test_three_failures_in_a_row(switched_on, broadcast, video, renderer):
         store_in_ok_media_library=True)
     _file(switched_on, '19083_Andere.mp4', number=19083, duration=timedelta(minutes=10))
     broken = okmq_reel.OkmqJobError('sound cannot be read')
-    renderer.start.side_effect = lambda path, *rest: 'job1' if '19083' in path else (_ for _ in ()).throw(broken)
+    renderer.start.side_effect = lambda path, *rest, **options: 'job1' if '19083' in path else (_ for _ in ()).throw(broken)
     with _wanted(19082, 19083):
         night.work()
         night.work()
@@ -327,13 +361,24 @@ def test_what_the_page_shows(switched_on, broadcast, video, staff, client):
     _done(broadcast, video)
     found = _state(client)
     assert (found['status'], found['video'], found['moved']) == ('done', video.pk, False)
-    assert found['parts'] == [{'second': 99.9, 'end': 111, 'text': STORY[0], 'face': 1., 'hooks': []}]
+    assert found['parts'] == [{'second': 99.9, 'end': 111, 'text': STORY[0], 'face': 1., 'hooks': [], 'doubt': None}]
     picture = client.get(reverse('tools:api_reel_suggestions', args=[19082]), {'part': 0})
     assert picture.content == b'ABC'
     assert client.get(reverse('tools:api_reel_suggestions', args=[19082]), {'part': 1}).status_code == 404
     with mock.patch.object(reels, 'missing_numbers', return_value=[19082]):
         row, = client.get(reverse('tools:reel_studio')).context['missing']
     assert row['ready'] is True
+
+
+def test_safari_gets_the_part_in_ranges(switched_on, broadcast, video, staff, client, tmp_path):
+    from tools.services import reel_parts
+
+    file = tmp_path / 'part.mp4'
+    file.write_bytes(b'0123456789')
+    with mock.patch.object(reel_parts, 'part_of', return_value=(file, {})):
+        answer = client.get(
+            reverse('tools:api_reel_part', args=[19082]), {'video': video.pk, 'second': 5}, HTTP_RANGE='bytes=0-1')
+    assert (answer.status_code, answer['Content-Range'], answer['Content-Type']) == (206, 'bytes 0-1/10', 'video/mp4')
 
 
 def test_only_staff(switched_on, broadcast, video, client, user):

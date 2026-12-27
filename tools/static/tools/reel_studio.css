@@ -92,6 +92,7 @@ video.reel-card-picture { width: 100%; aspect-ratio: 16 / 9; object-fit: contain
   background: rgba(0, 0, 0, .6); text-align: center; }
 .reel-card-text { flex: 1; min-width: 0; font-size: 14px; }
 .reel-card-text p { margin: 4px 0 10px; color: var(--ok-ink-3, #666); font-size: 13px; overflow-wrap: anywhere; }
+.reel-card-text u { text-decoration: underline wavy var(--ok-warning-ink, #8a4b00); text-underline-offset: 3px; }
 .reel-card-hook { display: block; width: 100%; margin: 0 0 6px; padding: 7px 10px; border: 1px solid var(--ok-line-2, #ced4da); border-radius: 6px;
   font: inherit; text-align: left; background: var(--ok-surface, #fff); color: var(--ok-ink, #333); cursor: pointer; overflow-wrap: anywhere; }
 .reel-card-hook:hover { background: var(--ok-surface-2, #f1f3f5); }

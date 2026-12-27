@@ -115,9 +115,13 @@ def is_busy() -> bool:
     return bool(health.get("busy") or health.get("queue"))
 
 
-def start_speech(video: str, start: float, length: float) -> str:
-    """Have a section of a video recognised; returns the job id."""
-    return _post("/api/speech", {"video": video, "start": start, "length": length}, 60)["job_id"]
+def start_speech(video: str, start: float, length: float, urgent: bool = False) -> str:
+    """Have a section of a video recognised; returns the job id.
+
+    ``urgent`` is for some seconds only and comes before everything else.
+    """
+    return _post("/api/speech", {
+        "video": video, "start": start, "length": length, "urgent": urgent}, 60)["job_id"]
 
 
 def get_speech(job_id: str) -> dict:

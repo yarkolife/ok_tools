@@ -1,3 +1,13 @@
+2026-12-27 (Version 4.120.1)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: keine Änderung
+
+* Fixed: suggested hooks could contain words the speech recognition had got wrong. The chosen parts are now listened to a second time; words understood differently are underlined on the card, and hooks that use them are left out.
+* Fixed: a suggested part could end with a bare question like *Warum?* without the answer. It now ends one sentence earlier.
+* Fixed: the 15 seconds of a suggestion could not be played on an iPhone. The video is now sent in ranges, as Safari needs it.
+
 2026-12-27 (Version 4.120.0)
 ============================
 

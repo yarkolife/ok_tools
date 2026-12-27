@@ -5966,3 +5966,9 @@ msgstr "Weitere Hooks"
 
 msgid "no face"
 msgstr "kein Gesicht"
+
+msgid "Underlined words may be wrong."
+msgstr "Unterstrichene Wörter sind unsicher."
+
+msgid "Understood differently when listened to again"
+msgstr "Beim zweiten Anhören anders verstanden"

@@ -104,6 +104,7 @@ erstellt oder veröffentlicht.
 
 !!! warning "Wortlaut und Namen prüfen"
     Der Text wird automatisch erkannt. Namen und Zitate können falsch geschrieben sein.
+    **Unterstrichene** Wörter hat das Programm beim zweiten Anhören anders verstanden.
     Hören Sie den Ausschnitt an, bevor Sie einen Hook übernehmen.
 
 Wird in einem Video kaum gesprochen, gibt es keine Vorschläge. Wurde das Video

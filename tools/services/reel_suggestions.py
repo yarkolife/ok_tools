@@ -38,6 +38,8 @@ KEEP_AFTER = timedelta(days=30)       # after the broadcast
 SAME_LENGTH = .5                      # seconds
 CARD_FIELDS = ('second', 'end', 'text', 'face', 'picture', 'loud')
 
+LISTEN_AGAIN_SECONDS = 180            # wait at most so long for the second listening
+
 AGAIN, WAIT = 'again', 'wait'
 
 
@@ -216,6 +218,12 @@ def _step(one: ReelPreparation) -> str:
             one.parts = _choose(one)
             one.save(update_fields=['parts'])
         return AGAIN
+    unsure = next((part for part in one.parts if 'doubt' not in part), None)
+    if unsure:
+        unsure['again'] = _listen_again(one, unsure)
+        unsure['doubt'] = reel_search.doubtful(unsure['text'], unsure['again'])
+        one.save(update_fields=['parts'])
+        return AGAIN
     for turn, part in enumerate(one.parts):
         if 'hooks' not in part:
             part['hooks'] = _hooks(one, part, turn)
@@ -280,6 +288,26 @@ def _listen(one: ReelPreparation) -> str:
     return WAIT
 
 
+def _listen_again(one: ReelPreparation, part: dict) -> str:
+    """What is understood in a chosen part the second time, '' if that does not work."""
+    video = _file(one)
+    try:
+        job = okmq_reel.start_speech(
+            okmq_reel.share_relative_path(video.file_path, video.storage_location),
+            part['second'], part['end'] - part['second'] + .3, urgent=True)
+        stop = time.monotonic() + LISTEN_AGAIN_SECONDS
+        while time.monotonic() < stop:
+            answer = okmq_reel.get_speech(job)
+            if answer['status'] == 'done':
+                return ''.join(word[2] for word in answer.get('words') or []).strip()
+            if answer['status'] == 'error':
+                break
+            time.sleep(2)
+    except okmq_reel.OkmqError as error:
+        logger.info('Part of %s not listened to again: %s', one.license.number, error)
+    return ''                 # the part is usable all the same
+
+
 def _choose(one: ReelPreparation) -> list[dict]:
     """The best parts, the best one first."""
     # Dark pictures and titles only if there is nothing else.
@@ -309,7 +337,10 @@ def _hooks(one: ReelPreparation, part: dict, turn: int) -> list[dict]:
         return []             # the part is good without hooks as well
     return [
         {**hook, 'type': given['hook_type'] if given.get('hook_type') in okmq_reel.HOOK_TYPES else 'sachlich'}
-        for given in found for hook in [reels._hook(given)] if hook]
+        for given in found for hook in [reels._hook(given)]
+        if hook and not reel_search.leans_on_doubt(
+            f"{hook['zeile1']} {hook['zeile2']}", part.get('doubt') or [], part.get('again') or '',
+            f"{texts['title']} {texts['description']}")]
 
 
 # ---------------------------------------------------------------------------
@@ -339,7 +370,7 @@ def state_of(license) -> dict | None:
         'video': video.pk if video else None, 'doubtful': one.doubtful,
         'moved': bool(video) and abs(reels.seconds_of(video) - one.length) > SAME_LENGTH,
         'made': one.finished_at.isoformat() if one.finished_at else '',
-        'parts': [{key: part.get(key) for key in ('second', 'end', 'text', 'face', 'hooks')} for part in one.parts or []]
+        'parts': [{key: part.get(key) for key in ('second', 'end', 'text', 'face', 'hooks', 'doubt')} for part in one.parts or []]
         if video else []}
 
 
