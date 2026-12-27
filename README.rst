@@ -4,7 +4,7 @@ ok_tools
 
 A universal set of tools to support administrative tasks for community media organizations. Originally developed for the Offener Kanal system of Medienanstalt Sachsen-Anhalt, now configurable for any organization.
 
-**Current Version**: 4.125.0
+**Current Version**: 4.126.0
 **Last Updated**: 27 December 2026
 
 Features
@@ -155,7 +155,7 @@ Features
     reel again while the old one stays in place, the previous version kept for 30 days;
     the 15 seconds are chosen on a film strip and watched with sound, and the upright frame is placed by the faces in
     every shot (found on the own server), moves along with a face that moves, or is set by hand;
-    for coming premieres (and, if wanted, repeats) up to five parts with hooks are suggested, prepared at night (or at once by day) from what is said in the video; hooks for a part of one's own follow what is said there
+    for coming premieres (and, if wanted, repeats) up to five parts with hooks are suggested, prepared at night (or at once by day) from what is said in the video, for concerts and dance also by sound and picture; hooks for a part of one's own follow what is said there
     (optional, needs a renderer with speech recognition);
     reels can also be made on the phone, in the tab *Reels* of the post app, with suggestions or a part of one's own
   - **Instagram posting**: every rendered reel becomes a post draft (caption template, broadcast time, collab accounts of

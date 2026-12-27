@@ -112,10 +112,14 @@ erstellt oder veröffentlicht.
     **Unterstrichene** Wörter hat das Programm beim zweiten Anhören anders verstanden.
     Hören Sie den Ausschnitt an, bevor Sie einen Hook übernehmen.
 
-Wird in einem Video kaum gesprochen, gibt es keine Vorschläge. Wurde das Video
-ersetzt, sucht OK-Tools die Stellen im neuen; steht dort **Stelle bitte prüfen**, hat
-das nicht sicher geklappt. Der erkannte Text bleibt auf den eigenen Servern und wird
-30 Tage nach der Sendung gelöscht.
+Bei Konzerten, Tanz und Shows findet OK-Tools auch Ausschnitte ohne Sprache.
+Dafür achtet es auf Lautstärke, Bewegung und Gesichter. Auf der Karte steht
+**Musik**. Die Hooks entstehen aus Titel und Beschreibung der Sendung: Je genauer die
+Beschreibung, desto besser die Hooks.
+
+Wurde das Video ersetzt, sucht OK-Tools die Stellen im neuen. Steht dort
+**Stelle bitte prüfen**, hat das nicht sicher geklappt. Der erkannte Text bleibt auf
+den eigenen Servern und wird 30 Tage nach der Sendung gelöscht.
 
 ### Mit dem Handy {#handy}
 

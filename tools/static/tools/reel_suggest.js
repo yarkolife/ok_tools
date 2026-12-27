@@ -93,8 +93,12 @@
             choices.push([box, part, null]);
             side.append(picture(part, index, found), take);
             const text = element('div', 'reel-card-text');
-            text.append(element('b', '', `${clock(part.second)}${part.face < 0.1 ? ` · ${words.noFace}` : ''}`), spoken(part));
             const hooks = part.hooks || [];
+            const heading = [clock(part.second)];
+            if (part.music) heading.push(words.music);
+            if (part.face < 0.1) heading.push(words.noFace);
+            text.append(element('b', '', heading.join(' · ')));
+            text.append(part.music ? element('p', '', hooks.length ? words.musicHooks : words.musicFound) : spoken(part));
             text.append(...hooks.slice(0, open.has(index) ? hooks.length : SHOWN).map(hook => hookButton(part, hook, found)));
             if (hooks.length > SHOWN && !open.has(index)) {
                 const more = element('button', 'editor-button', `${words.more} (${hooks.length - SHOWN})`);
@@ -129,7 +133,7 @@
             if (!found) return;
             byId('suggestNote').textContent = note(found);
             byId('suggestNote').classList.toggle('is-warning', Boolean(found.doubtful || found.status === 'failed'));
-            byId('suggestCheck').hidden = !found.parts.length;
+            byId('suggestCheck').hidden = !found.parts.some(part => !part.music);
             byId('suggestDoubt').hidden = !found.parts.some(part => (part.doubt || []).length);
             again.hidden = found.on === false || running(found);
             again.textContent = found.status ? words.suggestAgain : words.suggestAsk;

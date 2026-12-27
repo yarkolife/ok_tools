@@ -1653,6 +1653,8 @@ class ReelPreparation(models.Model):
     heard = models.BooleanField(default=False)
     speech_job = models.CharField(max_length=64, blank=True, default='')
     speech_since = models.DateTimeField(null=True, blank=True)
+    # How it sounds: [[loudness, music], ...] for every second, only while it is needed.
+    sound = models.JSONField(default=list, blank=True)
     candidates = models.JSONField(null=True, blank=True)
     parts = models.JSONField(null=True, blank=True)
     errors = models.PositiveSmallIntegerField(default=0)

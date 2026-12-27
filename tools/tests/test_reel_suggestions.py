@@ -34,7 +34,7 @@ pytestmark = [
         not (installed.is_installed('media_files') and installed.is_installed('planung')),
         reason='needs media_files and planung'),
 ]
-SEEN = {'face': 1., 'bad': False, 'cut': False, 'picture': 'QUJD', 'loud': [1, 2]}
+SEEN = {'face': 1., 'bad': False, 'cut': False, 'motion': 5., 'picture': 'QUJD', 'loud': [1, 2]}
 GIVEN = [{'zeile1': 'Wer backt hier?', 'zeile2': 'Backen in Musterdorf', 'quote': False, 'hook_type': 'frage'},
          {'zeile1': '„Der Teig lief davon“', 'zeile2': 'Backen in Musterdorf', 'quote': True, 'hook_type': 'emotion'}]
 
@@ -70,6 +70,18 @@ def switched_on(config):
     return config
 
 
+def _quiet(_path, _start, seconds, strict=True):
+    return [[50, 0]] * int(seconds)
+
+
+def _plays(*spans):
+    """A sound with music in these seconds; the later ones are louder."""
+    def sound(_path, start, seconds, strict=True):
+        return [next(([70 + first / 100, 4] for first, last in spans if first <= second < last), [55, 0])
+                for second in range(int(start), int(start + seconds))]
+    return sound
+
+
 @pytest.fixture
 def renderer():
     """The renderer with speech recognition and language model."""
@@ -78,9 +90,11 @@ def renderer():
             mock.patch.object(okmq_reel, 'get_speech') as get, \
             mock.patch.object(okmq_reel, 'choose_parts', return_value=[1, 0]) as choose, \
             mock.patch.object(okmq_reel, 'hooks_for_part', return_value=GIVEN) as hooks, \
+            mock.patch.object(reel_search, 'sound_of', side_effect=_quiet) as sound, \
+            mock.patch.object(reel_search, 'begin', side_effect=lambda _path, second: second + .5), \
             mock.patch.object(reel_search, 'seen', return_value=SEEN) as seen:
         get.return_value = {'status': 'done', 'words': say(100, *STORY) + say(300, *STORY[::-1]), 'until': 600, 'last': True}
-        yield mock.Mock(start=start, get=get, choose=choose, hooks=hooks, seen=seen)
+        yield mock.Mock(start=start, get=get, choose=choose, hooks=hooks, seen=seen, sound=sound)
 
 
 def _wanted(*numbers):
@@ -393,6 +407,150 @@ def test_too_little_speech(switched_on, broadcast, video, renderer):
     assert ReelPreparation.objects.get().status == 'empty'
 
 
+# ----- music, dance, theatre ---------------------------------------------------------
+
+def test_a_concert_gets_parts_with_music(switched_on, broadcast, video, renderer):
+    renderer.get.return_value = {'status': 'done', 'words': say(100, 'La la la.'), 'until': 600, 'last': True}
+    renderer.sound.side_effect = _plays((30, 200), (220, 540))
+    with _wanted(19082):
+        night.work()
+        night.work()
+    one = ReelPreparation.objects.get()
+    assert (one.status, one.sound, one.candidates) == ('done', [], None)
+    assert len(one.parts) == 5 and all(part['music'] and part['text'] == '' for part in one.parts)
+    assert all(part['end'] - part['second'] == 15 and part['second'] % 1 == .5 for part in one.parts)
+    # The model does not choose among sounds. It writes hooks once, and nobody says the sentence of a quotation.
+    assert not renderer.choose.called and renderer.hooks.call_count == 1
+    assert broadcast.description in renderer.hooks.call_args.args[2]
+    assert [hook['zeile1'] for part in one.parts for hook in part['hooks']] == ['Wer backt hier?'] * 5
+
+
+def test_words_and_music_share_the_places(switched_on, broadcast, video, renderer):
+    renderer.sound.side_effect = _plays((30, 90), (130, 280), (330, 540))
+    with _wanted(19082):
+        night.work()
+        night.work()
+    parts = ReelPreparation.objects.get().parts
+    assert [part['music'] for part in parts] == [True] * 3 + [False] * 2
+    assert renderer.choose.call_args.args[3] == 2
+
+
+def test_a_little_music_changes_nothing(switched_on, broadcast, video, renderer):
+    renderer.sound.side_effect = _plays((30, 90))
+    with _wanted(19082):
+        night.work()
+        night.work()
+    assert [part['music'] for part in ReelPreparation.objects.get().parts] == [False, False]
+
+
+def test_a_song_is_not_quoted_but_somebody_talking_to_music_is():
+    sound = _plays((0, 600))('', 0, 600)
+    slow = [[100 + number * 1.2, 101 + number * 1.2, word, -.2] for number, word in enumerate(
+        ' Der Teig rollt leise durch die Nacht und lacht.'.replace(' ', '| ').split('|')[1:])]
+    part = {'second': 99.9, 'end': 111.}
+    assert reel_search.is_sung(part, sound, slow)
+    talk = [[100 + number * .4, 100.3 + number * .4, ' Wort', -.2] for number in range(30)]
+    assert not reel_search.is_sung(part, sound, talk)
+    assert not reel_search.is_sung(part, _quiet('', 0, 600), slow) and not reel_search.is_sung(part, [], slow)
+
+
+def test_a_video_whose_sound_ends_early(switched_on, broadcast, video, renderer):
+    renderer.sound.side_effect = lambda *_args, **_more: []
+    with _wanted(19082):
+        night.work()
+        night.work()
+    assert ReelPreparation.objects.get().status == 'done'
+
+
+def test_a_sound_that_cannot_be_read_costs_only_the_music(switched_on, broadcast, video, renderer):
+    def broken(_path, _start, seconds, strict=True):
+        if strict:
+            raise night.PartError('broken')
+        return []
+    renderer.sound.side_effect = broken
+    with _wanted(19082):
+        for _minute in range(4):
+            night.work()
+            ReelPreparation.objects.update(retry_at=None)
+    one = ReelPreparation.objects.get()
+    assert (one.status, len(one.parts)) == ('done', 2)
+
+
+def test_the_sound_is_never_longer_than_the_video(switched_on, broadcast, video, renderer):
+    type(video).objects.filter(pk=video.pk).update(duration=timedelta(seconds=650))
+    one = ReelPreparation.objects.create(license=broadcast, status='working', heard=True, video=video.pk, length=650)
+    renderer.sound.side_effect = lambda *_args, **_more: [[50, 0]] * 600
+    for expected in (600, 650):
+        night._step(one)
+        assert len(one.sound) == expected
+
+
+def test_five_parts_even_if_the_model_names_more(switched_on, broadcast, video, renderer):
+    renderer.get.return_value['words'] = [word for start in range(40, 520, 60) for word in say(start, *STORY)]
+    renderer.choose.return_value = list(range(8))
+    with _wanted(19082):
+        night.work()
+        night.work()
+    assert len(ReelPreparation.objects.get().parts) == 5
+
+
+def test_music_at_the_very_end_counts_and_its_begin_may_move():
+    sound = [[70, 4] if 78 <= second < 97 else [30, 0] for second in range(100)]
+    _share, found = reel_search.music(sound, [], 100)
+    assert found and all(78 <= part['second'] and part['end'] + 2 <= 97 for part in found)
+
+
+def test_music_without_talk_beside_it_is_better():
+    sound = [[70, 4]] * 300
+    talk = [[second + part, second + part + .4, ' Wort', -.2] for second in range(100, 105) for part in (0, .5)]
+    _share, found = reel_search.music(sound, talk, 300)
+    assert len(found) > 5
+    # Nobody talks in a part or right before it.
+    assert all(part['end'] <= 100 or part['second'] - 3 >= 105 for part in found)
+
+
+def test_sound_that_begins_later_stays_in_its_place(tmp_path):
+    ffmpeg('-f', 'lavfi', '-i', 'testsrc2=s=160x90:r=25:d=20', '-itsoffset', '10', '-f', 'lavfi', '-i', 'sine=500:d=10',
+           '-map', '0:v', '-map', '1:a', tmp_path / 'late.mp4')
+    loud = [one[0] for one in reel_search.sound_of(str(tmp_path / 'late.mp4'), 0, 20)]
+    assert len(loud) == 20 and max(loud[:9]) < 10 < min(loud[11:19])
+    ffmpeg('-i', tmp_path / 'late.mp4', '-an', '-c', 'copy', tmp_path / 'mute.mp4')
+    assert reel_search.sound_of(str(tmp_path / 'mute.mp4'), 0, 20) == []
+    (tmp_path / 'broken.mp4').write_bytes(b'nothing')
+    with pytest.raises(night.PartError):
+        reel_search.sound_of(str(tmp_path / 'broken.mp4'), 0, 20)
+    assert reel_search.sound_of(str(tmp_path / 'broken.mp4'), 0, 20, strict=False) == []
+
+
+def test_a_preparation_begun_before_the_update_goes_on(switched_on, broadcast, video, renderer):
+    old = {key: value for key, value in SEEN.items() if key != 'motion'}
+    ReelPreparation.objects.create(
+        license=broadcast, status='working', heard=True, video=video.pk, length=600, until=600, words=say(100, *STORY),
+        candidates=[{'second': 99.9, 'end': 111, 'text': STORY[0], 'score': 5, **old}])
+    with _wanted(19082):
+        night.work()
+    one = ReelPreparation.objects.get()
+    assert one.status == 'done' and not renderer.sound.called
+
+
+def test_tones_talk_and_applause_sound_different(tmp_path):
+    chord = '+'.join(f'0.1*sin({number}*2*PI*t)' for number in (262, 330, 392, 523, 660))
+    # Syllables: a tone that moves all the time, with pauses.
+    voice = '0.5*sin(2*PI*(200*t+40*sin(3*t)*sin(7*t)))*gt(sin(2*PI*3*t),0)'
+    for name, source in (('chord', f'aevalsrc={chord}:s=44100:d=20'), ('voice', f"aevalsrc='{voice}':s=44100:d=20"),
+                         ('applause', 'anoisesrc=d=20:c=white:a=0.3:r=44100')):
+        ffmpeg('-f', 'lavfi', '-i', source, tmp_path / f'{name}.wav')
+    found = {name: [music for _loud, music in reel_search.sound_of(str(tmp_path / f'{name}.wav'), 0, 20)][2:-2]
+             for name in ('chord', 'voice', 'applause')}
+    assert min(found['chord']) > reel_search.MUSIC > max(found['voice'] + found['applause'])
+
+
+def test_a_part_begins_where_it_gets_loud(tmp_path):
+    ffmpeg('-f', 'lavfi', '-i', "aevalsrc='0.5*sin(1500*t)*gt(t,10.4)+0.002*sin(900*t)':s=44100:d=20", tmp_path / 'one.wav')
+    assert reel_search.begin(str(tmp_path / 'one.wav'), 10) == pytest.approx(10.3, abs=.03)
+    assert reel_search.begin(str(tmp_path / 'one.wav'), 14) == 14
+
+
 def test_a_video_replaced_in_the_middle_is_listened_to_again(switched_on, broadcast, video, renderer):
     renderer.get.return_value = {'status': 'done', 'words': say(100, *STORY), 'until': 320, 'last': False}
     with _wanted(19082):
@@ -422,7 +580,7 @@ def test_what_the_page_shows(switched_on, broadcast, video, staff, client):
     _done(broadcast, video)
     found = _state(client)
     assert (found['status'], found['video'], found['moved']) == ('done', video.pk, False)
-    assert found['parts'] == [{'second': 99.9, 'end': 111, 'text': STORY[0], 'face': 1., 'hooks': [], 'doubt': None}]
+    assert found['parts'] == [{'second': 99.9, 'end': 111, 'text': STORY[0], 'face': 1., 'hooks': [], 'doubt': None, 'music': None}]
     picture = client.get(reverse('tools:api_reel_suggestions', args=[19082]), {'part': 0})
     assert picture.content == b'ABC'
     assert client.get(reverse('tools:api_reel_suggestions', args=[19082]), {'part': 1}).status_code == 404

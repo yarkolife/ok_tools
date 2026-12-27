@@ -2,11 +2,14 @@
 
 Words come as ``[start, end, text, sureness]``. A part begins and ends with a
 sentence and says enough to stand for itself; the language model then chooses
-among the parts found here.
+among the parts found here. Concerts, dance and shows have parts without
+speech: loud, with music from the begin to the end, and best with people in the
+picture.
 """
 
 from . import reel_parts
 from difflib import SequenceMatcher
+from django.utils.translation import gettext as _
 import base64
 import re
 import subprocess
@@ -30,8 +33,14 @@ PERSONAL = re.compile(r'\b(ich|wir|mein|unser)', re.I)
 END = re.compile(r'[.!?…]["“]?$')
 
 DARK, STILL = 22, 1.5              # mean brightness; mean change between two seconds
+LIT = 80                           # brightness of the brightest parts of a picture that shows something
 PICTURE = 216, 384                 # of a card
 RATE = 50                          # loudness values per second
+SOUND_RATE = 11025                 # samples per second, enough to tell music from speech
+MUSIC = 1.9                        # more is music, less is speech, applause or noise
+TALK = 1.7                         # words per second; a song has fewer
+WHOLE = 15                         # seconds of a part with music
+GAP = 18                           # dB below the usual loudness: between two pieces
 NEARLY = .85                       # two spellings of one name
 ALIKE = .8                         # correlation of two loudness curves that belong together
 
@@ -103,7 +112,12 @@ def candidates(words, length: float) -> list[dict]:
         found.append({
             'second': round(max(0, first['start'] - BEFORE), 2), 'end': round(part[-1]['end'], 2), 'text': text,
             'score': round(_score(part, text, part[-1]['end'] - first['start']), 1)})
-    chosen, apart = [], max(15, length / (MOST * 3))
+    return _spread(found, max(15, length / (MOST * 3)))
+
+
+def _spread(found: list[dict], apart: float) -> list[dict]:
+    """The best ones that are not too close to each other, in the order of the broadcast."""
+    chosen = []
     for one in sorted(found, key=lambda one: -one['score']):
         if len(chosen) < MOST and all(abs(one['second'] - other['second']) >= apart for other in chosen):
             chosen.append(one)
@@ -160,6 +174,113 @@ def leans_on_doubt(line: str, doubt: list[str], again: str, about: str) -> bool:
 
 
 # ---------------------------------------------------------------------------
+# What sounds without words
+# ---------------------------------------------------------------------------
+
+def sound_of(path: str, start: float, seconds: float, strict: bool = True) -> list[list[float]]:
+    """``[loudness, music]`` of every second.
+
+    ``music`` is high where tones are held: they stay in the same places of the
+    spectrum for a while, those of a voice move all the time ("continuous
+    frequency activation", Seyerlehner 2007). The short pauses between the
+    syllables speak against music. Applause has neither tones nor pauses.
+    ``strict`` complains if the sound cannot be read, else that is silence.
+    """
+    import numpy
+
+    sound = _sound(path, start, seconds, SOUND_RATE, timeout=600, strict=strict)
+    step, window, found = 512, 1024, []
+    hann = numpy.hanning(window)
+    for second in range(len(sound) // SOUND_RATE):
+        # Three seconds around this one: a tone needs time to be one.
+        first = max(0, second - 1) * SOUND_RATE
+        near = sound[first:first + 3 * SOUND_RATE]
+        frames = numpy.lib.stride_tricks.sliding_window_view(near, window)[::step] * hann
+        levels = 10 * numpy.log10(numpy.abs(numpy.fft.rfft(frames, axis=1)) ** 2 + 1e-3)
+        # What stands out of its neighbours, and how long it does.
+        sums = numpy.cumsum(numpy.pad(levels, ((0, 0), (11, 10)), 'edge'), axis=1)
+        held = (levels - (sums[:, 21:] - sums[:, :-21]) / 21 > 3)[:, 4:].mean(0)
+        peaks = [held[at] - min(held[max(0, at - 4):at + 1].min(), held[at:at + 5].min())
+                 for at in range(1, len(held) - 1) if held[at - 1] <= held[at] >= held[at + 1]]
+        now = sound[second * SOUND_RATE:(second + 1) * SOUND_RATE]
+        pieces = numpy.sqrt((now[:SOUND_RATE // 50 * 50].reshape(50, -1) ** 2).mean(1)) + 1
+        pauses = float((pieces < pieces.mean() / 2).mean())
+        found.append([round(float(20 * numpy.log10(numpy.sqrt((now ** 2).mean()) + 1)), 1),
+                      round(float(sum(sorted(peaks)[-5:])) - 2 * pauses, 2)])
+    return found
+
+
+def _said(words, seconds: int):
+    """How many words begin in every second."""
+    import numpy
+
+    said = numpy.zeros(seconds)
+    for start, _end, _text, sure in words:
+        if sure > UNSURE and start < seconds:
+            said[int(start)] += 1
+    return said
+
+
+def _is_music(sound, words):
+    """Whether there is music, for every second; single seconds follow their neighbours.
+
+    Somebody who talks while music plays is speech: songs have fewer words.
+    """
+    import numpy
+
+    def around(values, reach):
+        width = 2 * reach + 1
+        return numpy.convolve(numpy.pad(values.astype(float), reach, 'edge'), numpy.ones(width) / width, 'valid')
+
+    return (around(sound[:, 1] > MUSIC, 4) > .5) & (around(_said(words, len(sound)), 3) < TALK)
+
+
+def music(sound: list, words: list, length: float) -> tuple[float, list[dict]]:
+    """Share of the broadcast that is music, and its best parts, spread, in their order."""
+    import numpy
+
+    if len(sound) < 60:
+        return 0., []
+    sound = numpy.array(sound, dtype=float)
+    loud, steady, plays, said = sound[:, 0], sound[:, 1], _is_music(sound, words), _said(words, len(sound))
+    usual = float(numpy.median(loud[plays])) if plays.any() else 0.
+    low, high = int(min(20, length * .03)), int(min(length, len(sound)) - min(40, length * .05)) - WHOLE
+    found = []
+    for second in range(low, high + 1):
+        # A little more than the part, its begin may still move.
+        part = slice(second, second + WHOLE + 2)
+        # Music all the time, without the gap between two pieces.
+        if not plays[part].all() or loud[part].min() < usual - GAP:
+            continue
+        # The begin of a piece or of a louder passage is a good begin of a reel.
+        rises = loud[second:second + 2].mean() - loud[max(0, second - 2):second].mean() if second else 0
+        found.append({'second': float(second), 'end': float(second + WHOLE), 'text': '', 'music': True, 'score': round(float(
+            steady[part].mean() + .25 * (loud[part].mean() - usual) + .1 * min(8, max(0, rises))
+            # Somebody still or already talking: rather another place. In a song that is the same everywhere.
+            - .1 * said[max(0, second - 3):second + WHOLE].sum()), 2)})
+    return float(plays.mean()), _spread(found, max(20, length / (MOST * 3)))
+
+
+def is_sung(part: dict, sound: list, words: list) -> bool:
+    """Whether the words of a part belong to a song: nothing to quote."""
+    import numpy
+
+    if not sound:
+        return False
+    inside = _is_music(numpy.array(sound, dtype=float), words)[int(part['second']):int(part['end']) + 1]
+    return bool(len(inside)) and float(inside.mean()) > .5
+
+
+def begin(path: str, second: float) -> float:
+    """The place close by where it gets loud at once, so that no reel begins within a tone."""
+    first = max(0, second - 1)
+    loud = loudness(path, first, 2.5)
+    rises = [(sum(loud[at:at + 5]) - sum(loud[at - 5:at]), at) for at in range(5, len(loud) - 5)]
+    rise, at = max(rises, default=(0, 0))
+    return round(max(0, first + at / RATE - BEFORE), 2) if rise >= 5 * 3 else second
+
+
+# ---------------------------------------------------------------------------
 # What is shown
 # ---------------------------------------------------------------------------
 
@@ -167,6 +288,7 @@ def seen(path: str, second: float) -> dict:
     """What the pictures of a part are like, one of them, and how loud it is.
 
     ``bad``: too dark, or a still picture without anybody, like a title.
+    ``motion``: how much changes inside the upright frame, from second to second.
     """
     import cv2
     import numpy
@@ -176,7 +298,7 @@ def seen(path: str, second: float) -> dict:
     ends = [*(shot['at'] for shot in shots[1:]), seconds]
     face = sum(end - shot['at'] for shot, end in zip(shots, ends) if shot['by'] == 'face') / seconds
     video, light, changes, before, card, best = cv2.VideoCapture(str(file)), [], [], None, None, -1.
-    number = 0
+    lit, motion, number = [], [], 0
     while True:
         good, frame = video.read()
         if not good:
@@ -184,10 +306,15 @@ def seen(path: str, second: float) -> dict:
         if number % reel_parts.FPS == reel_parts.FPS // 2:
             small = cv2.resize(cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY), (96, 54), interpolation=cv2.INTER_AREA).astype(float)
             light.append(small.mean())
-            if before is not None:
-                changes.append(numpy.abs(small - before).mean())
-            before = small
+            lit.append(numpy.percentile(small, 95))
             shot = [one for one in shots if one['at'] <= number / reel_parts.FPS][-1]
+            if before is not None:
+                change = numpy.abs(small - before)
+                changes.append(change.mean())
+                left = int(min(96 - 30, max(0, shot['x'] * 96 - 15)))
+                # On a dark stage little light changes even if everybody dances.
+                motion.append(100 * change[:, left:left + 30].mean() / max(LIT / 2, lit[-1]))
+            before = small
             # A face first, then a picture that is not flat.
             worth = (100 if shot['by'] == 'face' else 0) + min(small.std(), 60) - number / reel_parts.FPS
             if worth > best:
@@ -199,8 +326,11 @@ def seen(path: str, second: float) -> dict:
     good, picture = cv2.imencode('.jpg', card, [cv2.IMWRITE_JPEG_QUALITY, 78])
     still = bool(changes) and float(numpy.median(changes)) < STILL and face < .1
     return {
-        'face': round(face, 2), 'bad': float(numpy.mean(light)) < DARK or still,
+        'face': round(face, 2),
+        # A dark stage with people in the light is not too dark.
+        'bad': float(numpy.mean(light)) < DARK and float(numpy.median(lit)) < LIT or still,
         'cut': any(0 < shot['at'] < 1 for shot in shots),
+        'motion': round(float(numpy.median(motion)), 1) if motion else 0.,
         'picture': base64.b64encode(picture).decode(), 'loud': loudness(str(file), 0, reel_parts.SECONDS)}
 
 
@@ -219,15 +349,31 @@ def _upright(cv2, frame, shot: dict, number: int):
 # The same place in another file
 # ---------------------------------------------------------------------------
 
-def loudness(path: str, second: float, seconds: float) -> list[int]:
-    """How loud it is, ``RATE`` values per second."""
+def _sound(path: str, second: float, seconds: float, rate: int, timeout: int = 120, strict: bool = False):
+    """The samples, mixed to one channel; none if there is no sound."""
     import numpy
     from django.conf import settings
 
-    result = subprocess.run(
-        [settings.TOOLS_FFMPEG_PATH, '-v', 'error', '-nostdin', '-ss', f'{second:.3f}', '-i', path, '-t', f'{seconds:.3f}',
-         '-vn', '-map', '0:a:0?', '-ac', '1', '-ar', '8000', '-f', 's16le', '-'], capture_output=True, timeout=120)
-    sound = numpy.frombuffer(result.stdout[:len(result.stdout) // 2 * 2], dtype=numpy.int16).astype(float)
+    # Sound that begins later than the picture stays in its place.
+    try:
+        result = subprocess.run(
+            [settings.TOOLS_FFMPEG_PATH, '-v', 'error', '-nostdin', '-ss', f'{second:.3f}', '-i', path, '-t', f'{seconds:.3f}',
+             '-vn', '-map', '0:a:0?', '-af', 'aresample=async=1:first_pts=0', '-ac', '1', '-ar', str(rate), '-f', 's16le', '-'],
+            capture_output=True, timeout=timeout)
+    except subprocess.TimeoutExpired:
+        if strict:
+            raise reel_parts.PartError(_('The video file cannot be read.'))
+        return numpy.zeros(0)
+    if strict and result.returncode and b'does not contain any stream' not in result.stderr:
+        raise reel_parts.PartError(_('The video file cannot be read.'))
+    return numpy.frombuffer(result.stdout[:len(result.stdout) // 2 * 2], dtype=numpy.int16).astype(float)
+
+
+def loudness(path: str, second: float, seconds: float) -> list[int]:
+    """How loud it is, ``RATE`` values per second."""
+    import numpy
+
+    sound = _sound(path, second, seconds, 8000)
     size = 8000 // RATE
     sound = sound[:len(sound) // size * size].reshape(-1, size)
     return [int(value) for value in 20 * numpy.log10(numpy.sqrt((sound ** 2).mean(1)) + 1)] if len(sound) else []

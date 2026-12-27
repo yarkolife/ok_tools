@@ -378,7 +378,7 @@ def _suggestions(part, user, group, words, most):
         number, titled = _search(words)
         found = found.filter(license__number__in=titled if number is None else [number])
     open_page, jobs = _reel_studio_configured(), []
-    for one in found.select_related('license').defer('words', 'candidates', 'parts').order_by('-started_at', '-pk')[:most]:
+    for one in found.select_related('license').defer('words', 'sound', 'candidates', 'parts').order_by('-started_at', '-pk')[:most]:
         failed = one.status == ReelPreparation.FAILED
         job = Job(
             key=f'suggestions-{one.pk}', kind='suggestions', number=one.license.number,

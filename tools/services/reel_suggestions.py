@@ -6,6 +6,9 @@ of one broadcast; every step is kept, so the next night goes on where this one
 stopped. Reels and hooks somebody waits for always come first. By day only what
 somebody asked for at once is prepared, with the quick model. Nothing is
 rendered or published here, people choose.
+
+The more music a broadcast has, the more of its parts are chosen by sound and
+picture instead of by words; their hooks follow title and description.
 """
 
 from ..models import Reel
@@ -31,6 +34,9 @@ logger = logging.getLogger('django')
 SECTION = 600                         # seconds of video recognised at once
 SPEECH_LOST_AFTER = timedelta(hours=1)
 PARTS = 5
+MOST_MUSIC = 3                        # if something is said as well
+SOME_MUSIC = .25                      # share of a broadcast from which on music gets parts of its own
+MUCH_MOTION = 10                      # mean change between two looks at the picture, dancing people
 MOST_ERRORS = 3
 RETRY_AFTER, RETRY_AT_ONCE = timedelta(minutes=30), timedelta(minutes=3)
 LOOK_AGAIN = 5                        # seconds, while somebody waits for the speech
@@ -39,7 +45,7 @@ LOCK, LOCK_SECONDS = 'tools.reel_suggestions.lock', 1800
 COMING, COMING_SECONDS = 'tools.reel_suggestions.coming', 600
 KEEP_AFTER = timedelta(days=30)       # after the broadcast
 SAME_LENGTH = .5                      # seconds
-CARD_FIELDS = ('second', 'end', 'text', 'face', 'picture', 'loud')
+CARD_FIELDS = ('second', 'end', 'text', 'face', 'picture', 'loud', 'music')
 
 LISTEN_AGAIN_SECONDS = 180            # wait at most so long for some seconds of speech
 MARGIN = 3                            # seconds heard around a part, so that cut sentences are seen
@@ -133,7 +139,7 @@ def ask_for(license, at_once: bool = False, made: str = '') -> None:
         raise reels.ReelError(_('There is no video for this broadcast yet.'))
     with transaction.atomic():
         License.objects.select_for_update().get(pk=license.pk)       # two people may click at the same time
-        old = ReelPreparation.objects.filter(license=license).defer('words', 'candidates', 'parts').first()
+        old = ReelPreparation.objects.filter(license=license).defer('words', 'sound', 'candidates', 'parts').first()
         running = old and old.status in (ReelPreparation.WAITING, ReelPreparation.WORKING)
         if old and not running and _made(old) != made:
             return
@@ -257,8 +263,17 @@ def _step(one: ReelPreparation) -> str:
     """Do what is missing next."""
     if not one.heard:
         return _listen(one)
+    if one.candidates is None and len(one.sound) < int(one.length):
+        path, start = _file(one).full_path, len(one.sound)
+        seconds = min(SECTION, int(one.length) - start)
+        # A sound that cannot be read must not cost the parts with words.
+        sound = reel_search.sound_of(path, start, seconds, strict=one.errors < MOST_ERRORS - 1)[:seconds]
+        # Without a sound track, or where it ends early, the rest is silent.
+        one.sound = [*one.sound, *sound, *([[0, 0]] * (seconds - len(sound)))]
+        one.save(update_fields=['sound'])
+        return AGAIN
     if one.candidates is None:
-        one.candidates = reel_search.candidates(one.words, one.length)
+        one.candidates = _candidates(one)
         if not one.candidates:
             return _finish(one, ReelPreparation.EMPTY)
         one.save(update_fields=['candidates'])
@@ -266,13 +281,16 @@ def _step(one: ReelPreparation) -> str:
     if one.parts is None:
         unseen = next((part for part in one.candidates if 'face' not in part), None)
         if unseen:
+            if unseen.get('music'):
+                place = reel_search.begin(_file(one).full_path, unseen['second'])
+                unseen.update(second=place, end=place + reel_search.WHOLE)
             unseen.update(reel_search.seen(_file(one).full_path, unseen['second']))
             one.save(update_fields=['candidates'])
         else:
             one.parts = _choose(one)
             one.save(update_fields=['parts'])
         return AGAIN
-    unsure = next((part for part in one.parts if 'doubt' not in part), None)
+    unsure = next((part for part in one.parts if 'doubt' not in part and not part.get('music')), None)
     if unsure:
         texts = reels.license_texts(one.license, [])
         unsure['again'] = _listen_again(one, unsure)
@@ -282,15 +300,24 @@ def _step(one: ReelPreparation) -> str:
         return AGAIN
     for turn, part in enumerate(one.parts):
         if 'hooks' not in part:
-            part['hooks'] = _hooks(one, part, turn)
+            part['hooks'] = _hooks(one, part, turn) if not part.get('music') else _hooks_about(one)
             one.save(update_fields=['parts'])
             return AGAIN
     return _finish(one, ReelPreparation.DONE)
 
 
+def _candidates(one: ReelPreparation) -> list[dict]:
+    """Parts with something said, and parts with music if there is enough of it."""
+    share, plays = reel_search.music(one.sound, one.words, one.length)
+    spoken = [{**part, 'music': False} for part in reel_search.candidates(one.words, one.length)
+              if not reel_search.is_sung(part, one.sound, one.words)]
+    return [*spoken, *(plays if share >= SOME_MUSIC or not spoken else [])]
+
+
 def _finish(one: ReelPreparation, status: str) -> str:
-    one.status, one.finished_at, one.candidates, one.error, one.retry_at = status, timezone.now(), None, '', None
-    one.save(update_fields=['status', 'finished_at', 'candidates', 'error', 'retry_at'])
+    one.status, one.finished_at, one.error, one.retry_at = status, timezone.now(), '', None
+    one.candidates, one.sound = None, []
+    one.save(update_fields=['status', 'finished_at', 'candidates', 'sound', 'error', 'retry_at'])
     return AGAIN
 
 
@@ -304,7 +331,7 @@ def _file(one: ReelPreparation):
     if one.length and abs(length - one.length) > SAME_LENGTH:
         # Replaced in the middle of the work: the seconds do not fit any more.
         ReelPreparation.objects.filter(pk=one.pk).update(
-            words=[], until=0, heard=False, candidates=None, parts=None, video=video.pk, length=length)
+            words=[], until=0, heard=False, sound=[], candidates=None, parts=None, video=video.pk, length=length)
         raise reels.ReelError(_('The video has been replaced, it is listened to again.'))
     if one.video != video.pk or not one.length:
         one.video, one.length = video.pk, length
@@ -381,21 +408,38 @@ def _choose(one: ReelPreparation) -> list[dict]:
     """The best parts, the best one first."""
     # Dark pictures and titles only if there is nothing else.
     found = [part for part in one.candidates if not part['bad']] or one.candidates
+    plays, spoken = ([part for part in found if bool(part.get('music')) == music] for music in (True, False))
+    share = reel_search.music(one.sound, one.words, one.length)[0]
+    # Both kinds if there are both: words are easier to write hooks about.
+    count = max(PARTS - len(spoken), min(MOST_MUSIC, max(1, round(PARTS * share))))
+    sounding = _best_music(plays, count)
+    said = _choose_spoken(one, spoken, PARTS - len(sounding)) if spoken else []
+    return [{key: part.get(key) for key in CARD_FIELDS}
+            for part in ([*sounding, *said] if share > .5 else [*said, *sounding])]
+
+
+def _best_music(plays: list[dict], count: int) -> list[dict]:
+    """People and movement in the picture count as much as the sound."""
+    return sorted(plays, key=lambda part: -(
+        part['score'] + 2 * part['face'] + min(part.get('motion', 0), MUCH_MOTION) / MUCH_MOTION - part['cut'] / 2))[:count]
+
+
+def _choose_spoken(one: ReelPreparation, found: list[dict], count: int) -> list[dict]:
     texts = reels.license_texts(one.license, [])
     try:
         numbers = okmq_reel.choose_parts(
-            texts['title'], texts['description'], [part['text'] for part in found], PARTS,
+            texts['title'], texts['description'], [part['text'] for part in found], count,
             night=not one.at_once)
-        chosen = [found[number] for number in dict.fromkeys(numbers) if 0 <= number < len(found)]
+        chosen = [found[number] for number in dict.fromkeys(numbers) if 0 <= number < len(found)][:count]
     except okmq_reel.OkmqError as error:
         if one.errors < MOST_ERRORS - 1:
             raise
         logger.warning('Parts of %s chosen without the model: %s', one.license.number, error)
         chosen = []
     # Without the model the own points decide; faces and a calm begin count there.
-    chosen = chosen or sorted(found, key=lambda part: -(part['score'] + 4 * part['face'] - 2 * part['cut']))[:PARTS]
+    chosen = chosen or sorted(found, key=lambda part: -(part['score'] + 4 * part['face'] - 2 * part['cut']))[:count]
     order = sorted(range(len(chosen)), key=lambda place: place - 1.5 * chosen[place]['face'])
-    return [{key: chosen[place][key] for key in CARD_FIELDS} for place in order]
+    return [chosen[place] for place in order]
 
 
 def _hooks(one: ReelPreparation, part: dict, turn: int) -> list[dict]:
@@ -408,6 +452,21 @@ def _hooks(one: ReelPreparation, part: dict, turn: int) -> list[dict]:
             raise
         return []             # the part is good without hooks as well
     return _usable(found, part.get('doubt') or [], part.get('again') or '', texts)
+
+
+def _hooks_about(one: ReelPreparation) -> list[dict]:
+    """Hooks for a part without words, from title and description.
+
+    They are the same for all these parts, so they are written once; every
+    part begins with others.
+    """
+    before = [part['hooks'] for part in one.parts if part.get('music') and 'hooks' in part]
+    if before:
+        return [*before[-1][1:], *before[-1][:1]]
+    texts = reels.license_texts(one.license, [])
+    about = '. '.join(filter(None, (texts['title'], one.license.subtitle, texts['description'])))
+    found = [given for given in _hooks(one, {'text': about}, 0) if not given['zeile1'].startswith('„')]
+    return found                      # nobody says these sentences, so they are no quotations
 
 
 def _usable(found: list, doubt: list, again: str, texts: dict) -> list[dict]:
@@ -469,9 +528,9 @@ def _current(one: ReelPreparation):
 
 
 def _minutes(license) -> int:
-    """About how long preparing at once takes: listening at 3.5 times the speed, then five parts."""
+    """About how long preparing at once takes: listening at 3.5 times the speed, the sound, then five parts."""
     videos = reels.full_videos(license)
-    return round((reels.seconds_of(videos[0]) / 3.5 if videos else 0) / 60 + 6)
+    return round((reels.seconds_of(videos[0]) * (1 / 3.5 + 1 / 50) if videos else 0) / 60 + 6)
 
 
 def state_of(license) -> dict | None:
@@ -496,7 +555,7 @@ def state_of(license) -> dict | None:
         'video': video.pk if video else None, 'doubtful': one.doubtful,
         'moved': bool(video) and abs(reels.seconds_of(video) - one.length) > SAME_LENGTH,
         'made': _made(one),
-        'parts': [{key: part.get(key) for key in ('second', 'end', 'text', 'face', 'hooks', 'doubt')} for part in one.parts or []]
+        'parts': [{key: part.get(key) for key in ('second', 'end', 'text', 'face', 'hooks', 'doubt', 'music')} for part in one.parts or []]
         if video else []}
 
 

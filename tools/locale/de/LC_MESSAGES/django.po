@@ -5967,8 +5967,8 @@ msgstr "Vorschläge werden nachts vorbereitet, {percent} des Videos sind angehö
 msgid "Choose a part or a hook. Everything can be changed afterwards."
 msgstr "Wählen Sie einen Ausschnitt oder einen Hook. Danach lässt sich alles noch ändern."
 
-msgid "No suggestions: there is too little speech in this video."
-msgstr "Keine Vorschläge: In diesem Video wird zu wenig gesprochen."
+msgid "No suggestions: no suitable part was found in this video."
+msgstr "Keine Vorschläge: In diesem Video wurde keine passende Stelle gefunden."
 
 msgid "The suggestions could not be prepared:"
 msgstr "Die Vorschläge konnten nicht vorbereitet werden:"
@@ -5996,6 +5996,15 @@ msgstr "Ausschnitt ansehen"
 
 msgid "More hooks"
 msgstr "Weitere Hooks"
+
+msgid "music"
+msgstr "Musik"
+
+msgid "Found by sound and picture. The hooks follow title and description."
+msgstr "In Ton und Bild gefunden. Die Hooks folgen Titel und Beschreibung."
+
+msgid "Found by sound and picture."
+msgstr "In Ton und Bild gefunden."
 
 msgid "no face"
 msgstr "kein Gesicht"

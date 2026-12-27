@@ -1,3 +1,16 @@
+2026-12-27 (Version 4.126.0)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: Migration
+
+* **tools: suggestions for reels from concerts, dance and shows**
+  * Broadcasts with little speech get suggested parts as well. Where music plays for at least a quarter of the time, up to three of the five parts are found by sound and picture; without usable speech all five.
+  * Such a part has music from the first to the last second, begins where it gets loud, and is best with people and movement inside the upright frame. Songs are no longer taken for speech; somebody who talks to music still is.
+  * The card says *Musik*. The hooks follow title and description, so a good description of the broadcast makes better hooks.
+  * A dark stage with people in the light no longer counts as a picture that is too dark.
+  * Preparing takes about one minute longer per hour of video. Finished suggestions stay as they are; *Neu vorbereiten* searches again. The renderer needs no update.
+
 2026-12-27 (Version 4.125.0)
 ============================
 
