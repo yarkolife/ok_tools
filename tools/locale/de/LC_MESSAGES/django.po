@@ -5873,3 +5873,96 @@ msgstr "Woran der Server arbeitet, was nicht geklappt hat und was fertig ist: Vi
 #: tools/templates/email/daily_reel_reminder_body.html
 msgid "Publish with the phone"
 msgstr "Mit dem Handy veröffentlichen"
+
+msgid "Waiting"
+msgstr "Wartet"
+
+msgid "Nothing found"
+msgstr "Nichts gefunden"
+
+msgid "Broadcast date"
+msgstr "Sendedatum"
+
+msgid "Suggestions for a reel"
+msgstr "Vorschläge für ein Reel"
+
+msgid "Suggestions for reels"
+msgstr "Vorschläge für Reels"
+
+msgid "Prepare suggestions at night"
+msgstr "Vorschläge nachts vorbereiten"
+
+msgid "For coming premieres without a reel the renderer listens to the video at night and suggests parts of 15 seconds with hooks. Nothing is made or published by itself. Needs a renderer with speech recognition."
+msgstr "Für kommende Premieren ohne Reel hört der Renderer nachts das Video an und schlägt Ausschnitte von 15 Sekunden mit Hooks vor. Es wird nichts von selbst erstellt oder veröffentlicht. Braucht einen Renderer mit Spracherkennung."
+
+msgid "Suggestions: begin of the night"
+msgstr "Vorschläge: Beginn der Nacht"
+
+msgid "Suggestions: end of the night"
+msgstr "Vorschläge: Ende der Nacht"
+
+msgid "From this time on the renderer may work on suggestions."
+msgstr "Ab dieser Uhrzeit darf der Renderer an Vorschlägen arbeiten."
+
+msgid "What is not finished goes on in the next night."
+msgstr "Was nicht fertig wird, geht in der nächsten Nacht weiter."
+
+msgid "The suggestions are being prepared right now."
+msgstr "Die Vorschläge werden gerade vorbereitet."
+
+msgid "The video has been replaced, it is listened to again."
+msgstr "Das Video wurde ersetzt und wird noch einmal angehört."
+
+msgid "The speech recognition does not finish."
+msgstr "Die Spracherkennung wird nicht fertig."
+
+msgid "Suggestions ready"
+msgstr "Vorschläge fertig"
+
+msgid "Suggestions"
+msgstr "Vorschläge"
+
+msgid "Recognised automatically. Please check the wording and the names."
+msgstr "Automatisch erkannt. Bitte Wortlaut und Namen prüfen."
+
+msgid "Suggestions are prepared in the coming night."
+msgstr "Vorschläge werden in der kommenden Nacht vorbereitet."
+
+msgid "Suggestions are being prepared at night, {percent} of the video has been listened to."
+msgstr "Vorschläge werden nachts vorbereitet, {percent} des Videos sind angehört."
+
+msgid "Choose a part or a hook. Everything can be changed afterwards."
+msgstr "Wählen Sie einen Ausschnitt oder einen Hook. Danach lässt sich alles noch ändern."
+
+msgid "No suggestions: there is too little speech in this video."
+msgstr "Keine Vorschläge: In diesem Video wird zu wenig gesprochen."
+
+msgid "The suggestions could not be prepared:"
+msgstr "Die Vorschläge konnten nicht vorbereitet werden:"
+
+msgid "The video has been replaced, please check the place."
+msgstr "Video wurde ersetzt, Stelle bitte prüfen."
+
+msgid "The video has been replaced, the parts are being searched for in the new one…"
+msgstr "Das Video wurde ersetzt, die Ausschnitte werden im neuen gesucht…"
+
+msgid "Prepare suggestions tonight"
+msgstr "Vorschläge heute Nacht vorbereiten"
+
+msgid "Prepare anew tonight"
+msgstr "Heute Nacht neu vorbereiten"
+
+msgid "Prepare new suggestions in the coming night? The present ones are deleted."
+msgstr "In der kommenden Nacht neue Vorschläge vorbereiten? Die jetzigen werden gelöscht."
+
+msgid "Take this part"
+msgstr "Ausschnitt nehmen"
+
+msgid "Watch this part"
+msgstr "Ausschnitt ansehen"
+
+msgid "More hooks"
+msgstr "Weitere Hooks"
+
+msgid "no face"
+msgstr "kein Gesicht"

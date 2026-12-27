@@ -713,6 +713,21 @@ TOOLS_JOB_FAILED = register(EventType(
     settings_flag='TOOLS_ENABLED',
 ))
 
+TOOLS_REEL_SUGGESTIONS_FAILED = register(EventType(
+    code='tools.reel_suggestions_failed',
+    module='tools',
+    label=_('Suggestions for a reel failed'),
+    description=_(
+        'The parts and hooks of a coming broadcast could not be prepared at '
+        'night, three times in a row. The reel can be made by hand.'),
+    message=_('{number} {title}: {error}'),
+    category=CATEGORY_ACTION_REQUIRED,
+    source=SOURCE_SIGNAL,
+    model='tools.ReelPreparation',
+    settings_flag='TOOLS_ENABLED',
+    feature_check='tools.reel_posts.reel_studio_active',
+))
+
 TOOLS_INSTAGRAM_POST_FAILED = register(EventType(
     code='tools.instagram_post_failed',
     module='tools',

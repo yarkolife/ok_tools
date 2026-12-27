@@ -29,6 +29,7 @@
     let busy = false;
     let ctas = [];
     let part = null;
+    let suggest = null;
 
     async function ask(url, data, extra) {
         let response;
@@ -236,6 +237,7 @@
         byId('renderError').textContent = state.renderError
             ? `${words.failed} ${state.renderError}${done ? `\n${words.kept}` : ''}` : '';
         byId('remove').hidden = Boolean(done) || !state.saved;
+        suggest.show();
         showHooks();
         showButtons();
     }
@@ -272,6 +274,7 @@
         });
         for (const own of document.querySelectorAll('[data-own]')) own.hidden = !(own.dataset.own in settings.texts);
         part.showHook();
+        suggest.showChoice();
     }
 
     // ----- the fields -----------------------------------------------------
@@ -376,6 +379,26 @@
     byId('badge').onchange = event => { settings.badge = event.target.checked; changed(); };
 
     part = window.reelPart({ ask, words, urls, fill, changed, settings: () => settings, state: () => state });
+    suggest = window.reelSuggest({
+        ask, words, urls, fill, complain, settings: () => settings, state: () => state, take,
+        /* A part, and maybe one of its hooks, as if chosen below by hand. */
+        choose(video, second, hook) {
+            settings.path = '';
+            settings.video = video;
+            const length = (state.videos.find(one => one.id === video) || {}).seconds || null;
+            const { start } = settings;
+            if (start.mode !== 'manual' || start.second !== second) settings.frame = null;
+            settings.start = { mode: 'manual', second, length };
+            const other = hook && hook.type !== settings.hook_type;
+            if (hook) {
+                settings.hook = { zeile1: hook.zeile1, zeile2: hook.zeile2 };
+                settings.hook_type = hook.type;
+            }
+            showFields();
+            changed();
+            if (other) loadCtas();
+        },
+    });
     showFields();
     showState();
     if (state.edited.at) showSaved(fill(words.saved, { time: moment(state.edited.at) }));

@@ -4,6 +4,7 @@
     <div class="reels-row">
         <div class="reels-what">
             <a href="{% url 'tools:reel_edit' row.number %}"><b>{{ row.number }}</b> {{ row.title }}</a>
+            {% if row.ready %}<span class="reels-ready">{% trans 'Suggestions ready' %}</span>{% endif %}
             {% if row.hook %}<div class="reels-hook">„{{ row.hook }}“</div>{% endif %}
             {% if row.error %}<div class="reels-error">{% trans 'Not finished:' %} {{ row.error|truncatechars:200 }}</div>{% endif %}
         </div>

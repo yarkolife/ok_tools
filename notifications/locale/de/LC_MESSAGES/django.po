@@ -1957,3 +1957,12 @@ msgstr "Am Abend: Reels und Posts für Instagram und Facebook, die noch niemand 
 #: notifications/event_types.py
 msgid "{anzahl} open: {titel}"
 msgstr "{anzahl} offen: {titel}"
+
+msgid "Suggestions for a reel failed"
+msgstr "Vorschläge für ein Reel fehlgeschlagen"
+
+msgid "The parts and hooks of a coming broadcast could not be prepared at night, three times in a row. The reel can be made by hand."
+msgstr "Die Ausschnitte und Hooks für eine kommende Sendung konnten nachts dreimal nacheinander nicht vorbereitet werden. Das Reel lässt sich von Hand erstellen."
+
+msgid "{number} {title}: {error}"
+msgstr "{number} {title}: {error}"

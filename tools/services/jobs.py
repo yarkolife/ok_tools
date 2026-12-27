@@ -6,6 +6,7 @@ There is no table of its own: every row comes from the record that is made
 
 from ..models import AudioNormalizeJob
 from ..models import Reel
+from ..models import ReelPreparation
 from ..models import SlideshowProject
 from ..models import staff_name
 from dataclasses import dataclass
@@ -44,6 +45,7 @@ KINDS = {
     'titles': gettext_lazy('Video titles'), 'convert': gettext_lazy('Conversion'),
     'hevc': gettext_lazy('HEVC to H.264'), 'slideshow': gettext_lazy('Slideshow'),
     'sound': gettext_lazy('Loudness'), 'reel': gettext_lazy('Reel'),
+    'suggestions': gettext_lazy('Suggestions for a reel'),
     'copy': gettext_lazy('Copy'), 'move': gettext_lazy('Move')}
 RUNNING, WAITING, FAILED, DONE = 'running', 'waiting', 'failed', 'done'
 STATES = {
@@ -85,7 +87,8 @@ class Job:
 
     def __post_init__(self):
         """The group of the filter follows from the kind."""
-        self.group = {'titles': 'video', 'convert': 'video', 'hevc': 'video', 'move': 'copy'}.get(
+        self.group = {'titles': 'video', 'convert': 'video', 'hevc': 'video', 'move': 'copy',
+                      'suggestions': 'reel'}.get(
             self.kind, self.kind)
 
     @property
@@ -360,12 +363,40 @@ def _reels(part, user, group, words, most):
     return jobs
 
 
+def _suggestions(part, user, group, words, most):
+    """Prepared at night by nobody in particular; there is nothing to click here."""
+    if group not in ('', 'reel') or user or part == ATTENTION:
+        return []
+    from ..views import _reel_studio_configured
+
+    found = ReelPreparation.objects.filter(
+        status=ReelPreparation.WORKING) if part == OPEN else ReelPreparation.objects.filter(
+        finished_at__gte=timezone.now() - timedelta(days=DONE_DAYS)).exclude(status=ReelPreparation.WORKING)
+    if words:
+        number, titled = _search(words)
+        found = found.filter(license__number__in=titled if number is None else [number])
+    open_page, jobs = _reel_studio_configured(), []
+    for one in found.select_related('license').defer('words', 'candidates', 'parts').order_by('-started_at', '-pk')[:most]:
+        failed = one.status == ReelPreparation.FAILED
+        job = Job(
+            key=f'suggestions-{one.pk}', kind='suggestions', number=one.license.number,
+            state=RUNNING if part == OPEN else FAILED if failed else DONE,
+            queued=one.created_at, started=one.started_at, finished=one.finished_at,
+            percent=round(100 * min(1, one.until / one.length)) if part == OPEN and one.length else 0,
+            url=_url('tools:reel_edit', one.license.number) if open_page else '')
+        if failed:
+            job.error, job.technical = _explain(one.error)
+        jobs.append(job)
+    return jobs
+
+
 def find(part: str, viewer, mine: bool = False, group: str = '', words: str = '', most: int = MOST_OPEN) -> list[Job]:
     """The rows of one part, sorted; at most ``most`` of them."""
     user = viewer if mine else None
     jobs = [
         *_operations(part, user, group, words, most), *_slideshows(part, user, group, words, most),
-        *_sounds(part, user, group, words, most, viewer), *_reels(part, user, group, words, most)]
+        *_sounds(part, user, group, words, most, viewer), *_reels(part, user, group, words, most),
+        *_suggestions(part, user, group, words, most)]
     if part == OPEN:
         jobs.sort(key=lambda job: (job.state == WAITING, job.since))
     else:

@@ -547,12 +547,13 @@ def check_planned_unfit(params: Dict[str, int]) -> List[Finding]:
     return findings
 
 
-def _own_planned_entries(horizon_days: int, require_confirmed: bool = True):
+def _own_planned_entries(horizon_days: int, require_confirmed: bool = True, drafts: bool = False):
     """Return planned entries of own productions within the horizon.
 
     Shared by the reel and the cover check: same selection, different
     question about the result. A reel can be cut from the video before the
-    license is confirmed, so the reel checks pass ``require_confirmed=False``.
+    license is confirmed, so the reel checks pass ``require_confirmed=False``. With ``drafts`` the
+    days whose plan is not approved yet count as well.
     """
     from notifications.org import own_license_numbers
     from planung import selectors as planung_selectors
@@ -565,8 +566,8 @@ def _own_planned_entries(horizon_days: int, require_confirmed: bool = True):
              for offset in range(0, horizon + 1)]
     entries = [
         entry for entry in planung_selectors.planned_entries(dates)
-        if entry['plan'].json_plan.get('planned') is True
-        and entry['plan'].json_plan.get('draft') is not True
+        if drafts or (entry['plan'].json_plan.get('planned') is True
+                      and entry['plan'].json_plan.get('draft') is not True)
     ]
     if not entries:
         return [], set()

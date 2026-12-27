@@ -49,6 +49,7 @@ PROCESS_EVENT_TYPES = {
     'beitraege.by_hand_open',
     'tools.job_finished',
     'tools.job_failed',
+    'tools.reel_suggestions_failed',
     'system.task_failures',
     'registration.new_profile',
     'registration.change_request',
@@ -475,6 +476,7 @@ def inactive_event_ids(events: Iterable[NotificationEvent]) -> Set[int]:
     active |= _exchange_import_activity(
         grouped.get('austausch.import_failed', []))
     active |= _tools_failure_activity(grouped.get('tools.job_failed', []))
+    active |= _tools_failure_activity(grouped.get('tools.reel_suggestions_failed', []))
     active = _supersede(
         active, grouped,
         'licenses.new_unconfirmed', 'licenses.unconfirmed_aging')

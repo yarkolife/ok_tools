@@ -1232,6 +1232,25 @@ class ToolsConfig(models.Model):
         verbose_name=_('Also show in the feed'),
         help_text=_('Off: the reel only appears in the Reels tab.'),
     )
+    reel_suggestions_enabled = models.BooleanField(
+        default=False,
+        verbose_name=_('Prepare suggestions at night'),
+        help_text=_(
+            'For coming premieres without a reel the renderer listens to the video at night and suggests '
+            'parts of 15 seconds with hooks. Nothing is made or published by itself. Needs a renderer with '
+            'speech recognition.'
+        ),
+    )
+    reel_suggestions_from = models.TimeField(
+        default=time(19, 0),
+        verbose_name=_('Suggestions: begin of the night'),
+        help_text=_('From this time on the renderer may work on suggestions.'),
+    )
+    reel_suggestions_until = models.TimeField(
+        default=time(4, 0),
+        verbose_name=_('Suggestions: end of the night'),
+        help_text=_('What is not finished goes on in the next night.'),
+    )
     # The Instagram API cannot share a reel to Facebook, so it is published a
     # second time on the page, with the same system user token.
     facebook_enabled = models.BooleanField(
@@ -1265,7 +1284,8 @@ class ToolsConfig(models.Model):
         super().save(*args, **kwargs)
         self.sync_reel_reminder_periodic_task()
         self.sync_instagram_periodic_tasks()
-    
+        self.sync_reel_suggestions_periodic_task()
+
     @classmethod
     def get_config(cls):
         """Get the singleton config instance, create if doesn't exist."""
@@ -1426,6 +1446,27 @@ class ToolsConfig(models.Model):
             and self.instagram_api_host == 'graph.facebook.com'
         )
 
+    REEL_SUGGESTIONS_TASK_NAME = 'tools.tasks.prepare_reel_suggestions'
+
+    def sync_reel_suggestions_periodic_task(self) -> None:
+        """Take the next step every minute; the task itself knows when the night is."""
+        try:
+            from django_celery_beat.models import IntervalSchedule
+            from django_celery_beat.models import PeriodicTask
+
+            every_minute, _created = IntervalSchedule.objects.get_or_create(every=1, period=IntervalSchedule.MINUTES)
+            PeriodicTask.objects.update_or_create(
+                name='Tools: prepare suggestions for reels',
+                defaults={
+                    'task': self.REEL_SUGGESTIONS_TASK_NAME, 'interval': every_minute, 'crontab': None,
+                    'enabled': self.is_reel_configured() and self.reel_suggestions_enabled,
+                    'kwargs': json.dumps({}),
+                },
+            )
+        except Exception:
+            # Configuration must remain saveable during setup and migrations.
+            return
+
     INSTAGRAM_PUBLISH_TASK_NAME = 'tools.tasks.publish_due_reel_posts'
     INSTAGRAM_REFRESH_TASK_NAME = 'tools.tasks.refresh_instagram_token'
 
@@ -1574,6 +1615,52 @@ class Reel(JobMarks):
     def __str__(self) -> str:
         """The broadcast it belongs to."""
         return f'Reel {self.license.number}'
+
+
+class ReelPreparation(models.Model):
+    """Suggested parts and hooks for the reel of a broadcast, made at night.
+
+    What is there says what comes next, so an interrupted night goes on where
+    it stopped. See ``tools.services.reel_suggestions``.
+    """
+
+    WAITING, WORKING, DONE, EMPTY, FAILED = 'waiting', 'working', 'done', 'empty', 'failed'
+    STATUS_CHOICES = [
+        (WAITING, _('Waiting')), (WORKING, _('In work')), (DONE, _('Finished')),
+        (EMPTY, _('Nothing found')), (FAILED, _('Failed'))]
+
+    license = models.OneToOneField(
+        'licenses.License', on_delete=models.CASCADE, related_name='reel_preparation', verbose_name=_('License'))
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=WAITING, db_index=True, verbose_name=_('Status'))
+    day = models.DateField(null=True, blank=True, verbose_name=_('Broadcast date'))
+    # The video file the seconds belong to, and its length then.
+    video = models.PositiveIntegerField(null=True, blank=True)
+    length = models.FloatField(default=0)
+    doubtful = models.BooleanField(default=False)
+    # What is said: [[start, end, text, sureness], ...], known up to ``until``.
+    words = models.JSONField(default=list, blank=True)
+    until = models.FloatField(default=0)
+    heard = models.BooleanField(default=False)
+    speech_job = models.CharField(max_length=64, blank=True, default='')
+    speech_since = models.DateTimeField(null=True, blank=True)
+    candidates = models.JSONField(null=True, blank=True)
+    parts = models.JSONField(null=True, blank=True)
+    errors = models.PositiveSmallIntegerField(default=0)
+    error = models.TextField(blank=True, default='', verbose_name=_('Error'))
+    retry_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    finished_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        """Django Meta options."""
+
+        verbose_name = _('Suggestions for a reel')
+        verbose_name_plural = _('Suggestions for reels')
+
+    def __str__(self) -> str:
+        """The broadcast it belongs to."""
+        return f'{self.license.number} {self.license.title}'
 
 
 class ReelPost(models.Model):

@@ -85,6 +85,13 @@
         <div id="videoBox">
             <div class="reel-field"><label for="video">{% trans 'Video' %}</label><select id="video"></select></div>
         </div>
+        <div id="suggestions" class="reel-suggest" hidden>
+            <h3>{% trans 'Suggestions' %}</h3>
+            <p id="suggestNote" class="editor-hint" role="status"></p>
+            <div id="suggestCards" class="reel-cards"></div>
+            <p id="suggestCheck" class="editor-hint" hidden>{% trans 'Recognised automatically. Please check the wording and the names.' %}</p>
+            <button type="button" class="editor-button" id="suggestAgain" hidden></button>
+        </div>
         <div id="choose" hidden>
             <p class="editor-hint reel-gap">{% trans 'Click on the strip or drag the marked 15 seconds. Arrow keys move them by one second.' %}</p>
             <div id="strip" class="reel-strip" role="slider" tabindex="0" aria-valuemin="0" aria-label="{% trans 'Start of the reel' %}">
@@ -206,6 +213,20 @@ window.reelWords = {
     byMiddle: "{% filter escapejs %}{% trans 'no face found, frame in the middle. Please check.' %}{% endfilter %}",
     hooksWorking: "{% filter escapejs %}{% trans 'Looking for hooks, about a minute. You can close this page.' %}{% endfilter %}",
     hooksFor: "{% filter escapejs %}{% trans 'Suggestions for: {type}' %}{% endfilter %}",
+    suggestWaiting: "{% filter escapejs %}{% trans 'Suggestions are prepared in the coming night.' %}{% endfilter %}",
+    suggestWorking: "{% filter escapejs %}{% trans 'Suggestions are being prepared at night, {percent} of the video has been listened to.' %}{% endfilter %}",
+    suggestDone: "{% filter escapejs %}{% trans 'Choose a part or a hook. Everything can be changed afterwards.' %}{% endfilter %}",
+    suggestEmpty: "{% filter escapejs %}{% trans 'No suggestions: there is too little speech in this video.' %}{% endfilter %}",
+    suggestFailed: "{% filter escapejs %}{% trans 'The suggestions could not be prepared:' %}{% endfilter %}",
+    suggestDoubt: "{% filter escapejs %}{% trans 'The video has been replaced, please check the place.' %}{% endfilter %}",
+    suggestMoved: "{% filter escapejs %}{% trans 'The video has been replaced, the parts are being searched for in the new one…' %}{% endfilter %}",
+    suggestAsk: "{% filter escapejs %}{% trans 'Prepare suggestions tonight' %}{% endfilter %}",
+    suggestAgain: "{% filter escapejs %}{% trans 'Prepare anew tonight' %}{% endfilter %}",
+    sureAgain: "{% filter escapejs %}{% trans 'Prepare new suggestions in the coming night? The present ones are deleted.' %}{% endfilter %}",
+    take: "{% filter escapejs %}{% trans 'Take this part' %}{% endfilter %}",
+    listen: "{% filter escapejs %}{% trans 'Watch this part' %}{% endfilter %}",
+    more: "{% filter escapejs %}{% trans 'More hooks' %}{% endfilter %}",
+    noFace: "{% filter escapejs %}{% trans 'no face' %}{% endfilter %}",
     sureRestore: "{% filter escapejs %}{% trans 'Bring back the previous version? The current one is kept in its place.' %}{% endfilter %}",
     sureDiscard: "{% filter escapejs %}{% trans 'Discard the changes and go back to the settings of the finished reel?' %}{% endfilter %}",
     sureRemove: "{% filter escapejs %}{% trans 'Delete this draft with its hooks?' %}{% endfilter %}",
@@ -214,6 +235,7 @@ window.reelUrls = {
     state: "{% url 'tools:api_reel' license.number %}",
     strip: "{% url 'tools:api_reel_strip' license.number %}",
     part: "{% url 'tools:api_reel_part' license.number %}",
+    suggestions: "{% url 'tools:api_reel_suggestions' license.number %}",
     hooks: "{% url 'tools:api_reel_hooks' license.number %}",
     render: "{% url 'tools:api_reel_render' license.number %}",
     restore: "{% url 'tools:api_reel_restore' license.number %}",
@@ -223,5 +245,6 @@ window.reelUrls = {
 };
 </script>
 <script src="{% static_v 'tools/reel_part.js' %}"></script>
+<script src="{% static_v 'tools/reel_suggest.js' %}"></script>
 <script src="{% static_v 'tools/reel_studio.js' %}"></script>
 {% endblock %}

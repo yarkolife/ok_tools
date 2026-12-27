@@ -6,10 +6,13 @@ Addresses carry the number of the license, because that is the broadcast.
 from .library_api import LibraryAPIView
 from .models import Reel
 from .models import ReelPost
+from .models import ReelPreparation
 from .models import ToolsConfig
 from .reel_posts import hook_is_missing
 from .services import okmq_reel
 from .services import reel_parts
+from .services import reel_search
+from .services import reel_suggestions
 from .services import reels
 from .views import _reel_studio_configured
 from .views import check_tools_enabled
@@ -101,9 +104,10 @@ class ReelListView(_StudioPage):
         done = known.exclude(filename='').exclude(render_state=Reel.RENDERING).order_by('-rendered_at', '-pk')
         page = Paginator(done, PER_PAGE).get_page(self.request.GET.get('page'))
         taken = set(known.values_list('license__number', flat=True))
+        wanted = [*reels.missing_numbers(), *reel_suggestions.ready_ahead()]
         missing = {
             license.number: license for license in License.objects.filter(
-                number__in=[number for number in reels.missing_numbers() if number not in taken])}
+                number__in=[number for number in wanted if number not in taken])}
         groups = {
             'missing': list(missing.values()), 'work': [reel.license for reel in work],
             'drafts': [reel.license for reel in drafts], 'done': [reel.license for reel in page]}
@@ -112,6 +116,9 @@ class ReelListView(_StudioPage):
         for name, licenses in groups.items():
             context[name] = [rows[license.number] for license in licenses]
         context['missing'].sort(key=lambda row: (row['day'] or timezone.localdate(), row['time']))
+        ready = reel_suggestions.ready_numbers([row['number'] for row in context['missing']])
+        for row in context['missing']:
+            row['ready'] = row['number'] in ready
         context['page'] = page
         context['empty'] = not rows
         return context
@@ -213,7 +220,7 @@ def state_of(reel: Reel) -> dict:
         'hooks': reel.hooks, 'hooksType': reel.hooks_type, 'hooksRunning': bool(reel.hooks_token), 'hooksError': reel.hooks_error,
         'rendering': reel.render_state == Reel.RENDERING, 'renderBy': _name(reel.render_by),
         'renderError': reel.render_error if reel.render_state == Reel.FAILED else '',
-        'done': done, 'previous': previous,
+        'done': done, 'previous': previous, 'suggestions': reel_suggestions.state_of(license),
         'post': {
             'status': post.status, 'label': str(post.get_status_display()),
             'published': post.status == ReelPost.STATUS_PUBLISHED,
@@ -300,6 +307,28 @@ class ReelPartView(_ReelVideoView):
         video = self.video(request.GET.get('video'))
         file = reel_parts.part_of(video.full_path, self.second(video, request.GET.get('second')))[0]
         return FileResponse(open(file, 'rb'), content_type='video/mp4')
+
+
+class ReelSuggestionsView(_ReelAPIView):
+    """Parts and hooks prepared at night."""
+
+    def get(self, request, number):
+        """The picture of one card."""
+        found = ReelPreparation.objects.filter(license=self.license).values_list('parts', flat=True).first() or []
+        place = request.GET.get('part', '')
+        if not place.isdecimal() or int(place) >= len(found):
+            raise Http404
+        response = HttpResponse(reel_search.picture_of(found[int(place)]), content_type='image/jpeg')
+        response['Cache-Control'] = 'private, max-age=3600'
+        return response
+
+    def post(self, request, number):
+        """Find the parts in a replaced video, or ask for new suggestions."""
+        if request.data.get('action') == 'fit':
+            reel_suggestions.fit(self.license)
+        elif reel_suggestions.is_on():
+            reel_suggestions.ask_for(self.license)
+        return self.answer()
 
 
 class ReelStateView(_ReelAPIView):

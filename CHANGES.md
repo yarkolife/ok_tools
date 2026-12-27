@@ -1,3 +1,17 @@
+2026-12-27 (Version 4.120.0)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: Migration
+
+* **tools: Reel Studio suggests parts and hooks, prepared at night**
+  * For coming premieres without a reel, in approved plans and in drafts (the days ahead are those of the notification *Planned own production without a reel*) the renderer listens to the video at night. The page of the reel then shows up to five parts of 15 seconds with picture, what is said, and hooks: three at once, the others with *Weitere Hooks*.
+  * A click on a part or a hook fills in the page, everything can be changed afterwards. Nothing is rendered or published by itself, and drafts stay as they are without a click.
+  * *Vorschläge heute Nacht vorbereiten* asks for any other broadcast with a video; *Heute Nacht neu vorbereiten* replaces the present suggestions.
+  * If the video is replaced, the parts are found again by their sound; if that fails, a note asks to check the place.
+  * Reels and hooks somebody waits for come first. An interrupted night goes on in the next one. After three failures in a row there is a notification (no mail); the page *Aufträge* shows the work.
+  * Off by default: *Prepare suggestions at night* in the tools configuration, with begin and end of the night (19:00 to 04:00). Needs a renderer with speech recognition (`/api/speech`, `/api/choose`). What was said is deleted 30 days after the broadcast.
+
 2026-12-26 (Version 4.119.0)
 ============================
 

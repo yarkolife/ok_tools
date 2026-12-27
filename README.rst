@@ -4,8 +4,8 @@ ok_tools
 
 A universal set of tools to support administrative tasks for community media organizations. Originally developed for the Offener Kanal system of Medienanstalt Sachsen-Anhalt, now configurable for any organization.
 
-**Current Version**: 4.119.0
-**Last Updated**: 26 December 2026
+**Current Version**: 4.120.0
+**Last Updated**: 27 December 2026
 
 Features
 ========
@@ -154,7 +154,9 @@ Features
     a start page (missing, drafts, in work, finished), suggested hooks and rendering in the background, making a finished
     reel again while the old one stays in place, the previous version kept for 30 days;
     the 15 seconds are chosen on a film strip and watched with sound, and the upright frame is placed by the faces in
-    every shot (found on the own server), moves along with a face that moves, or is set by hand
+    every shot (found on the own server), moves along with a face that moves, or is set by hand;
+    for coming premieres up to five parts with hooks are suggested, prepared at night from what is said in the video
+    (optional, needs a renderer with speech recognition)
   - **Instagram posting**: every rendered reel becomes a post draft (caption template, broadcast time, collab accounts of
     matching partners); approved posts are published through the Instagram Graph API at their time; reels rendered
     before posting was switched on get their drafts with one button in the post list; the cover frame comes from the

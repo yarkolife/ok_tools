@@ -118,6 +118,7 @@ urlpatterns = [
     path('api/reel-studio/<int:number>/render/', reels_api.ReelActionView.as_view(action='render'), name='api_reel_render'),
     path('api/reel-studio/<int:number>/restore/', reels_api.ReelActionView.as_view(action='restore'), name='api_reel_restore'),
     path('api/reel-studio/<int:number>/discard/', reels_api.ReelActionView.as_view(action='discard'), name='api_reel_discard'),
+    path('api/reel-studio/<int:number>/suggestions/', reels_api.ReelSuggestionsView.as_view(), name='api_reel_suggestions'),
     path('api/reels/cta/', api.ReelCtaView.as_view(), name='api_reel_cta'),
 
     # Jobs

@@ -557,8 +557,10 @@ def cleanup_slideshow_leftovers_task(older_than_hours=24):
         samples += SlideshowProject.objects.filter(
             pk=project.pk, preview_at=project.preview_at).update(preview_file='', preview_status='')
         discard(project.preview_file, resolve_tools_output_path)
+    from .services.reel_suggestions import forget_old
     from .services.reels import clean_up
-    return {'status': 'completed', 'slides': slides, 'samples': samples, 'reels': clean_up()}
+    return {'status': 'completed', 'slides': slides, 'samples': samples, 'reels': clean_up(),
+            'suggestions': forget_old()}
 
 
 @shared_task(name='tools.tasks.cleanup_old_projects_task', queue='render')
@@ -985,6 +987,13 @@ def reel_hooks_task(reel_id, token):
     """Generate hooks for a draft."""
     from .services.reels import make_hooks
     return make_hooks(reel_id, token)
+
+
+@shared_task(name='tools.tasks.prepare_reel_suggestions')
+def prepare_reel_suggestions():
+    """The next steps for the suggestions, if it is night and nobody waits."""
+    from .services.reel_suggestions import work
+    return {'status': work()}
 
 
 @shared_task(name='tools.tasks.render_reel')

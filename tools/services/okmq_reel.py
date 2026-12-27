@@ -36,6 +36,10 @@ class OkmqJobError(OkmqError):
     """Render job finished with status=error."""
 
 
+class OkmqUnknown(OkmqError):
+    """The renderer does not know this job (any more)."""
+
+
 class OkmqTimeout(OkmqError):
     """Job did not finish within the time limit."""
 
@@ -94,9 +98,44 @@ def _get(path: str, params: dict | None = None, read_timeout: float = 30) -> dic
         raise OkmqError(f"OKMQ unreachable ({path}): {e}") from e
     if r.status_code == 401:
         raise OkmqError("OKMQ: invalid/missing API key")
+    if r.status_code == 404:
+        raise OkmqUnknown(f"OKMQ {path} HTTP 404: {r.text[:300]}")
     if not r.ok:
         raise OkmqError(f"OKMQ {path} HTTP {r.status_code}: {r.text[:300]}")
     return r.json()
+
+
+# ---- 0. Suggestions from what is said --------------------------------------
+NIGHT_TIMEOUT = 900   # the thorough model takes minutes
+
+
+def is_busy() -> bool:
+    """Whether somebody waits for a reel or for hooks right now."""
+    health = _get("/healthz", read_timeout=15)
+    return bool(health.get("busy") or health.get("queue"))
+
+
+def start_speech(video: str, start: float, length: float) -> str:
+    """Have a section of a video recognised; returns the job id."""
+    return _post("/api/speech", {"video": video, "start": start, "length": length}, 60)["job_id"]
+
+
+def get_speech(job_id: str) -> dict:
+    """{status, words: [[start, end, text, sureness]], until, last, error}."""
+    return _get(f"/api/speech/{job_id}")
+
+
+def choose_parts(title: str, description: str, parts: list[str], count: int) -> list[int]:
+    """Numbers (from 0) of the best parts, the best one first."""
+    return _post("/api/choose", {
+        "title": title, "description": description, "parts": parts, "n": count, "night": True}, NIGHT_TIMEOUT)["chosen"]
+
+
+def hooks_for_part(title: str, description: str, text: str, turn: int) -> list[dict]:
+    """All usable hooks for what is said in a part; ``turn`` changes the order of the scenarios."""
+    return _post("/api/hook", {
+        "title": title, "description": description, "excerpt": text, "n": 8, "night": True, "turn": turn},
+        NIGHT_TIMEOUT).get("candidates", [])
 
 
 # ---- 1. Hooks -------------------------------------------------------------

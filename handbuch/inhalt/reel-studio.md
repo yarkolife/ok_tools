@@ -15,7 +15,7 @@ Oben suchen Sie eine Sendung nach Nummer oder Titel. Darunter stehen die Gruppen
 | Gruppe | Was darin steht |
 |---|---|
 | In Arbeit | Reels, die gerade erstellt werden |
-| Reel fehlt | Kommende Sendungen, die ein Reel bekommen sollen, nach denselben Regeln wie die Benachrichtigung |
+| Reel fehlt | Kommende Sendungen, die ein Reel bekommen sollen, nach denselben Regeln wie die Benachrichtigung. **Vorschläge fertig** heißt: Ausschnitte und Hooks [liegen bereit](#vorschlaege) |
 | Entwürfe | Angefangene Reels, auch wenn das Erstellen nicht geklappt hat |
 | Fertig | Fertige Reels, das neueste zuerst |
 
@@ -83,6 +83,33 @@ ein Gesicht ist, nicht, wem es gehört.
 
 Wurde das Video inzwischen durch ein kürzeres oder längeres ersetzt, steht dort ein
 Hinweis. Bei einer Datei, die nicht in der Liste steht, zeigt das Reel die Bildmitte.
+
+### Vorschläge {#vorschlaege}
+
+![Karten mit Bild, gesprochenem Text und Hooks](bilder/k05-reel-studio-vorschlaege.jpg "Ein Klick auf einen Hook übernimmt auch den Ausschnitt")
+
+Ist das eingeschaltet, hört der Server nachts die Videos kommender **Premieren** ohne
+Reel an und schlägt bis zu fünf Ausschnitte mit Hooks vor. Auch Sendepläne, die noch
+**Entwurf** sind, zählen; die nächste Sendung kommt zuerst. Sind die Vorschläge fertig,
+steht die Sendung auf der Startseite unter „Reel fehlt“. Es wird nichts von selbst
+erstellt oder veröffentlicht.
+
+- **Bild anklicken:** Der Ausschnitt wird mit Ton abgespielt.
+- **Ausschnitt nehmen** übernimmt nur die Stelle, ein Klick auf einen **Hook** die
+  Stelle und den Hook. Danach können Sie alles wie gewohnt ändern.
+- **Weitere Hooks** zeigt die übrigen Hooks zu diesem Ausschnitt.
+- **Heute Nacht neu vorbereiten** löscht die Vorschläge und sucht in der nächsten Nacht
+  neue. Bei anderen Sendungen, auch älteren, heißt der Knopf **Vorschläge heute Nacht
+  vorbereiten**.
+
+!!! warning "Wortlaut und Namen prüfen"
+    Der Text wird automatisch erkannt. Namen und Zitate können falsch geschrieben sein.
+    Hören Sie den Ausschnitt an, bevor Sie einen Hook übernehmen.
+
+Wird in einem Video kaum gesprochen, gibt es keine Vorschläge. Wurde das Video
+ersetzt, sucht OK-Tools die Stellen im neuen; steht dort **Stelle bitte prüfen**, hat
+das nicht sicher geklappt. Der erkannte Text bleibt auf den eigenen Servern und wird
+30 Tage nach der Sendung gelöscht.
 
 ## 4. Ein fertiges Reel ändern {#aendern}
 
