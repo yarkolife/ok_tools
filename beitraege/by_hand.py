@@ -11,6 +11,7 @@ the status "by hand") and finished reels (``ReelPost`` of the tools, one
 from . import workflow
 from .models import HAND_PLATFORMS
 from .models import PLATFORM_CHOICES
+from .models import PLATFORM_FACEBOOK
 from .models import PLATFORM_INSTAGRAM
 from .models import Beitrag
 from .models import BeitragsConfig
@@ -39,6 +40,8 @@ REEL = 'reel'
 # How long something that nobody published stays in the list, and how far it looks ahead.
 DAYS_BACK = 7
 DAYS_AHEAD = 7
+# Two marks this close, by the same person, were made with one tap.
+TOGETHER = timedelta(seconds=2)
 
 OPEN = 'open'
 PUBLISHED = 'published'
@@ -283,6 +286,16 @@ def _already(name: str) -> ValidationError:
         'name': name or _('Somebody')})
 
 
+def serves_facebook(platform: str) -> bool:
+    """Whether what is published on this platform appears on Facebook by itself."""
+    return platform == PLATFORM_INSTAGRAM and BeitragsConfig.get_config().marks_facebook_along()
+
+
+def _marked_together(one, other) -> bool:
+    return bool(one.marked_at and other.marked_at and one.marked_by_id == other.marked_by_id
+                and abs(one.marked_at - other.marked_at) < TOGETHER)
+
+
 def mark_post(ziel: BeitragZiel, user, state: str, permalink: str = '') -> None:
     """Published or not needed; refuses if somebody else was faster."""
     with transaction.atomic():
@@ -296,6 +309,10 @@ def mark_post(ziel: BeitragZiel, user, state: str, permalink: str = '') -> None:
         ziel.published_at = now if published else None
         ziel.marked_by, ziel.marked_at = user, now
         ziel.save(update_fields=['status', 'permalink', 'published_at', 'marked_by', 'marked_at'])
+        if published and serves_facebook(ziel.plattform):
+            ziel.beitrag.ziele.filter(
+                plattform=PLATFORM_FACEBOOK, aktiv=True, status=BeitragZiel.STATUS_BY_HAND).update(
+                status=BeitragZiel.STATUS_PUBLISHED, published_at=now, marked_by=user, marked_at=now)
         _settle(ziel.beitrag)
 
 
@@ -304,10 +321,18 @@ def unmark_post(ziel: BeitragZiel) -> None:
         ziel = BeitragZiel.objects.select_for_update().get(pk=ziel.pk)
         if not (ziel.status == BeitragZiel.STATUS_SKIPPED or ziel.published_by_hand):
             return
-        ziel.status = BeitragZiel.STATUS_BY_HAND
-        ziel.permalink, ziel.published_at, ziel.marked_by, ziel.marked_at = '', None, None, None
-        ziel.save(update_fields=['status', 'permalink', 'published_at', 'marked_by', 'marked_at'])
+        if serves_facebook(ziel.plattform) and ziel.published_by_hand:
+            for other in ziel.beitrag.ziele.filter(plattform=PLATFORM_FACEBOOK):
+                if other.published_by_hand and _marked_together(ziel, other):
+                    _reopen(other)
+        _reopen(ziel)
         _settle(ziel.beitrag)
+
+
+def _reopen(ziel: BeitragZiel) -> None:
+    ziel.status = BeitragZiel.STATUS_BY_HAND
+    ziel.permalink, ziel.published_at, ziel.marked_by, ziel.marked_at = '', None, None, None
+    ziel.save(update_fields=['status', 'permalink', 'published_at', 'marked_by', 'marked_at'])
 
 
 def _settle(beitrag: Beitrag) -> None:
@@ -323,10 +348,20 @@ def mark_reel(post, platform: str, user, state: str, permalink: str = '') -> Non
         with transaction.atomic():
             ReelByHand.objects.create(post=post, platform=platform, state=state, marked_by=user,
                                       permalink=permalink if state == PUBLISHED else '')
+            if state == PUBLISHED and serves_facebook(platform):
+                ReelByHand.objects.get_or_create(
+                    post=post, platform=PLATFORM_FACEBOOK, defaults={'state': state, 'marked_by': user})
     except IntegrityError:
         mark = ReelByHand.objects.filter(post=post, platform=platform).first()
         raise _already(person_name(mark.marked_by) if mark and mark.marked_by else '')
 
 
 def unmark_reel(post, platform: str) -> None:
-    post.by_hand.filter(platform=platform).delete()
+    mark = post.by_hand.filter(platform=platform).first()
+    if mark is None:
+        return
+    if mark.state == PUBLISHED and serves_facebook(platform):
+        other = post.by_hand.filter(platform=PLATFORM_FACEBOOK, state=PUBLISHED).first()
+        if other and _marked_together(mark, other):
+            other.delete()
+    mark.delete()

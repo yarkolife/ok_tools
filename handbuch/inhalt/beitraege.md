@@ -206,6 +206,12 @@ Dort entstehen Reels [mit dem Handy](../reel-studio/#handy).
 2. **Teilen** antippen. Der Text wird dabei kopiert. Im Menü des Handys die
    Plattform wählen, den Text dort einsetzen und veröffentlichen.
 3. Zurück in der App **Veröffentlicht** antippen, wenn gewünscht mit dem Link.
+   OK-Tools sieht nicht, was in Instagram oder Facebook passiert: Ohne diese
+   Markierung bleibt die Zahl am Reiter stehen.
+
+Teilt Ihre Instagram-App alles von selbst auf Facebook, kann die Verwaltung in der
+Post-Konfiguration **Instagram veröffentlicht auch auf Facebook** einschalten. Dann
+genügt die Markierung bei Instagram.
 
 ![Seite für ein Reel auf Instagram: Teilen, Text und „Ist es online?“](bilder/b11-von-hand.jpg "Teilen, in der App einsetzen, danach hier markieren.")
 

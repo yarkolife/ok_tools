@@ -43,6 +43,7 @@
     <label for="hand-link">{% trans "Link to the post (optional)" %}</label>
     <input type="url" id="hand-link" name="link" maxlength="500" placeholder="https://" autocomplete="off">
     <button type="submit" name="aktion" value="veroeffentlicht">{% trans "Mark as published" %}</button>
+    {% if along %}<p class="help">{% trans "Instagram shares it to Facebook: this marks both." %}</p>{% endif %}
     <button type="submit" name="aktion" value="nicht-noetig" class="secondary" formnovalidate>{% trans "Not needed here" %}</button>
   </div>
 </form>
@@ -55,7 +56,7 @@
   <form method="post">{% csrf_token %}<button type="submit" name="aktion" value="zurueck" class="secondary">{% trans "Take the mark back" %}</button></form>
 </div>
 {% endif %}
-{% for other in others %}{% if other.state == 'open' %}<a class="button secondary" style="margin-bottom:14px" href="{{ other.url }}">{% blocktranslate with platform=other.label %}Go on to {{ platform }}{% endblocktranslate %}</a>{% endif %}{% endfor %}
+{% for other in others %}{% if other.state == 'open' and not along %}<a class="button secondary" style="margin-bottom:14px" href="{{ other.url }}">{% blocktranslate with platform=other.label %}Go on to {{ platform }}{% endblocktranslate %}</a>{% endif %}{% endfor %}
 {% endblock %}
 {% block scripts %}{% if is_open %}
 {{ config|json_script:"hand-config" }}

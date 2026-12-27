@@ -1,3 +1,13 @@
+2026-12-27 (Version 4.123.0)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: Migration
+
+* **beitraege: one mark for Instagram and Facebook**
+  * New setting *Instagram publishes on Facebook as well* in the configuration of the posts, off after the update. It is for channels whose Instagram app shares everything to the Facebook page by itself, and works when both platforms are published by hand.
+  * *Published* on Instagram then marks Facebook as well, for reels and posts, and the number on the tab goes down at once. Taking the mark back opens both again. *Not needed here* on Instagram leaves Facebook open.
+
 2026-12-27 (Version 4.122.0)
 ============================
 

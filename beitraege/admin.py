@@ -95,7 +95,8 @@ class BeitragsConfigAdmin(SecretFieldsMixin, ModelAdmin):
     fieldsets = (
         (_('Who may write'), {'fields': ('autoren',)}),
         (_('Platforms'), {
-            'fields': ('instagram_mode', 'facebook_mode', 'website_enabled', 'mastodon_enabled',
+            'fields': ('instagram_mode', 'facebook_mode', 'instagram_shares_to_facebook', 'website_enabled',
+                       'mastodon_enabled',
                        'approval_mail', 'hand_reminder_time'),
             'description': _('Instagram and Facebook use the account, page and token entered '
                              'in the Tools configuration (section Instagram).'),

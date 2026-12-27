@@ -91,6 +91,12 @@ class BeitragsConfig(models.Model):
         help_text=_('Automatically: with the page and token of the Tools configuration (Facebook '
                     'Login). By hand: as for Instagram.'),
     )
+    instagram_shares_to_facebook = models.BooleanField(
+        default=False,
+        verbose_name=_('Instagram publishes on Facebook as well'),
+        help_text=_('Only if both are published by hand: the Instagram app shares every post and reel to the '
+                    'Facebook page by itself. "Published" on Instagram then marks Facebook as well.'),
+    )
     hand_reminder_time = models.TimeField(
         default=time(18, 0),
         verbose_name=_('Evening reminder'),
@@ -225,6 +231,10 @@ class BeitragsConfig(models.Model):
     def by_hand(self, platform: str) -> bool:
         """Staff publish on this platform themselves."""
         return platform in HAND_PLATFORMS and getattr(self, f'{platform}_mode') == MODE_HAND
+
+    def marks_facebook_along(self) -> bool:
+        """Publishing on Instagram by hand serves Facebook too."""
+        return self.instagram_shares_to_facebook and all(self.by_hand(platform) for platform in HAND_PLATFORMS)
 
     def hand_platforms(self) -> list[str]:
         return [platform for platform in HAND_PLATFORMS if self.by_hand(platform)]

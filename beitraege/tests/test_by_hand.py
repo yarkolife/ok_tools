@@ -373,3 +373,57 @@ def test_the_morning_mail_links_to_what_is_still_open(settings, reels, publisher
         assert links[0]['url'] in mail
     settings.SITE_BASE_URL = ''
     assert reel_posts.by_hand_links(reels.filename) == []
+
+
+# ---------------------------------------------------------------------------
+# Instagram shares to Facebook by itself
+# ---------------------------------------------------------------------------
+
+@pytest.fixture
+def along(hand):
+    hand.instagram_shares_to_facebook = True
+    hand.save()
+    return hand
+
+
+def _states(post):
+    return {channel.platform: channel.state for channel in by_hand.reel_channels(post)}
+
+
+def test_one_mark_serves_both_for_a_reel(client, reels, along, publisher):
+    client.force_login(publisher)
+    page = _page('reel', reels.pk, 'instagram')
+    assert by_hand.due_count(publisher) == 1
+    shown = client.get(page).content.decode()
+    assert 'this marks both' in shown and f'href="{_page("reel", reels.pk, "facebook")}"' not in shown
+    client.post(page, {'aktion': 'veroeffentlicht', 'link': 'https://www.instagram.com/reel/1/'})
+    assert _states(reels) == {'instagram': 'published', 'facebook': 'published'}
+    assert reels.by_hand.get(platform='facebook').permalink == ''
+    assert by_hand.due_count(publisher) == 0
+    client.post(page, {'aktion': 'zurueck'})
+    assert _states(reels) == {'instagram': 'open', 'facebook': 'open'}
+
+
+def test_one_mark_serves_both_for_a_post(waiting, along, freigeber):
+    by_hand.mark_post(_ziel(waiting, PLATFORM_INSTAGRAM), freigeber, by_hand.PUBLISHED)
+    assert _ziel(waiting, PLATFORM_FACEBOOK).published_by_hand
+    by_hand.unmark_post(_ziel(waiting, PLATFORM_INSTAGRAM))
+    assert {_ziel(waiting, name).status for name in (PLATFORM_INSTAGRAM, PLATFORM_FACEBOOK)} == {'by_hand'}
+
+
+def test_facebook_keeps_what_was_decided_there(reels, along, publisher):
+    by_hand.mark_reel(reels, 'facebook', publisher, by_hand.SKIPPED)
+    by_hand.mark_reel(reels, 'instagram', publisher, by_hand.PUBLISHED)
+    assert _states(reels) == {'instagram': 'published', 'facebook': 'skipped'}
+    by_hand.unmark_reel(reels, 'instagram')
+    assert _states(reels) == {'instagram': 'open', 'facebook': 'skipped'}
+
+
+def test_left_out_on_instagram_or_without_the_setting_facebook_waits(reels, along, publisher):
+    by_hand.mark_reel(reels, 'instagram', publisher, by_hand.SKIPPED)
+    assert _states(reels)['facebook'] == 'open'
+    by_hand.unmark_reel(reels, 'instagram')
+    along.instagram_shares_to_facebook = False
+    along.save()
+    by_hand.mark_reel(reels, 'instagram', publisher, by_hand.PUBLISHED)
+    assert _states(reels)['facebook'] == 'open'

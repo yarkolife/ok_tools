@@ -1548,3 +1548,15 @@ msgstr "Wer Reels veröffentlichen darf, findet es unter „Veröffentlichen“.
 
 msgid "This reel is not published by hand."
 msgstr "Dieses Reel wird nicht von Hand veröffentlicht."
+
+msgid "Instagram publishes on Facebook as well"
+msgstr "Instagram veröffentlicht auch auf Facebook"
+
+msgid "Only if both are published by hand: the Instagram app shares every post and reel to the Facebook page by itself. \"Published\" on Instagram then marks Facebook as well."
+msgstr "Nur wenn beides von Hand veröffentlicht wird: Die Instagram-App teilt jeden Post und jedes Reel von selbst auf der Facebook-Seite. „Veröffentlicht“ bei Instagram markiert dann auch Facebook."
+
+msgid "Instagram shares it to Facebook: this marks both."
+msgstr "Instagram teilt es auch auf Facebook: Damit ist beides markiert."
+
+msgid "Marked as published on Instagram and Facebook."
+msgstr "Als veröffentlicht markiert: Instagram und Facebook."

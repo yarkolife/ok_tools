@@ -468,7 +468,10 @@ def von_hand(request, art, pk, plattform):
         files = [{'url': url, 'name': f'foto-{number}.jpg', 'type': 'image/jpeg'}
                  for number, url in enumerate(images_, start=1)]
         text = ziel.text
+    along = by_hand.serves_facebook(plattform) and any(
+        c.platform != plattform and c.state == by_hand.OPEN for c in channels)
     return render(request, 'beitraege/von_hand.html', {
+        'along': along,
         'title': title, 'channel': channel, 'is_open': is_open, 'reel': reel, 'images': images_,
         'text': text, 'collaborators': reel.collaborator_list() if reel else [],
         'others': [c for c in channels if c.platform != plattform],
@@ -517,6 +520,7 @@ def _hand_action(request, channel, reel, ziel):
     except ValidationError:
         messages.error(request, _('This is no web address. Leave the field empty or paste the link again.'))
         return redirect(request.path)
+    both = aktion == 'veroeffentlicht' and by_hand.serves_facebook(channel.platform)
     try:
         if reel:
             by_hand.mark_reel(reel, channel.platform, request.user, states[aktion], link)
@@ -525,7 +529,8 @@ def _hand_action(request, channel, reel, ziel):
     except ValidationError as exc:
         messages.error(request, '; '.join(exc.messages))
         return redirect(request.path)
-    messages.success(request, _('Marked as published on %(platform)s.') % {'platform': channel.label}
+    messages.success(request, _('Marked as published on Instagram and Facebook.') if both
+                     else _('Marked as published on %(platform)s.') % {'platform': channel.label}
                      if aktion == 'veroeffentlicht'
                      else _('%(platform)s is left out.') % {'platform': channel.label})
     return redirect('beitraege:veroeffentlichen')
