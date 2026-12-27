@@ -364,14 +364,16 @@ def _reels(part, user, group, words, most):
 
 
 def _suggestions(part, user, group, words, most):
-    """Prepared at night by nobody in particular; there is nothing to click here."""
+    """Prepared for everybody; there is nothing to click here."""
     if group not in ('', 'reel') or user or part == ATTENTION:
         return []
     from ..views import _reel_studio_configured
 
+    # What waits for the night is no job yet, unlike what somebody wants at once.
     found = ReelPreparation.objects.filter(
-        status=ReelPreparation.WORKING) if part == OPEN else ReelPreparation.objects.filter(
-        finished_at__gte=timezone.now() - timedelta(days=DONE_DAYS)).exclude(status=ReelPreparation.WORKING)
+        Q(status=ReelPreparation.WORKING) | Q(status=ReelPreparation.WAITING, at_once=True)) if part == OPEN \
+        else ReelPreparation.objects.filter(
+            finished_at__gte=timezone.now() - timedelta(days=DONE_DAYS)).exclude(status=ReelPreparation.WORKING)
     if words:
         number, titled = _search(words)
         found = found.filter(license__number__in=titled if number is None else [number])
@@ -380,7 +382,7 @@ def _suggestions(part, user, group, words, most):
         failed = one.status == ReelPreparation.FAILED
         job = Job(
             key=f'suggestions-{one.pk}', kind='suggestions', number=one.license.number,
-            state=RUNNING if part == OPEN else FAILED if failed else DONE,
+            state=WAITING if one.status == ReelPreparation.WAITING else RUNNING if part == OPEN else FAILED if failed else DONE,
             queued=one.created_at, started=one.started_at, finished=one.finished_at,
             percent=round(100 * min(1, one.until / one.length)) if part == OPEN and one.length else 0,
             url=_url('tools:reel_edit', one.license.number) if open_page else '')

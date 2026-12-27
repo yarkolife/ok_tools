@@ -285,16 +285,36 @@ def make_hooks(reel_id: int, token: str) -> int:
     settings, texts = clean_settings(reel.settings), texts_of(reel)
     mine = Reel.objects.filter(pk=reel_id, hooks_token=token)
     try:
-        found = okmq_reel.generate_hooks(
+        spoken = _spoken_hooks(reel, settings, texts)
+        found = [] if spoken else okmq_reel.generate_hooks(
             texts['title'], hook_type=settings['hook_type'], description=texts['description'] or None,
             location=settings['location'] or None, n=5)
     except Exception as error:
         mine.update(hooks_token='', hooks_error=str(error)[:1000])
         raise
-    hooks = [hook for hook in map(_hook, found or []) if hook]
-    mine.update(hooks_token='', hooks=hooks, hooks_type=settings['hook_type'],
+    hooks = spoken or [hook for hook in map(_hook, found or []) if hook]
+    # Hooks from what is said carry their scenario themselves.
+    mine.update(hooks_token='', hooks=hooks, hooks_type='' if spoken else settings['hook_type'],
                 hooks_error='' if hooks else _('No hooks were found. Please try again.'))
     return len(hooks)
+
+
+def _spoken_hooks(reel: Reel, settings: dict, texts: dict) -> list[dict]:
+    """Hooks from what is said in the chosen part; empty if that is not possible."""
+    from . import reel_suggestions
+
+    if not reel_suggestions.is_on():
+        return []
+    try:
+        video, path, start = _place(reel, settings)
+    except ReelError:         # no video or no start yet
+        return []
+    try:
+        return [] if start is None else reel_suggestions.hooks_for(reel.license, texts, path, round(start, 2), video)
+    except okmq_reel.OkmqError as error:
+        # Title and description are left; a renderer that is off fails there as well.
+        logger.info('No hooks from what is said in %s: %s', reel.license.number, error)
+        return []
 
 
 def can_cut(config=None) -> bool:
@@ -312,14 +332,8 @@ def seconds_of(video) -> float:
     return video.duration.total_seconds() if video.duration else 0.0
 
 
-def _payload(reel: Reel, config) -> tuple[dict, dict | None]:
-    """What the renderer gets, and what has to be cut out of the video before."""
-    settings, texts = clean_settings(reel.settings), texts_of(reel)
-    hook = settings['hook']
-    if not hook:
-        raise ReelError(_('Please choose a hook first.'))
-    if hook not in map(_hook, reel.hooks) and not (hook['zeile1'] and hook['zeile2']):
-        raise ReelError(_('Please fill in both lines of the hook.'))
+def _place(reel: Reel, settings: dict) -> tuple:
+    """The video or None, the path for the renderer, and the start if it is known."""
     video, path, length = None, settings['path'], 0.0
     if not path:
         videos = full_videos(reel.license)
@@ -335,6 +349,18 @@ def _payload(reel: Reel, config) -> tuple[dict, dict | None]:
         if length and second >= length:
             raise ReelError(_('The start lies behind the end of the video.'))
     start = {'zero': 0.0, 'manual': second, 'auto': okmq_reel.auto_start_seconds(seconds) if seconds else None}[mode]
+    return video, path, start
+
+
+def _payload(reel: Reel, config) -> tuple[dict, dict | None]:
+    """What the renderer gets, and what has to be cut out of the video before."""
+    settings, texts = clean_settings(reel.settings), texts_of(reel)
+    hook = settings['hook']
+    if not hook:
+        raise ReelError(_('Please choose a hook first.'))
+    if hook not in map(_hook, reel.hooks) and not (hook['zeile1'] and hook['zeile2']):
+        raise ReelError(_('Please fill in both lines of the hook.'))
+    video, path, start = _place(reel, settings)
     cut = None
     if video and start is not None and can_cut(config) and os.path.isfile(video.full_path):
         start = round(start, 2)

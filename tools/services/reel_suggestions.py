@@ -3,8 +3,9 @@
 Which broadcasts: the rule of the notice "Planned own production without a
 reel", but premieres only, and plans that are still drafts count as well. A task looks every minute and takes the next steps
 of one broadcast; every step is kept, so the next night goes on where this one
-stopped. Reels and hooks somebody waits for always come first. Nothing is
-rendered or published here, people choose by day.
+stopped. Reels and hooks somebody waits for always come first. By day only what
+somebody asked for at once is prepared, with the quick model. Nothing is
+rendered or published here, people choose.
 """
 
 from ..models import Reel
@@ -16,6 +17,7 @@ from . import reels
 from .reel_parts import PartError
 from datetime import timedelta
 from django.core.cache import cache
+from django.db import transaction
 from django.db.models import F
 from django.db.models import Q
 from django.utils import timezone
@@ -30,7 +32,8 @@ SECTION = 600                         # seconds of video recognised at once
 SPEECH_LOST_AFTER = timedelta(hours=1)
 PARTS = 5
 MOST_ERRORS = 3
-RETRY_AFTER = timedelta(minutes=30)
+RETRY_AFTER, RETRY_AT_ONCE = timedelta(minutes=30), timedelta(minutes=3)
+LOOK_AGAIN = 5                        # seconds, while somebody waits for the speech
 WORK_SECONDS = 600                    # then the worker is free for others
 LOCK, LOCK_SECONDS = 'tools.reel_suggestions.lock', 1800
 COMING, COMING_SECONDS = 'tools.reel_suggestions.coming', 600
@@ -38,7 +41,9 @@ KEEP_AFTER = timedelta(days=30)       # after the broadcast
 SAME_LENGTH = .5                      # seconds
 CARD_FIELDS = ('second', 'end', 'text', 'face', 'picture', 'loud')
 
-LISTEN_AGAIN_SECONDS = 180            # wait at most so long for the second listening
+LISTEN_AGAIN_SECONDS = 180            # wait at most so long for some seconds of speech
+MARGIN = 3                            # seconds heard around a part, so that cut sentences are seen
+FEWEST_WORDS = 8                      # less is no speech to write hooks about
 
 AGAIN, WAIT = 'again', 'wait'
 
@@ -85,18 +90,21 @@ def coming() -> list[tuple]:
     return found
 
 
-def _next() -> ReelPreparation | None:
-    """The broadcast to work on: begun ones, then those asked for, then the next one coming."""
+def _next(night: bool = True) -> ReelPreparation | None:
+    """The broadcast to work on: wanted at once, begun, asked for, then the next one coming."""
     from licenses.models import License
 
     now = timezone.now()
-    known = ReelPreparation.objects.select_related('license').order_by(F('day').asc(nulls_last=True), 'pk')
+    known = ReelPreparation.objects.select_related('license').order_by(
+        '-at_once', F('day').asc(nulls_last=True), 'pk')
     ready = known.filter(Q(retry_at=None) | Q(retry_at__lte=now))
-    for status in (ReelPreparation.WORKING, ReelPreparation.WAITING):
-        found = ready.filter(status=status).first()
-        if found:
-            break
-    else:
+    working, waiting = ready.filter(status=ReelPreparation.WORKING), ready.filter(status=ReelPreparation.WAITING)
+    found = working.filter(at_once=True).first() or waiting.filter(at_once=True).first()
+    if not found and night:
+        found = working.first() or waiting.first()
+    if not found:
+        if not night:
+            return None
         numbers = coming()
         taken = set(ReelPreparation.objects.filter(
             license__number__in=[number for _day, number in numbers]).values_list('license__number', flat=True))
@@ -113,16 +121,54 @@ def _next() -> ReelPreparation | None:
     return found
 
 
-def ask_for(license) -> None:
-    """Prepare this broadcast (again) in the next night, whenever it is on air."""
+def ask_for(license, at_once: bool = False, made: str = '') -> None:
+    """Prepare this broadcast (again) in the next night or at once, whenever it is on air.
+
+    ``made`` is when the suggestions the page shows were finished. If there are
+    others by now they stay, the page gets them instead.
+    """
+    from licenses.models import License
+
     if not reels.full_videos(license):
         raise reels.ReelError(_('There is no video for this broadcast yet.'))
-    old = ReelPreparation.objects.filter(license=license)
-    if old.filter(status=ReelPreparation.WORKING).exists():
-        raise reels.ReelError(_('The suggestions are being prepared right now.'))
-    old.delete()
-    ReelPreparation.objects.create(
-        license=license, day=reels.coming_broadcast(reels.broadcasts([license])[license.pk])[0])
+    with transaction.atomic():
+        License.objects.select_for_update().get(pk=license.pk)       # two people may click at the same time
+        old = ReelPreparation.objects.filter(license=license).defer('words', 'candidates', 'parts').first()
+        running = old and old.status in (ReelPreparation.WAITING, ReelPreparation.WORKING)
+        if old and not running and _made(old) != made:
+            return
+        if running:
+            if at_once:       # what the night has done already is kept
+                ReelPreparation.objects.filter(pk=old.pk).update(at_once=True, retry_at=None)
+            elif old.status == ReelPreparation.WORKING:
+                raise reels.ReelError(_('The suggestions are being prepared right now.'))
+        else:
+            if old:
+                old.delete()
+            ReelPreparation.objects.create(
+                license=license, at_once=at_once,
+                day=reels.coming_broadcast(reels.broadcasts([license])[license.pk])[0])
+    if at_once:
+        _start()
+
+
+def _made(one: ReelPreparation) -> str:
+    return one.finished_at.isoformat() if one.finished_at else ''
+
+
+def _start() -> None:
+    """Begin now instead of at the next full minute."""
+    from ..tasks import prepare_reel_suggestions
+
+    try:
+        prepare_reel_suggestions.delay()
+    except Exception:         # the task of the next minute does it
+        logger.exception('Could not start the suggestions at once')
+
+
+def _wanted_at_once():
+    return ReelPreparation.objects.filter(
+        at_once=True, status__in=(ReelPreparation.WAITING, ReelPreparation.WORKING))
 
 
 # ---------------------------------------------------------------------------
@@ -134,13 +180,13 @@ def work() -> str:
     config = ToolsConfig.get_config()
     if not is_on(config):
         return 'off'
-    if not is_night(config):
+    if not is_night(config) and not _wanted_at_once().exists():
         return 'day'
     if not cache.add(LOCK, 1, LOCK_SECONDS):
         return 'busy'
     try:
         stop = time.monotonic() + WORK_SECONDS
-        while time.monotonic() < stop and is_night(config):
+        while time.monotonic() < stop and (is_night(config) or _wanted_at_once().exists()):
             waiting = Reel.objects.filter(Q(render_state=Reel.RENDERING) | Q(hooks_token__gt=''))
             for reel in waiting:
                 reels.forget_lost(reel)
@@ -153,11 +199,13 @@ def work() -> str:
                 # Switched off or restarting: nobody's fault, it goes on later.
                 logger.info('No suggestions now: %s', error)
                 return 'away'
-            preparation = _next()
+            preparation = _next(is_night(config))
             if preparation is None:
                 return 'nothing'
             if _try(preparation) == WAIT:
-                return WAIT
+                if not preparation.at_once:
+                    return WAIT
+                time.sleep(LOOK_AGAIN)
         return 'later'
     finally:
         cache.delete(LOCK)
@@ -179,8 +227,9 @@ def _try(preparation: ReelPreparation) -> str:
 
 def _failed(preparation: ReelPreparation, error: str) -> None:
     preparation.errors += 1
+    preparation.refresh_from_db(fields=['at_once'])      # may have become urgent meanwhile
     preparation.error, preparation.speech_job = error[-1000:], ''
-    preparation.retry_at = timezone.now() + RETRY_AFTER
+    preparation.retry_at = timezone.now() + (RETRY_AT_ONCE if preparation.at_once else RETRY_AFTER)
     if preparation.errors >= MOST_ERRORS:
         preparation.status, preparation.finished_at = ReelPreparation.FAILED, timezone.now()
     preparation.save(update_fields=['errors', 'error', 'speech_job', 'retry_at', 'status', 'finished_at'])
@@ -275,6 +324,13 @@ def _listen(one: ReelPreparation) -> str:
                 raise okmq_reel.OkmqTimeout(_('The speech recognition does not finish.'))
             return WAIT
         one.speech_job = ''
+        if answer['status'] == 'unknown':
+            # Once is a restart; a renderer that never knows its jobs must not hold up the others.
+            one.errors += 1
+            one.save(update_fields=['speech_job', 'errors'])
+            if one.errors >= MOST_ERRORS:
+                raise okmq_reel.OkmqTimeout(_('The speech recognition does not finish.'))
+            return _listen(one)
         if answer['status'] == 'error':
             raise okmq_reel.OkmqJobError(answer.get('error') or 'speech recognition failed')
         if answer['status'] == 'done':
@@ -299,20 +355,26 @@ def _listen_again(one: ReelPreparation, part: dict) -> str:
     """What is understood in a chosen part the second time, '' if that does not work."""
     video = _file(one)
     try:
-        job = okmq_reel.start_speech(
-            okmq_reel.share_relative_path(video.file_path, video.storage_location),
-            part['second'], part['end'] - part['second'] + .3, urgent=True)
-        stop = time.monotonic() + LISTEN_AGAIN_SECONDS
-        while time.monotonic() < stop:
-            answer = okmq_reel.get_speech(job)
-            if answer['status'] == 'done':
-                return ''.join(word[2] for word in answer.get('words') or []).strip()
-            if answer['status'] == 'error':
-                break
-            time.sleep(2)
+        words = _hear(okmq_reel.share_relative_path(video.file_path, video.storage_location),
+                      part['second'], part['end'] - part['second'] + .3)
+        return ''.join(word[2] for word in words).strip()
     except okmq_reel.OkmqError as error:
         logger.info('Part of %s not listened to again: %s', one.license.number, error)
     return ''                 # the part is usable all the same
+
+
+def _hear(path: str, start: float, length: float) -> list:
+    """The words of some seconds, before all other speech recognition."""
+    job = okmq_reel.start_speech(path, start, length, urgent=True)
+    stop = time.monotonic() + LISTEN_AGAIN_SECONDS
+    while time.monotonic() < stop:
+        answer = okmq_reel.get_speech(job)
+        if answer['status'] == 'done':
+            return answer.get('words') or []
+        if answer['status'] == 'error':
+            raise okmq_reel.OkmqJobError(answer.get('error') or 'speech recognition failed')
+        time.sleep(2)
+    raise okmq_reel.OkmqTimeout(_('The speech recognition does not finish.'))
 
 
 def _choose(one: ReelPreparation) -> list[dict]:
@@ -321,7 +383,9 @@ def _choose(one: ReelPreparation) -> list[dict]:
     found = [part for part in one.candidates if not part['bad']] or one.candidates
     texts = reels.license_texts(one.license, [])
     try:
-        numbers = okmq_reel.choose_parts(texts['title'], texts['description'], [part['text'] for part in found], PARTS)
+        numbers = okmq_reel.choose_parts(
+            texts['title'], texts['description'], [part['text'] for part in found], PARTS,
+            night=not one.at_once)
         chosen = [found[number] for number in dict.fromkeys(numbers) if 0 <= number < len(found)]
     except okmq_reel.OkmqError as error:
         if one.errors < MOST_ERRORS - 1:
@@ -337,17 +401,62 @@ def _choose(one: ReelPreparation) -> list[dict]:
 def _hooks(one: ReelPreparation, part: dict, turn: int) -> list[dict]:
     texts = reels.license_texts(one.license, [])
     try:
-        found = okmq_reel.hooks_for_part(texts['title'], texts['description'], part['text'], turn)
+        found = okmq_reel.hooks_for_part(
+            texts['title'], texts['description'], part['text'], turn, night=not one.at_once)
     except okmq_reel.OkmqError:
         if one.errors < MOST_ERRORS - 1:
             raise
         return []             # the part is good without hooks as well
+    return _usable(found, part.get('doubt') or [], part.get('again') or '', texts)
+
+
+def _usable(found: list, doubt: list, again: str, texts: dict) -> list[dict]:
+    """The hooks with their scenario, without those that lean on a word heard in two ways."""
     return [
         {**hook, 'type': given['hook_type'] if given.get('hook_type') in okmq_reel.HOOK_TYPES else 'sachlich'}
         for given in found for hook in [reels._hook(given)]
         if hook and not reel_search.leans_on_doubt(
-            f"{hook['zeile1']} {hook['zeile2']}", part.get('doubt') or [], part.get('again') or '',
-            f"{texts['title']} {texts['description']}")]
+            f"{hook['zeile1']} {hook['zeile2']}", doubt, again, f"{texts['title']} {texts['description']}")]
+
+
+# ---------------------------------------------------------------------------
+# Hooks for a part somebody chose
+# ---------------------------------------------------------------------------
+
+def _inside(words: list, second: float) -> str:
+    """What is said in the part; a sentence cut at its edge is marked, so it is not quoted."""
+    end = second + okmq_reel.REEL_SECONDS
+    # A word may begin a little before the part and still be heard.
+    places = [place for place, (start, stop, *_rest) in enumerate(words) if start >= second - .1 and stop <= end + .1]
+    if len(places) < FEWEST_WORDS:
+        return ''
+    text = ''.join(words[place][2] for place in places).strip()
+    if places[0] and words[places[0] - 1][2].strip()[-1:] not in '.!?':
+        text = f'…{text}'
+    return text if text[-1] in '.!?' else f'{text}…'
+
+
+def hooks_for(license, texts: dict, path: str, second: float, video=None) -> list[dict]:
+    """Hooks from what is said in the 15 seconds; empty if hardly anything is said."""
+    begin = max(0, second - MARGIN)
+    okmq_reel.warmup(spoken=True)         # it loads while the part is listened to
+    # Listened to anew also where the night knows the words: some seconds alone are
+    # understood better, and two hearings show the doubtful words.
+    heard = _inside(_hear(path, begin, second - begin + okmq_reel.REEL_SECONDS + MARGIN), second)
+    known = ''
+    one = ReelPreparation.objects.filter(license=license, doubtful=False).first() if video else None
+    if one and one.video == video.pk and abs(reels.seconds_of(video) - one.length) <= SAME_LENGTH \
+            and (one.heard or one.until >= second + okmq_reel.REEL_SECONDS + MARGIN):
+        known = _inside(one.words, second)
+    if not heard:
+        return []
+    doubt = reel_search.doubtful(heard, known, f"{texts['title']} {texts['description']}") if known else []
+    found = okmq_reel.hooks_for_part(texts['title'], texts['description'], heard, night=False)
+    hooks = _usable(found, doubt, known or heard, texts)
+    if not hooks:
+        raise reels.ReelError(_('No hooks were found. Please try again.'))
+    # The page tells when another part or another video is chosen later.
+    return [{**hook, 'second': second, 'source': video.pk if video else path} for hook in hooks]
 
 
 # ---------------------------------------------------------------------------
@@ -359,6 +468,12 @@ def _current(one: ReelPreparation):
     return next((video for video in videos if video.pk == one.video), videos[0] if videos else None)
 
 
+def _minutes(license) -> int:
+    """About how long preparing at once takes: listening at 3.5 times the speed, then five parts."""
+    videos = reels.full_videos(license)
+    return round((reels.seconds_of(videos[0]) / 3.5 if videos else 0) / 60 + 6)
+
+
 def state_of(license) -> dict | None:
     """What the page shows, None if there is nothing to show."""
     one, on = ReelPreparation.objects.filter(license=license).first(), is_on()
@@ -366,17 +481,21 @@ def state_of(license) -> dict | None:
         if not on:
             return None
         waits = any(number == license.number for _day, number in coming())
-        return {'status': ReelPreparation.WAITING if waits else '', 'parts': []}
+        return {'status': ReelPreparation.WAITING if waits else '', 'parts': [], 'now': False, 'minutes': _minutes(license)}
     one.license = license
     if not on and one.status != ReelPreparation.DONE:
         return None
     video = _current(one) if one.status == ReelPreparation.DONE else None
+    writing = one.status == ReelPreparation.WORKING and one.parts
     return {
+        'now': one.at_once, 'minutes': _minutes(license),
+        'step': {'done': min(len(one.parts), 1 + sum('hooks' in part for part in one.parts)),
+                 'count': len(one.parts)} if writing else None,
         'status': one.status, 'error': one.error if one.status == ReelPreparation.FAILED else '', 'on': on,
         'heard': round(100 * min(1, one.until / one.length)) if one.status == ReelPreparation.WORKING and one.length else 0,
         'video': video.pk if video else None, 'doubtful': one.doubtful,
         'moved': bool(video) and abs(reels.seconds_of(video) - one.length) > SAME_LENGTH,
-        'made': one.finished_at.isoformat() if one.finished_at else '',
+        'made': _made(one),
         'parts': [{key: part.get(key) for key in ('second', 'end', 'text', 'face', 'hooks', 'doubt')} for part in one.parts or []]
         if video else []}
 

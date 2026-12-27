@@ -129,17 +129,20 @@ def get_speech(job_id: str) -> dict:
     return _get(f"/api/speech/{job_id}")
 
 
-def choose_parts(title: str, description: str, parts: list[str], count: int) -> list[int]:
+def choose_parts(title: str, description: str, parts: list[str], count: int, night: bool = True) -> list[int]:
     """Numbers (from 0) of the best parts, the best one first."""
     return _post("/api/choose", {
-        "title": title, "description": description, "parts": parts, "n": count, "night": True}, NIGHT_TIMEOUT)["chosen"]
+        "title": title, "description": description, "parts": parts, "n": count, "night": night}, NIGHT_TIMEOUT)["chosen"]
 
 
-def hooks_for_part(title: str, description: str, text: str, turn: int) -> list[dict]:
-    """All usable hooks for what is said in a part; ``turn`` changes the order of the scenarios."""
+def hooks_for_part(title: str, description: str, text: str, turn: int = 0, night: bool = True) -> list[dict]:
+    """All usable hooks for what is said in a part; ``turn`` changes the order of the scenarios.
+
+    ``night`` takes the thorough model, otherwise the quick one answers in about a minute.
+    """
     return _post("/api/hook", {
-        "title": title, "description": description, "excerpt": text, "n": 8, "night": True, "turn": turn},
-        NIGHT_TIMEOUT).get("candidates", [])
+        "title": title, "description": description, "excerpt": text, "n": 8, "night": night, "turn": turn},
+        NIGHT_TIMEOUT if night else _timeout()).get("candidates", [])
 
 
 # ---- 1. Hooks -------------------------------------------------------------
@@ -172,9 +175,10 @@ def generate_hooks(
     return _post("/api/hook", payload, timeout).get("candidates", [])
 
 
-def warmup(read_timeout: float = 5) -> bool:
+def warmup(read_timeout: float = 5, spoken: bool = False) -> bool:
     """Best-effort: trigger model warm-up so the first hook call is warm.
 
+    ``spoken`` loads the model for hooks from what is said.
     Errors are swallowed (the renderer may be unreachable or lack the endpoint).
     """
     base = _base_url()
@@ -182,7 +186,7 @@ def warmup(read_timeout: float = 5) -> bool:
         return False
     try:
         _session.post(
-            base + "/api/hook/warmup", headers=_headers(), timeout=(3, read_timeout))
+            base + "/api/hook/warmup", params={"excerpt": "true"} if spoken else None, headers=_headers(), timeout=(3, read_timeout))
         return True
     except requests.RequestException:
         return False

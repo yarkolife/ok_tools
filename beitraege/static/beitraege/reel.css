@@ -16,6 +16,7 @@
 #doneHook { font-weight: 600; }
 
 /* One card after the other, moved with the finger. */
+.reel .reel-suggest-actions button { min-height: 44px; margin: 0; white-space: normal; }
 .reel .reel-suggest { margin: 0 0 14px; padding: 18px; border: 1px solid var(--line); }
 .reel .reel-cards { display: flex; gap: 10px; margin: 12px -18px; padding: 0 18px; overflow-x: auto; align-items: flex-start;
   scroll-snap-type: x mandatory; scroll-padding: 0 18px; -webkit-overflow-scrolling: touch; }

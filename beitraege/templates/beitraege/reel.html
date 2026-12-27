@@ -28,7 +28,10 @@
     <p id="suggestNote" class="meta" role="status"></p>
     <div id="suggestCards" class="reel-cards"></div>
     <p id="suggestCheck" class="meta" hidden>{% trans "Recognised automatically. Please check the wording and the names." %} <span id="suggestDoubt" hidden>{% trans "Underlined words may be wrong." %}</span></p>
-    <button type="button" class="editor-button" id="suggestAgain" hidden></button>
+    <div class="reel-suggest-actions">
+      <button type="button" class="editor-button" id="suggestAgain" hidden></button>
+      <button type="button" class="editor-button" id="suggestNow" hidden></button>
+    </div>
   </section>
 
   <details class="card reel-own-part" id="ownPart">

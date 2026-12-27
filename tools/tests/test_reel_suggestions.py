@@ -73,7 +73,7 @@ def switched_on(config):
 @pytest.fixture
 def renderer():
     """The renderer with speech recognition and language model."""
-    with mock.patch.object(okmq_reel, 'is_busy', return_value=False), \
+    with mock.patch.object(okmq_reel, 'is_busy', return_value=False), mock.patch.object(okmq_reel, 'warmup'), \
             mock.patch.object(okmq_reel, 'start_speech', return_value='job1') as start, \
             mock.patch.object(okmq_reel, 'get_speech') as get, \
             mock.patch.object(okmq_reel, 'choose_parts', return_value=[1, 0]) as choose, \
@@ -507,3 +507,162 @@ def test_the_task_follows_the_setting(switched_on):
     switched_on.reel_suggestions_enabled = False
     switched_on.save()
     assert not task.get().enabled
+
+
+# --- by day -----------------------------------------------------------------
+
+@pytest.fixture
+def by_day(switched_on):
+    """It is never night."""
+    switched_on.reel_suggestions_from = switched_on.reel_suggestions_until = time(0, 0)
+    switched_on.save()
+    with mock.patch('tools.tasks.prepare_reel_suggestions.delay') as start, mock.patch.object(night.time, 'sleep'):
+        yield start
+
+
+def _until_finished():
+    for _round in range(20):
+        if night.work() == 'day':
+            break
+
+
+def test_prepared_at_once_by_day(by_day, broadcast, video, renderer, staff, client):
+    client.force_login(staff)
+    with _wanted(broadcast.number, 4711):
+        assert night.work() == 'day' and not ReelPreparation.objects.exists()
+        answer = _post(client, 'api_reel_suggestions', broadcast, action='now').json()['suggestions']
+        assert answer['now'] and answer['status'] == 'waiting' and answer['minutes'] >= 6
+        by_day.assert_called_once_with()
+        assert [(job.number, job.state) for job in jobs.find(jobs.OPEN, staff)] == [(broadcast.number, jobs.WAITING)]
+        _until_finished()
+    one = ReelPreparation.objects.get()
+    assert one.status == ReelPreparation.DONE and len(one.parts) == 2
+    # Somebody waits, so the quick model answers.
+    assert renderer.choose.call_args.kwargs['night'] is False
+    assert {call.kwargs['night'] for call in renderer.hooks.call_args_list} == {False}
+
+
+def test_by_day_people_still_come_first(by_day, broadcast, video, renderer):
+    night.ask_for(broadcast, at_once=True)
+    Reel.objects.create(license=broadcast, render_state=Reel.RENDERING, job_started_at=timezone.now())
+    assert night.work() == 'people'
+    assert not renderer.start.called
+
+
+def test_at_once_goes_on_with_what_the_night_began(by_day, broadcast, video, renderer):
+    ReelPreparation.objects.create(
+        license=broadcast, status=ReelPreparation.WORKING, video=video.pk, length=reels.seconds_of(video),
+        heard=True, words=say(100, *STORY) + say(300, *STORY[::-1]), retry_at=timezone.now() + timedelta(hours=1))
+    assert night.work() == 'day'
+    night.ask_for(broadcast, at_once=True)
+    _until_finished()
+    assert ReelPreparation.objects.get().status == ReelPreparation.DONE
+    assert all(call.kwargs.get('urgent') for call in renderer.start.call_args_list)     # nothing whole again
+
+
+def test_newer_suggestions_than_the_page_shows_stay(by_day, broadcast, video, staff, client):
+    one = _done(broadcast, video, finished_at=timezone.now())
+    client.force_login(staff)
+    made = _state(client)['made']
+    answer = _post(client, 'api_reel_suggestions', broadcast, action='now', made='').json()['suggestions']
+    assert answer['status'] == 'done' and ReelPreparation.objects.get().pk == one.pk
+    answer = _post(client, 'api_reel_suggestions', broadcast, action='now', made=made).json()['suggestions']
+    assert answer['status'] == 'waiting' and answer['now']
+
+
+def test_a_renderer_that_forgets_its_jobs_does_not_hold_up_others(by_day, broadcast, video, renderer):
+    renderer.get.side_effect = okmq_reel.OkmqUnknown('unknown job')
+    night.ask_for(broadcast, at_once=True)
+    _until_finished()
+    assert ReelPreparation.objects.get().status == ReelPreparation.FAILED
+
+
+def test_an_error_after_it_became_urgent_is_tried_again_soon(switched_on, broadcast, video):
+    old = ReelPreparation.objects.create(license=broadcast, status=ReelPreparation.WORKING)
+    ReelPreparation.objects.update(at_once=True)
+    night._failed(old, 'x')
+    assert old.retry_at < timezone.now() + timedelta(minutes=4)
+
+
+def test_at_once_comes_before_the_next_premiere(switched_on, broadcast, video, renderer):
+    other = License.objects.exclude(pk=broadcast.pk).first() or License.objects.create(
+        title='Früher (Demo)', profile=broadcast.profile, category=broadcast.category, duration=broadcast.duration)
+    ReelPreparation.objects.create(license=other, status=ReelPreparation.WORKING, day=timezone.localdate())
+    mine = ReelPreparation.objects.create(license=broadcast, at_once=True)
+    assert night._next().pk == mine.pk
+
+
+# --- hooks for a part of one's own ------------------------------------------
+
+def _draft(license, second=100.):
+    return Reel.objects.create(license=license, hooks_token='t', hooks_started_at=timezone.now(), settings={
+        'start': {'mode': 'manual', 'second': second}, 'hook_type': 'kontrast'})
+
+
+def _made(reel):
+    with mock.patch.object(okmq_reel, 'generate_hooks', return_value=[{'zeile1': 'Nach Titel', 'zeile2': 'Backen'}]) as plain:
+        reels.make_hooks(reel.pk, 't')
+    reel.refresh_from_db()
+    assert not reel.hooks_token
+    return plain
+
+
+def test_hooks_from_what_is_said(switched_on, broadcast, video, renderer, staff, client):
+    # A quotation stays only if it was really heard.
+    renderer.hooks.return_value = [*GIVEN, {**GIVEN[1], 'zeile1': '„Einmal rollte der Teig“'}]
+    reel = _draft(broadcast)
+    assert not _made(reel).called
+    assert reel.hooks_type == '' and [hook['type'] for hook in reel.hooks] == ['frage', 'emotion']
+    assert reel.hooks[1]['zeile1'] == '„Einmal rollte der Teig“'
+    assert {(hook['second'], hook['source']) for hook in reel.hooks} == {(100., video.pk)}
+    path, start, length = renderer.start.call_args.args
+    assert (start, length) == (97, 21) and renderer.start.call_args.kwargs == {'urgent': True}
+    assert renderer.hooks.call_args.args[2] == ' '.join(STORY) and renderer.hooks.call_args.kwargs == {'night': False}
+    client.force_login(staff)
+    state = client.get(reverse('tools:api_reel', args=[broadcast.number])).json()
+    assert state['hooksListen'] and state['hooks'][0]['second'] == 100.
+
+
+def test_a_cut_sentence_is_marked():
+    words = say(98, *STORY)
+    assert night._inside(words, 100).startswith('…')
+    assert night._inside(say(100, *STORY, *STORY), 100).endswith('…')
+    assert night._inside(say(100, *STORY), 100) == ' '.join(STORY)
+    assert night._inside(say(100, 'Nur drei Wörter.'), 100) == ''
+
+
+def test_words_of_the_night_show_the_doubtful_ones(switched_on, broadcast, video, renderer):
+    ReelPreparation.objects.create(
+        license=broadcast, status=ReelPreparation.DONE, video=video.pk, length=reels.seconds_of(video), heard=True,
+        words=say(100, *STORY))
+    renderer.get.return_value['words'] = say(
+        100, STORY[0], 'Einmal rollte der Teich einfach die steile Treppe hinunter.')
+    renderer.hooks.return_value = [
+        {'zeile1': 'Warum rollte der Teich?', 'zeile2': 'Backen in Musterdorf', 'hook_type': 'frage'}, GIVEN[0]]
+    reel = _draft(broadcast)
+    _made(reel)
+    assert [hook['zeile1'] for hook in reel.hooks] == ['Wer backt hier?']
+
+
+@pytest.mark.parametrize('answer', [
+    {'status': 'done', 'words': []}, {'status': 'error', 'error': 'no sound'}, okmq_reel.OkmqUnknown('old renderer')])
+def test_without_speech_title_and_description_are_left(switched_on, broadcast, video, renderer, answer):
+    renderer.get.side_effect = [answer] if isinstance(answer, Exception) else None
+    renderer.get.return_value = answer
+    reel = _draft(broadcast)
+    assert _made(reel).called
+    assert reel.hooks_type == 'kontrast' and reel.hooks == [{'zeile1': 'Nach Titel', 'zeile2': 'Backen'}]
+
+
+def test_no_usable_hook_is_said(switched_on, broadcast, video, renderer):
+    renderer.hooks.return_value = []
+    reel = _draft(broadcast)
+    with pytest.raises(reels.ReelError):
+        reels.make_hooks(reel.pk, 't')
+    reel.refresh_from_db()
+    assert reel.hooks_error and not reel.hooks_token
+
+
+def test_nothing_is_listened_to_where_it_is_switched_off(config, broadcast, video, renderer):
+    assert _made(_draft(broadcast)).called
+    assert not renderer.start.called

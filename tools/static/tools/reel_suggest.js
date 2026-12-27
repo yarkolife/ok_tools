@@ -1,4 +1,4 @@
-/* Parts and hooks prepared at night: cards above the strip.
+/* Prepared parts and hooks: cards above the strip.
  *
  * A click on a card or a hook only fills in the page; nothing is made.
  */
@@ -36,7 +36,7 @@
 
         async function send(action) {
             try {
-                page.take(await page.ask(urls.suggestions, { action }), false);
+                page.take(await page.ask(urls.suggestions, { action, made: mine().made || '' }));
             } catch (error) {
                 page.complain(error.message);
             }
@@ -109,27 +109,39 @@
             return box;
         }
 
-        /* Again only if something is different: a playing video must not stop. */
+        function note(found) {
+            if (found.moved) return words.suggestMoved;
+            if (found.status === 'failed') return `${words.suggestFailed} ${found.error}`;
+            if (found.status === 'waiting') return found.now ? words.nowWaiting : words.suggestWaiting;
+            if (found.status === 'working') {
+                if (found.now && found.step) return fill(words.nowHooks, found.step);
+                return fill(found.now ? words.nowWorking : words.suggestWorking, { percent: `${found.heard} %` });
+            }
+            if (found.status === 'done') return found.doubtful ? words.suggestDoubt : words.suggestDone;
+            return found.status === 'empty' ? words.suggestEmpty : '';
+        }
+
+        const running = found => found.status === 'waiting' || found.status === 'working';
+
         function show() {
             const found = mine();
             byId('suggestions').hidden = !found || !page.state().videos.length;
             if (!found) return;
-            const now = JSON.stringify(found);
-            if (now === shown) return;
-            shown = now;
-            choices = [];
-            byId('suggestNote').textContent = found.moved ? words.suggestMoved
-                : found.status === 'failed' ? `${words.suggestFailed} ${found.error}`
-                    : { waiting: words.suggestWaiting, empty: words.suggestEmpty,
-                        working: fill(words.suggestWorking, { percent: `${found.heard} %` }),
-                        done: found.doubtful ? words.suggestDoubt : words.suggestDone }[found.status] || '';
+            byId('suggestNote').textContent = note(found);
             byId('suggestNote').classList.toggle('is-warning', Boolean(found.doubtful || found.status === 'failed'));
             byId('suggestCheck').hidden = !found.parts.length;
             byId('suggestDoubt').hidden = !found.parts.some(part => (part.doubt || []).length);
-            cards.replaceChildren(...(found.moved ? [] : found.parts.map((part, index) => card(part, index, found))));
-            const again = byId('suggestAgain');
-            again.hidden = found.on === false || found.status === 'waiting' || found.status === 'working';
+            again.hidden = found.on === false || running(found);
             again.textContent = found.status ? words.suggestAgain : words.suggestAsk;
+            now.hidden = found.on === false || (found.now && running(found));
+            now.textContent = fill(words.suggestNow, { minutes: found.minutes });
+            // Progress alone must not stop a playing video.
+            const key = JSON.stringify([found.video, found.made, found.moved, found.parts]);
+            if (key === shown) return;
+            shown = key;
+            choices = [];
+            open.clear();
+            cards.replaceChildren(...(found.moved ? [] : found.parts.map((part, index) => card(part, index, found))));
             showChoice();
             if (found.moved && !fitting) {
                 fitting = true;
@@ -148,18 +160,20 @@
         }
 
         const again = byId('suggestAgain');
-        again.onclick = async () => {
-            if (!page.canAct() || !mine() || again.hidden || again.disabled) return;
-            if (mine().parts.length && !await window.reelAsk(words.sureAgain)) return;
-            if (!page.canAct() || !mine() || again.hidden || again.disabled) return;
-            again.disabled = true;
+        const now = byId('suggestNow');
+        async function prepare(button, action, question) {
+            if (!page.canAct() || !mine() || button.hidden || button.disabled) return;
+            again.disabled = now.disabled = true;
             try {
-                await send('again');
+                if (mine().parts.length && !await window.reelAsk(question)) return;
+                if (page.canAct() && mine() && !button.hidden) await send(action);
             } finally {
-                again.disabled = false;
+                again.disabled = now.disabled = false;
             }
-        };
+        }
+        again.onclick = () => prepare(again, 'again', words.sureAgain);
+        now.onclick = () => prepare(now, 'now', words.sureNow);
 
-        return { show, showChoice };
+        return { show, showChoice, clock, preparing: () => mine()?.now && running(mine()) };
     };
 }());

@@ -36,6 +36,7 @@
 - **Monitored**: Integrated Prometheus metrics and JSON logging
 
 ### Recent Updates
+- **Suggestions for reels by day (4.125.0)**: `ReelPreparation.at_once` (migration `tools.0036`) lets `reel_suggestions.work()` prepare a broadcast outside the night window with the quick model; it comes before the work of the night and keeps what the night has done. *Suggest hooks* now listens to the chosen 15 seconds (`reel_suggestions.hooks_for`) and compares them with the words of the night, if there are any; without usable speech, or where suggestions are switched off, title and description are used as before. Such hooks carry their scenario, second and source in `Reel.hooks`, `hooks_type` is empty.
 - **A part of one's own on the phone (4.124.0)**: the page of the post app loads `tools/reel_part.js` like the desktop (`ReelEditView.part_scripts`); `beitraege/reel_teil.js` wraps it, so strip and preview are loaded only while the box "Part of the video" is open. `reel_part.js` tracks one pointer per drag: a vertical swipe scrolls (`touch-action: pan-y`, `pointercancel` undoes), a horizontal one drags. Safari shows no picture before `play()`, so it is started once without sound. `ready()` lets the rendering wait until a frame set by hand has gone along with a part moved right before. A place or frame set by hand also fixes the video file.
 - **One mark for Instagram and Facebook (4.123.0)**: with `BeitragsConfig.instagram_shares_to_facebook` (migration `beitraege.0010`, off; both platforms by hand) `by_hand.mark_reel` and `mark_post` mark an open Facebook together with a published Instagram, in one transaction. Taking the Instagram mark back opens Facebook again only if both marks were made with one tap. What was decided on Facebook before stays.
 - **Reels for repeats are a setting (4.122.0)**: `ToolsConfig.reel_repeats` (migration `tools.0035`, off) decides whether repeats with a Mediathek link appear under "Reel missing" and are prepared at night. `reels.missing_numbers(repeats)` and `reel_suggestions.coming()` pass the matching scope to the rule of `media_files.missing_reel`; the notification and its own scope setting stay as they are. `coming()` puts premieres before repeats. A repeat with finished suggestions is always listed.
@@ -429,7 +430,7 @@ graph TB
 - **Key Features**:
   - Video slideshow generator (editor API with one editor at a time, shared timeline calculation, design drawn once for video and player, shared library in folders), and audio normalisation (Celery jobs)
   - Jobs page over all background work of the staff
-  - Reel Studio front end for the external reel renderer, daily reel reminder, parts and hooks suggested at night (`services/reel_suggestions.py`)
+  - Reel Studio front end for the external reel renderer, daily reel reminder, parts and hooks suggested at night or at once (`services/reel_suggestions.py`)
   - Instagram posting: post drafts for rendered reels, approval, publishing through the Graph API, collab partners
   - The same reels on the Facebook page after Instagram (Reels Publishing API, `services/facebook.py`)
 

@@ -1641,6 +1641,8 @@ class ReelPreparation(models.Model):
         'licenses.License', on_delete=models.CASCADE, related_name='reel_preparation', verbose_name=_('License'))
     status = models.CharField(max_length=10, choices=STATUS_CHOICES, default=WAITING, db_index=True, verbose_name=_('Status'))
     day = models.DateField(null=True, blank=True, verbose_name=_('Broadcast date'))
+    # Somebody waits for it: also by day, with the quick model.
+    at_once = models.BooleanField(default=False)
     # The video file the seconds belong to, and its length then.
     video = models.PositiveIntegerField(null=True, blank=True)
     length = models.FloatField(default=0)

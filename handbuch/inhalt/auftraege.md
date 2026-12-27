@@ -17,7 +17,7 @@ In jeder Zeile stehen Nummer und Titel der Sendung, die Datei, wer den Auftrag
 gestartet hat und wie lange er läuft oder gedauert hat. Bei Kopien sehen Sie, von
 wo nach wo. **Öffnen** führt zum Ergebnis.
 
-**Vorschläge für ein Reel** entstehen nachts von selbst. Klappt es dreimal nicht, kommt
+**Vorschläge für ein Reel** entstehen nachts von selbst, auf Wunsch auch sofort. Klappt es dreimal nicht, kommt
 eine Benachrichtigung; das Reel lässt sich trotzdem von Hand erstellen.
 
 Oben wählen Sie die Art, suchen nach Nummer oder Titel oder zeigen **Nur meine**.

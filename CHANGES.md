@@ -1,3 +1,15 @@
+2026-12-27 (Version 4.125.0)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: Migration
+
+* **tools: suggestions for reels by day**
+  * *Hooks vorschlagen* listens to the chosen 15 seconds and suggests hooks from what is said there, each with its hook type; three are shown, *Weitere Hooks* opens the rest. It takes one to three minutes. The page says when the hooks belong to another part than the one chosen now. If there is no speech to use, title and description are used as before.
+  * New button *Jetzt vorbereiten*: the suggestions for a broadcast are prepared at once instead of in the coming night, with an estimate of the time and the progress. Reels and hooks somebody waits for still come first, and what the night has done already is kept.
+  * Both work on the desktop and on the phone, where *Prepare suggestions at night* is switched on. The renderer needs no update.
+  * Fixed: a renderer that forgets its speech jobs again and again could hold up the suggestions for all other broadcasts.
+
 2026-12-27 (Version 4.124.0)
 ============================
 

@@ -222,10 +222,18 @@
         showState();
     }
 
+    /* An answer to a button; a question on its way since before must not undo it. */
+    function takeNow(answer) {
+        reading = null;
+        take(answer, false);
+        clearTimeout(pollTimer);
+        pollTimer = setTimeout(poll, POLL);
+    }
+
     async function poll() {
         clearTimeout(pollTimer);
         if (document.hidden || stopped || reading) return;
-        if ((refreshPending || state.rendering || state.hooksRunning) && !busy && !saving) {
+        if ((refreshPending || state.rendering || state.hooksRunning || suggest.preparing()) && !busy && !saving) {
             const request = ask(urls.state);
             reading = request;
             refreshPending = false;
@@ -294,39 +302,83 @@
             ? `${words.failed} ${state.renderError}${done ? `\n${words.kept}` : ''}` : '';
         byId('remove').hidden = Boolean(done) || !state.saved;
         suggest.show();
-        showHooks();
+        showChoice();
         showButtons();
     }
 
-    function showHooks() {
-        const type = [...byId('hookType').options].find(option => option.value === state.hooksType);
-        byId('hooksStatus').textContent = state.hooksRunning ? words.hooksWorking
-            : state.hooksError || (state.hooks.length && type ? fill(words.hooksFor, { type: type.text }) : '');
-        byId('hooks').replaceChildren(...state.hooks.map(hook => {
+    const typeName = type => [...byId('hookType').options].find(option => option.value === type)?.text || '';
+    const chosen = one => settings.hook && one.zeile1 === settings.hook.zeile1 && one.zeile2 === settings.hook.zeile2;
+    const visibleHooks = 3;
+    let hookList = '';
+    let hookLimit = 0;
+
+    function hooksStatus() {
+        if (state.hooksError) return state.hooksError;
+        if (state.hooksRunning) return state.hooksListen ? words.hooksListening : words.hooksWorking;
+        if (!state.hooks.length) return '';
+        if (state.hooksType) {
+            const label = fill(words.hooksFor, { type: typeName(state.hooksType) });
+            return state.hooksListen ? `${label} ${words.hooksQuiet}` : label;
+        }
+        const { start } = settings;
+        const seconds = settings.path ? null : video()?.seconds;
+        const at = start.mode === 'manual' ? start.second : start.mode === 'zero' ? 0
+            : seconds ? Math.max(0, seconds / 2 - 7.5) : null;
+        const { second, source } = state.hooks[0];
+        return source !== (settings.path || video()?.id) || (at !== null && Math.abs(at - second) > 2)
+            ? fill(words.hooksMoved, { time: suggest.clock(second) }) : words.hooksSpoken;
+    }
+
+    function showHooks(limit) {
+        const box = byId('hooks');
+        const hooks = state.hooks;
+        hookLimit = limit;
+        box.replaceChildren(...hooks.slice(0, limit).map(hook => {
             const button = document.createElement('button');
             button.type = 'button';
-            for (const [tag, text] of [['b', hook.zeile1], ['span', hook.zeile2]]) {
+            button.setAttribute('aria-pressed', 'false');
+            const lines = [['b', hook.zeile1], ['span', hook.zeile2]];
+            if (hook.type) lines.push(['small', typeName(hook.type)]);
+            for (const [tag, text] of lines) {
                 const line = document.createElement(tag);
                 line.textContent = text;
                 button.append(line);
             }
             button.onclick = () => {
-                settings.hook = { ...hook };
+                settings.hook = { zeile1: hook.zeile1, zeile2: hook.zeile2 };
+                if (hook.type && hook.type !== settings.hook_type) {
+                    byId('hookType').value = settings.hook_type = hook.type;
+                    loadCtas();
+                }
                 byId('hook1').value = hook.zeile1;
                 byId('hook2').value = hook.zeile2;
                 changed();
             };
             return button;
         }));
-        showChoice();
+        if (hooks.length > limit) {
+            const more = document.createElement('button');
+            more.type = 'button';
+            more.textContent = `${words.more} (${hooks.length - limit})`;
+            more.onclick = () => {
+                showHooks(hooks.length);
+                showChoice();
+            };
+            box.append(more);
+        }
     }
 
     function showChoice() {
-        const hook = settings.hook;
-        [...byId('hooks').children].forEach((button, index) => {
-            const one = state.hooks[index];
-            button.setAttribute('aria-pressed', String(Boolean(
-                hook && one.zeile1 === hook.zeile1 && one.zeile2 === hook.zeile2)));
+        byId('hooksStatus').textContent = hooksStatus();
+        const key = JSON.stringify([state.hooksType, state.hooks]);
+        const hooks = state.hooks;
+        const all = state.hooksType || hooks.slice(visibleHooks).some(chosen);
+        if (key !== hookList || (all && hookLimit < hooks.length)) {
+            showHooks(all ? hooks.length : Math.min(visibleHooks, hooks.length));
+        }
+        hookList = key;
+        hooks.slice(0, hookLimit).forEach((hook, index) => {
+            byId('hooks').children[index].setAttribute('aria-pressed', String(Boolean(chosen(hook))));
         });
         for (const own of document.querySelectorAll('[data-own]')) own.hidden = !(own.dataset.own in settings.texts);
         part.showHook();
@@ -438,7 +490,7 @@
         ? window.reelPart({ ask, words, urls, fill, changed, settings: () => settings, state: () => state })
         : { show() {}, showHook() {}, ready: () => Promise.resolve() };
     suggest = window.reelSuggest({
-        ask, words, urls, fill, complain, settings: () => settings, state: () => state, take, canAct,
+        ask, words, urls, fill, complain, settings: () => settings, state: () => state, take: takeNow, canAct,
         /* A part, and maybe one of its hooks, as if chosen below by hand. */
         choose(video, second, hook) {
             settings.path = '';

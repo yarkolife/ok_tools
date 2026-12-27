@@ -90,7 +90,10 @@
             <p id="suggestNote" class="editor-hint" role="status"></p>
             <div id="suggestCards" class="reel-cards"></div>
             <p id="suggestCheck" class="editor-hint" hidden>{% trans 'Recognised automatically. Please check the wording and the names.' %} <span id="suggestDoubt" hidden>{% trans 'Underlined words may be wrong.' %}</span></p>
-            <button type="button" class="editor-button" id="suggestAgain" hidden></button>
+            <div class="reel-suggest-actions">
+              <button type="button" class="editor-button" id="suggestAgain" hidden></button>
+              <button type="button" class="editor-button" id="suggestNow" hidden></button>
+            </div>
         </div>
         <div id="choose" hidden>
             <p class="editor-hint reel-gap">{% trans 'Click on the strip or drag the marked 15 seconds. Arrow keys move them by one second.' %}</p>

@@ -102,6 +102,10 @@ erstellt oder veröffentlicht.
 - **Heute Nacht neu vorbereiten** löscht die Vorschläge und sucht in der nächsten Nacht
   neue. Bei anderen Sendungen, auch älteren, heißt der Knopf **Vorschläge heute Nacht
   vorbereiten**.
+- **Jetzt vorbereiten** beginnt sofort, auch am Tag. Der Knopf nennt die ungefähre
+  Dauer; ein langes Video kann über eine Stunde brauchen. Reels und Hooks, auf die
+  jemand wartet, gehen vor. Die Seite können Sie schließen. Am Tag schreibt ein
+  schnelleres Programm die Hooks; gründlicher geht es über Nacht.
 
 !!! warning "Wortlaut und Namen prüfen"
     Der Text wird automatisch erkannt. Namen und Zitate können falsch geschrieben sein.
@@ -136,7 +140,10 @@ Er zeigt dieselben Sendungen und Entwürfe wie der Computer.
   **Reel hier beginnen** übernimmt die Stelle.
 - Den gelben Rahmen im Bild schieben Sie mit dem Finger zur Seite, wenn etwas
   Wichtiges fehlt. **Wieder automatisch** nimmt das zurück.
-- **Hooks vorschlagen** sucht Hooks nach Titel und Beschreibung der Sendung.
+- **Hooks vorschlagen** hört den Ausschnitt an und sucht passende Hooks.
+
+![Links „Jetzt vorbereiten“, rechts Hooks zum eigenen Ausschnitt](bilder/k08-reel-studio-am-tag.jpg "Vorschläge sofort und Hooks aus dem, was im Ausschnitt gesagt wird")
+
 - Unter **Ende des Reels** stehen Schlusstext und Mediathek-Plakette.
 
 Nur am Computer ändern Sie die Texte der Sendung, nehmen eine Datei, die nicht in der

@@ -5622,6 +5622,33 @@ msgstr "Das fertige Reel ist unverändert."
 msgid "Looking for hooks, about a minute. You can close this page."
 msgstr "Hooks werden gesucht, etwa eine Minute. Sie können die Seite schließen."
 
+msgid "Listening to the part and looking for hooks, one to three minutes. You can close this page."
+msgstr "Der Ausschnitt wird angehört und Hooks werden gesucht, ein bis drei Minuten. Sie können die Seite schließen."
+
+msgid "From what is said in this part. Please check the wording and the names."
+msgstr "Aus dem, was in diesem Ausschnitt gesagt wird. Bitte Wortlaut und Namen prüfen."
+
+msgid "These hooks belong to the part from {time}. Suggest hooks again for the present one."
+msgstr "Diese Hooks gehören zum Ausschnitt ab {time}. Für den jetzigen bitte erneut vorschlagen."
+
+msgid "They follow title and description, not what is said."
+msgstr "Sie folgen Titel und Beschreibung, nicht dem Gesagten."
+
+msgid "Prepare now (about {minutes} min)"
+msgstr "Jetzt vorbereiten (etwa {minutes} Min.)"
+
+msgid "Prepare new suggestions now? The present ones are deleted."
+msgstr "Jetzt neue Vorschläge vorbereiten? Die jetzigen werden gelöscht."
+
+msgid "The preparation begins as soon as nothing else is being prepared."
+msgstr "Die Vorbereitung beginnt, sobald nichts anderes vorbereitet wird."
+
+msgid "Suggestions are being prepared, {percent} of the video has been listened to. You can close this page."
+msgstr "Vorschläge werden vorbereitet, {percent} des Videos sind angehört. Sie können die Seite schließen."
+
+msgid "Hooks are being written, part {done} of {count}. You can close this page."
+msgstr "Hooks werden geschrieben, Ausschnitt {done} von {count}. Sie können die Seite schließen."
+
 msgid "Suggestions for: {type}"
 msgstr "Vorschläge für: {type}"
 

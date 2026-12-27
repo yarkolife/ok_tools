@@ -82,6 +82,7 @@
 .reels-ready { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 10px; font-size: 12px; background: var(--ok-brand-soft, #eef6f8);
   color: var(--ok-brand, #007cba); }
 .reel-suggest { margin: 16px 0; padding: 14px 0; border-top: 1px solid var(--ok-line, #dee2e6); border-bottom: 1px solid var(--ok-line, #dee2e6); }
+.reel-suggest-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .reel-suggest h3 { margin: 0 0 6px; font-size: 15px; }
 .reel-suggest .is-warning { color: var(--ok-warning-ink, #8a4b00); }
 .reel-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); align-items: start; gap: 14px; margin: 12px 0; }
@@ -107,5 +108,5 @@ video.reel-card-picture { width: 100%; aspect-ratio: 16 / 9; object-fit: contain
 .reel-card-hook[aria-pressed=true] { border-color: var(--ok-brand, #007cba); box-shadow: inset 0 0 0 1px var(--ok-brand, #007cba);
   background: var(--ok-brand-soft, #eef6f8); }
 .reel-card-hook b, .reel-card-hook span { display: block; }
-.reel-card-hook small { color: var(--ok-ink-3, #666); font-size: 11px; }
+.reel-hooks small, .reel-card-hook small { color: var(--ok-ink-3, #666); font-size: 11px; }
 @media (max-width: 400px) { .reel-cards { grid-template-columns: minmax(0, 1fr); } }

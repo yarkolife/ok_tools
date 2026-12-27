@@ -172,7 +172,7 @@ class ReelEditView(_StudioPage):
         context = super().get_context_data(**kwargs)
         license = _license(kwargs['number'])
         # The model for the hooks needs a while; it is loaded while somebody reads.
-        threading.Thread(target=okmq_reel.warmup, daemon=True).start()
+        threading.Thread(target=okmq_reel.warmup, kwargs={'spoken': reel_suggestions.is_on()}, daemon=True).start()
         context.update({
             'license': license, 'state': state_of(reels.reel_of(license)),
             'list_url': reverse(self.list_name), 'part_scripts': self.part_scripts,
@@ -228,6 +228,7 @@ def state_of(reel: Reel) -> dict:
         'settings': settings, 'revision': reel.revision, 'saved': bool(reel.pk),
         'edited': {'at': reel.edited_at.isoformat() if reel.edited_at else '', 'by': _name(reel.edited_by)},
         'hooks': reel.hooks, 'hooksType': reel.hooks_type, 'hooksRunning': bool(reel.hooks_token), 'hooksError': reel.hooks_error,
+        'hooksListen': reel_suggestions.is_on(),
         'rendering': reel.render_state == Reel.RENDERING, 'renderBy': _name(reel.render_by),
         'renderError': reel.render_error if reel.render_state == Reel.FAILED else '',
         'done': done, 'previous': previous, 'suggestions': reel_suggestions.state_of(license),
@@ -320,7 +321,7 @@ class ReelPartView(_ReelVideoView):
 
 
 class ReelSuggestionsView(_ReelAPIView):
-    """Parts and hooks prepared at night."""
+    """Parts and hooks prepared at night, or at once by day."""
 
     def get(self, request, number):
         """The picture of one card."""
@@ -337,7 +338,7 @@ class ReelSuggestionsView(_ReelAPIView):
         if request.data.get('action') == 'fit':
             reel_suggestions.fit(self.license)
         elif reel_suggestions.is_on():
-            reel_suggestions.ask_for(self.license)
+            reel_suggestions.ask_for(self.license, at_once=request.data.get('action') == 'now', made=str(request.data.get('made') or ''))
         return self.answer()
 
 
