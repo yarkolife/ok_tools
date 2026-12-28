@@ -1563,3 +1563,151 @@ msgstr "Auf den Streifen tippen oder den gelben Rahmen ziehen. Die Knöpfe versc
 
 msgid "The video is a file chosen on the desktop."
 msgstr "Das Video ist eine am Computer gewählte Datei."
+
+msgid "New notification"
+msgstr "Neue Mitteilung"
+
+msgid "Could not save your changes. Check your connection and sign in again if needed."
+msgstr "Die Änderung konnte nicht gespeichert werden. Prüfe die Verbindung und melde dich bei Bedarf neu an."
+
+msgid "Something went wrong. Please try again."
+msgstr "Das hat nicht geklappt. Bitte versuche es erneut."
+
+msgid "This did not work. Please try again."
+msgstr "Das hat nicht geklappt. Bitte versuche es erneut."
+
+msgid "Notifications on your phone"
+msgstr "Mitteilungen auf dem Handy"
+
+msgid "Get notified when a post needs your attention."
+msgstr "Erfahre auf dem Handy, wenn ein Post auf dich wartet."
+
+msgid "Turn on"
+msgstr "Einschalten"
+
+msgid "Turn off"
+msgstr "Ausschalten"
+
+msgid "Notifications are on for this phone."
+msgstr "Auf diesem Gerät sind Mitteilungen eingeschaltet."
+
+msgid "Notifications are off for this phone."
+msgstr "Auf diesem Gerät sind Mitteilungen ausgeschaltet."
+
+msgid "Notifications are blocked."
+msgstr "Mitteilungen sind auf diesem Gerät gesperrt."
+
+msgid "On iPhone, go to Settings → Notifications, select this app and allow notifications."
+msgstr "Auf dem iPhone: Einstellungen → Mitteilungen → diese App, dort „Mitteilungen erlauben“ einschalten."
+
+msgid "On Android, allow notifications in App info or in the site settings of your browser."
+msgstr "Auf Android: Benachrichtigungen in der App-Info oder in den Website-Einstellungen des Browsers erlauben."
+
+msgid "Add this page to your Home Screen and open it from there to turn on notifications."
+msgstr "Lege die Seite zuerst auf den Home-Bildschirm und öffne sie von dort. Dann lassen sich Mitteilungen einschalten."
+
+msgid "This browser does not support phone notifications."
+msgstr "Dieser Browser unterstützt keine Mitteilungen."
+
+msgid "Send a test"
+msgstr "Probe senden"
+
+msgid "The test notification will arrive in about ten seconds. You can close the app now."
+msgstr "Die Probe kommt in etwa zehn Sekunden. Du kannst die App jetzt schließen."
+
+msgid "Notify me about"
+msgstr "Mitteilen"
+
+msgid "Also send emails about posts"
+msgstr "Mails zu Posts zusätzlich senden"
+
+msgid "Off: no mail about what reaches the phone. When no device can be reached, the mail is sent anyway."
+msgstr "Aus: keine Mail über das, was auf dem Handy ankommt. Ist kein Gerät erreichbar, kommt die Mail trotzdem."
+
+msgid "Saved"
+msgstr "Gespeichert"
+
+#, python-format
+msgid "During quiet hours (%(quiet)s), notifications are held for a morning summary."
+msgstr "Ruhezeit %(quiet)s Uhr: Was dann passiert, kommt am Ende in einer Mitteilung."
+
+msgid "Notifications from the last 14 days"
+msgstr "Mitteilungen der letzten 14 Tage"
+
+msgid "No notifications yet."
+msgstr "Noch keine Mitteilungen."
+
+msgid "My devices"
+msgstr "Meine Geräte"
+
+msgid "This phone"
+msgstr "Dieses Gerät"
+
+msgid "Added"
+msgstr "Hinzugefügt"
+
+msgid "Last reached"
+msgstr "Zuletzt erreicht"
+
+msgid "Remove device"
+msgstr "Gerät entfernen"
+
+msgid "No devices yet."
+msgstr "Noch keine Geräte."
+
+msgid "Please log in again."
+msgstr "Bitte melde dich erneut an."
+
+msgid "This browser cannot receive notifications from here."
+msgstr "Dieser Browser kann von hier keine Mitteilungen empfangen."
+
+msgid "This device gets no more notifications."
+msgstr "Dieses Gerät erhält keine Mitteilungen mehr."
+
+msgid "This phone is not switched on."
+msgstr "Auf diesem Gerät sind Mitteilungen nicht eingeschaltet."
+
+msgid "A trial is already on its way."
+msgstr "Eine Probe ist schon unterwegs."
+
+msgid "Browser"
+msgstr "Browser"
+
+msgid "Post waiting for approval"
+msgstr "Post wartet auf Freigabe"
+
+msgid "Your post was sent back"
+msgstr "Dein Post wurde zurückgegeben"
+
+msgid "Your post was changed"
+msgstr "Dein Post wurde geändert"
+
+msgid "Your post was withdrawn"
+msgstr "Dein Post wurde zurückgezogen"
+
+msgid "Post could not be published"
+msgstr "Post konnte nicht veröffentlicht werden"
+
+msgid "Posts waiting for my approval"
+msgstr "Posts, die auf meine Freigabe warten"
+
+msgid "As soon as somebody submits a post."
+msgstr "Sobald jemand einen Post einreicht."
+
+msgid "News about my posts"
+msgstr "Neues zu meinen Posts"
+
+msgid "Sent back, changed, withdrawn or not published. Approvers also hear when a post they approved could not be published."
+msgstr "Zurückgegeben, geändert, zurückgezogen oder nicht veröffentlicht. Wer freigibt, erfährt auch, wenn ein freigegebener Post nicht veröffentlicht werden konnte."
+
+msgctxt "phone notifications"
+msgid "Notifications"
+msgstr "Mitteilungen"
+
+msgctxt "phone notifications"
+msgid "Not now"
+msgstr "Nicht jetzt"
+
+msgctxt "phone notifications"
+msgid "Open"
+msgstr "Öffnen"

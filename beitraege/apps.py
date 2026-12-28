@@ -10,3 +10,9 @@ class BeitraegeConfig(AppConfig):
     default_auto_field = 'django.db.models.BigAutoField'
     name = 'beitraege'
     verbose_name = _('Posts')
+
+    def ready(self):
+        from django.apps import apps
+
+        if apps.is_installed('notifications'):
+            import beitraege.push_kinds  # noqa: F401

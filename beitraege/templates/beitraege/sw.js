@@ -9,6 +9,51 @@ const SHARE = '{{ share_url }}';
 const NEW = '{{ new_url }}';
 const ICON = '{{ icon_url }}';
 
+function appUrl(value) {
+  if (typeof value !== 'string' || !value) return null;
+  try {
+    const url = new URL(value, self.location.origin);
+    if (url.origin === self.location.origin && url.pathname.startsWith('/beitraege/')
+        && !/%2f|%5c/i.test(url.pathname)) return url.href;
+  } catch (_) {}
+  return null;
+}
+
+self.addEventListener('push', (event) => {
+  let message = {};
+  try { message = event.data.json() || {}; } catch (_) {}
+  const text = value => typeof value === 'string' ? value : '';
+  event.waitUntil(self.registration.showNotification(text(message.title).trim() || 'OK-Tools', {
+    body: text(message.body), tag: text(message.tag), icon: ICON, badge: ICON,
+    data: {url: appUrl(message.url) || self.registration.scope},
+  }));
+});
+
+async function openNotification(url) {
+  try {
+    const windows = await self.clients.matchAll({type: 'window'});
+    const existing = windows.find(client => appUrl(client.url) && client.frameType !== 'nested');
+    if (existing) {
+      const focused = await existing.focus();
+      const seen = new Promise((resolve) => {
+        const channel = new MessageChannel();
+        channel.port1.onmessage = () => resolve(true);
+        setTimeout(() => resolve(false), 1500);
+        focused.postMessage({type: 'open', url}, [channel.port2]);
+      });
+      // The page decides, it may hold unsaved text. No answer: it cannot listen (offline page).
+      if (await seen || await focused.navigate(url)) return;
+    }
+  } catch (_) { /* The window may have closed. */ }
+  return self.clients.openWindow(url);
+}
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const data = event.notification.data;
+  event.waitUntil(openNotification(appUrl(data && data.url) || self.registration.scope));
+});
+
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(VERSION).then((cache) => cache.addAll([OFFLINE, ICON])));
   self.skipWaiting();

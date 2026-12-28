@@ -13,6 +13,15 @@ class NotificationConfigAdmin(ModelAdmin):
     """Singleton settings of the notification system."""
 
     list_display = ['__str__', 'enabled', 'digest_time', 'retention_days']
+    fieldsets = (
+        (None, {'fields': ('enabled', 'digest_time', 'retention_days')}),
+        (_('Notifications on the phone'), {
+            'fields': ('push_enabled', 'push_quiet', 'push_quiet_from', 'push_quiet_to'),
+            'description': _(
+                'For the app with posts and reels. Everybody switches them on themselves on '
+                'their phone, there on the page "Notifications".'),
+        }),
+    )
 
     def has_add_permission(self, request):
         """Only one config instance allowed."""

@@ -1,0 +1,68 @@
+{% extends "beitraege/_base.html" %}
+{% load i18n %}
+{% block content %}
+<section class="card phone-section">
+  <h1>{{ title }}</h1>
+  <div id="phone-state" role="status"
+       data-on="{% trans 'Notifications are on for this phone.' %}"
+       data-off="{% trans 'Notifications are off for this phone.' %}"
+       data-blocked="{% trans 'Notifications are blocked.' %}"
+       data-ios="{% trans 'On iPhone, go to Settings → Notifications, select this app and allow notifications.' %}"
+       data-android="{% trans 'On Android, allow notifications in App info or in the site settings of your browser.' %}"
+       data-install="{% trans 'Add this page to your Home Screen and open it from there to turn on notifications.' %}"
+       data-unsupported="{% trans 'This browser does not support phone notifications.' %}"></div>
+  <button type="button" id="phone-enable" hidden>{% trans "Turn on" %}</button>
+  <button type="button" id="phone-test" hidden>{% trans "Send a test" %}</button>
+  <p id="phone-feedback" role="status" data-sent="{% trans 'The test notification will arrive in about ten seconds. You can close the app now.' %}"></p>
+  <button type="button" class="secondary" id="phone-disable" hidden>{% trans "Turn off" %}</button>
+</section>
+<section class="card phone-section" id="phone-choices">
+  <h2>{% trans "Notify me about" %}</h2>
+  {% for kind in kinds %}
+    <label class="phone-choice">
+      <span>{{ kind.label }}<span class="help">{{ kind.help }}</span></span>
+      <input type="checkbox" role="switch" data-kind="{{ kind.code }}"{% if kind.on %} checked{% endif %}>
+    </label>
+  {% endfor %}
+  {% if mail_choice %}
+    <label class="phone-choice">
+      <span>{% trans "Also send emails about posts" %}
+        <span class="help">{% trans "Off: no mail about what reaches the phone. When no device can be reached, the mail is sent anyway." %}</span>
+      </span>
+      <input type="checkbox" role="switch"{% if mail_on %} checked{% endif %}>
+    </label>
+  {% endif %}
+  <div role="status" id="phone-saved" data-saved="{% trans 'Saved' %}"></div>
+  {% if quiet %}<p class="help">{% blocktranslate %}During quiet hours ({{ quiet }}), notifications are held for a morning summary.{% endblocktranslate %}</p>{% endif %}
+</section>
+<section class="card phone-section">
+  <h2>{% trans "Notifications from the last 14 days" %}</h2>
+  {% for item in recent %}
+    <a class="row-link" href="{{ item.url }}"><span>
+      <strong>{{ item.title }}</strong>{{ item.body }}
+      <span class="meta">{{ item.at|date:"d.m. H:i" }}</span>
+    </span></a>
+  {% empty %}
+    <div class="meta">{% trans "No notifications yet." %}</div>
+  {% endfor %}
+</section>
+<section class="card phone-section">
+  <h2>{% trans "My devices" %}</h2>
+  {% for device in devices %}
+    <div class="item" data-device-hash="{{ device.hash }}">
+      <div>
+        <strong>{{ device.name }} <span class="pill submitted" hidden>{% trans "This phone" %}</span></strong>
+        <div class="meta">{% trans "Added" %} {{ device.created_at|date:"d.m.Y H:i" }}</div>
+        {% if device.last_success_at %}<div class="meta">{% trans "Last reached" %} {{ device.last_success_at|date:"d.m.Y H:i" }}</div>{% endif %}
+        <form method="post" action="{% url 'beitraege:mitteilungen_geraet_weg' %}">
+          {% csrf_token %}
+          <input type="hidden" name="geraet" value="{{ device.pk }}">
+          <button type="submit" class="secondary">{% trans "Remove device" %}</button>
+        </form>
+      </div>
+    </div>
+  {% empty %}
+    <div class="meta">{% trans "No devices yet." %}</div>
+  {% endfor %}
+</section>
+{% endblock %}

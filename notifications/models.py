@@ -328,6 +328,7 @@ class NotificationConfig(models.Model):
     """Singleton settings of the notification system."""
 
     DIGEST_TASK_NAME = 'notifications.tasks.build_daily_digest'
+    PUSH_TASK_NAME = 'notifications.tasks.deliver_due_push'
 
     enabled = models.BooleanField(
         _('Enabled'),
@@ -344,6 +345,22 @@ class NotificationConfig(models.Model):
         default=90,
         help_text=_('Events older than this are deleted by the cleanup task.'),
     )
+    push_enabled = models.BooleanField(
+        _('Notifications on the phone'),
+        default=False,
+        help_text=_('Staff may switch on notifications in the app for posts and reels. The '
+                    'text travels encrypted through Apple, Google, Mozilla or Microsoft.'),
+    )
+    push_quiet = models.BooleanField(
+        _('Quiet hours'),
+        default=True,
+        help_text=_('What happens in the quiet hours arrives as one notification at their end.'),
+    )
+    push_quiet_from = models.TimeField(_('Quiet from'), default=time(20, 0))
+    push_quiet_to = models.TimeField(_('Quiet until'), default=time(8, 0))
+    # Made on first use; the private key is stored encrypted (see push.keys).
+    push_public_key = models.CharField(max_length=200, blank=True, default='', editable=False)
+    push_private_key = models.TextField(blank=True, default='', editable=False)
 
     class Meta:
         verbose_name = _('Notification Configuration')
@@ -358,12 +375,38 @@ class NotificationConfig(models.Model):
         self.pk = 1
         super().save(*args, **kwargs)
         self.sync_digest_periodic_task()
+        self.sync_push_periodic_task()
+        if not (self.enabled and self.push_enabled):
+            from notifications.push import start_mails
+
+            start_mails()
 
     @classmethod
     def get_config(cls):
         """Get the singleton config instance, create if doesn't exist."""
         obj, _created = cls.objects.get_or_create(pk=1)
         return obj
+
+    def sync_push_periodic_task(self) -> None:
+        """Look every minute for what waits: repeats and the end of the quiet hours."""
+        try:
+            from django_celery_beat.models import IntervalSchedule
+            from django_celery_beat.models import PeriodicTask
+
+            minute, _created = IntervalSchedule.objects.get_or_create(
+                every=1, period=IntervalSchedule.MINUTES)
+            PeriodicTask.objects.update_or_create(
+                name=str(_('Notifications: send to the phones')),
+                defaults={
+                    'task': self.PUSH_TASK_NAME,
+                    'interval': minute,
+                    'crontab': None,
+                    'enabled': bool(self.enabled and self.push_enabled),
+                    'kwargs': json.dumps({}),
+                },
+            )
+        except Exception:
+            logger.warning('Could not sync the schedule of the phone notifications', exc_info=True)
 
     def sync_digest_periodic_task(self) -> None:
         """Create/update the Celery Beat task controlled by these settings."""
@@ -561,3 +604,102 @@ class UserNotificationState(models.Model):
     def __str__(self):
         """Return the owner of this marker."""
         return str(self.user)
+
+
+class PushDevice(models.Model):
+    """A phone (or browser) on which somebody switched on notifications."""
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+        related_name='push_devices', verbose_name=_('User'))
+    # Whoever knows the address and the keys can write to the phone: a secret.
+    endpoint = models.TextField(editable=False)
+    endpoint_hash = models.CharField(max_length=64, unique=True, editable=False)
+    p256dh = models.CharField(max_length=200, editable=False)
+    auth = models.CharField(max_length=100, editable=False)
+    name = models.CharField(_('Name'), max_length=60, blank=True, default='')
+    created_at = models.DateTimeField(_('Created at'), auto_now_add=True)
+    last_success_at = models.DateTimeField(_('Last reached'), null=True, blank=True)
+    failing_since = models.DateTimeField(_('Not reachable since'), null=True, blank=True)
+
+    class Meta:
+        verbose_name = _('Phone with notifications')
+        verbose_name_plural = _('Phones with notifications')
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.name or "?"} ({self.user})'
+
+
+class PushPreference(models.Model):
+    """What somebody wants on the phone. A missing kind follows its default."""
+
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+        related_name='push_preference', verbose_name=_('User'))
+    kinds = models.JSONField(_('Kinds'), default=dict, blank=True)
+    mails = models.BooleanField(
+        _('Mails as well'), default=True,
+        help_text=_('Off: no mail about what already reaches the phone.'))
+
+    class Meta:
+        verbose_name = _('Phone notification choice')
+        verbose_name_plural = _('Phone notification choices')
+
+    def __str__(self):
+        return str(self.user)
+
+
+class PushMessage(models.Model):
+    """One notification for the phones of one person: queue and history."""
+
+    WAITING, SENDING, SENT = 'waiting', 'sending', 'sent'
+    COLLECTED, DROPPED, FAILED = 'collected', 'dropped', 'failed'
+    STATE_CHOICES = (
+        (WAITING, _('Waiting')),
+        (SENDING, _('Being sent')),
+        (SENT, _('Sent')),
+        (COLLECTED, _('Part of a collected notification')),
+        (DROPPED, _('No longer needed')),
+        (FAILED, _('No phone reached')),
+    )
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE,
+        related_name='push_messages', verbose_name=_('User'))
+    # Set only for a trial: it goes to the phone that asked for it.
+    device = models.ForeignKey(PushDevice, null=True, blank=True, on_delete=models.CASCADE)
+    # The one notification at the end of the quiet hours that stands for this one.
+    collection = models.ForeignKey('self', null=True, blank=True, on_delete=models.SET_NULL,
+                                   related_name='parts')
+    kind = models.CharField(_('Kind'), max_length=60)
+    subject = models.CharField(max_length=200, blank=True, default='')
+    title = models.CharField(_('Title'), max_length=200)
+    body = models.CharField(_('Text'), max_length=300, blank=True, default='')
+    url = models.CharField(_('Link'), max_length=300)
+    dedup_key = models.CharField(max_length=MAX_STRING_LENGTH)
+    state = models.CharField(_('State'), max_length=10, choices=STATE_CHOICES, default=WAITING)
+    held = models.BooleanField(default=False)
+    # A mail was left out for this one; with FAILED it is still owed.
+    instead_of_mail = models.BooleanField(default=False)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    done_devices = models.JSONField(default=list, blank=True)
+    created_at = models.DateTimeField(_('Created at'), default=timezone.now)
+    due_at = models.DateTimeField(default=timezone.now)
+    expires_at = models.DateTimeField()
+    claimed_at = models.DateTimeField(null=True, blank=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        verbose_name = _('Phone notification')
+        verbose_name_plural = _('Phone notifications')
+        ordering = ['-created_at', '-id']
+        constraints = [
+            models.UniqueConstraint(fields=['user', 'dedup_key'], name='push_once_per_user'),
+        ]
+        indexes = [
+            models.Index(fields=['state', 'due_at'], name='push_state_due_idx'),
+        ]
+
+    def __str__(self):
+        return f'{self.kind} / {self.user}'

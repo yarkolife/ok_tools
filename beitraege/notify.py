@@ -4,6 +4,9 @@ Approvers get an OK-Tools notification and, if switched on, a mail with a
 personal signed link: it opens the check page on the phone without logging
 in. The link is bound to the approver, so the approval is recorded with the
 right name, and it expires after a week.
+
+Whoever switched on notifications on the phone gets one there too (see
+push_kinds.py) and may do without these mails.
 """
 
 from .models import Beitrag
@@ -53,7 +56,7 @@ def approval_url(beitrag: Beitrag, user) -> str:
 def _emit(code, beitrag, payload, recipients=None):
     try:
         from notifications.services import emit
-    except ImportError:
+    except (ImportError, RuntimeError):  # the app is not installed
         return
     try:
         emit(code, obj=beitrag, payload=payload, recipients=recipients,
@@ -62,7 +65,7 @@ def _emit(code, beitrag, payload, recipients=None):
         logger.exception('Could not raise %s for post %s', code, beitrag.pk)
 
 
-def _mail(to_email, template, context):
+def _mail(to_email, template, context) -> bool:
     from registration.email import send_mail
 
     language = (getattr(settings, 'LANGUAGE_CODE', 'de') or 'de').split('-')[0]
@@ -76,8 +79,30 @@ def _mail(to_email, template, context):
                             or getattr(settings, 'EMAIL_HOST_USER', '') or ''),
                 to_email=to_email,
             )
+        return True
     except Exception:
         logger.exception('Could not send the %s mail for a post to %s', template, to_email)
+        return False
+
+
+def _phones(code, users, beitrag, what, *, by=None, mail=True) -> set[int]:
+    """Tell the phones; returns the people whose mail is left out for that.
+
+    ``what`` names the outcome (see push_kinds). ``mail``: there would be one.
+    """
+    from django.apps import apps
+
+    if not apps.is_installed('notifications'):
+        return set()
+    from . import push_kinds
+    from notifications import push
+
+    try:
+        no_mail = {user.pk for user in users if user is not None and push.replaces_mail(user, code)} if mail else set()
+        return no_mail & push_kinds.tell(code, users, beitrag, what, by=by, no_mail=no_mail)
+    except Exception:
+        logger.exception('Could not tell the phones about post %s', beitrag.pk)
+        return set()
 
 
 def tell_approvers(beitrag: Beitrag) -> None:
@@ -88,15 +113,22 @@ def tell_approvers(beitrag: Beitrag) -> None:
         'thema': beitrag.thema.name,
         'autor': person_name(author),
     }, recipients=approvers)
-    if not BeitragsConfig.get_config().approval_mail:
+    mail = BeitragsConfig.get_config().approval_mail
+    no_mail = _phones('beitraege.approval', approvers, beitrag, 'submitted', by=author, mail=mail)
+    if not mail:
         return
     for user in approvers:
-        _mail(user.email, 'freigabe', {
-            'beitrag': beitrag,
-            'empfaenger': person_name(user),
-            'autor': person_name(author),
-            'url': approval_url(beitrag, user),
-        })
+        if user.pk not in no_mail:
+            mail_approver(beitrag, user)
+
+
+def mail_approver(beitrag: Beitrag, user) -> bool:
+    return _mail(user.email, 'freigabe', {
+        'beitrag': beitrag,
+        'empfaenger': person_name(user),
+        'autor': person_name(beitrag.created_by),
+        'url': approval_url(beitrag, user),
+    })
 
 
 def tell_author_rejected(beitrag: Beitrag, by) -> None:
@@ -107,13 +139,19 @@ def tell_author_rejected(beitrag: Beitrag, by) -> None:
         'titel': beitrag.titel,
         'grund': beitrag.rejection_note[:200],
     }, recipients=[author])
-    if author.email:
-        from .workflow import absolute_url
-        _mail(author.email, 'abgelehnt', {
-            'beitrag': beitrag,
-            'von': person_name(by),
-            'url': absolute_url(reverse('beitraege:bearbeiten', args=[beitrag.pk])),
-        })
+    if author.pk not in _phones('beitraege.own', [author], beitrag, 'rejected', by=by):
+        mail_rejected(beitrag, author, by)
+
+
+def mail_rejected(beitrag: Beitrag, author, by) -> bool:
+    if not author.email:
+        return True
+    from .workflow import absolute_url
+    return _mail(author.email, 'abgelehnt', {
+        'beitrag': beitrag,
+        'von': person_name(by),
+        'url': absolute_url(reverse('beitraege:bearbeiten', args=[beitrag.pk])),
+    })
 
 
 def tell_author_changed(beitrag: Beitrag, by) -> None:
@@ -125,13 +163,19 @@ def tell_author_changed(beitrag: Beitrag, by) -> None:
         'titel': beitrag.titel,
         'von': person_name(by),
     }, recipients=[author])
-    if author.email:
-        from .workflow import absolute_url
-        _mail(author.email, 'geaendert', {
-            'beitrag': beitrag,
-            'von': person_name(by),
-            'url': absolute_url(reverse('beitraege:pruefen', args=[beitrag.pk])),
-        })
+    if author.pk not in _phones('beitraege.own', [author], beitrag, 'changed', by=by):
+        mail_changed(beitrag, author, by)
+
+
+def mail_changed(beitrag: Beitrag, author, by) -> bool:
+    if not author.email:
+        return True
+    from .workflow import absolute_url
+    return _mail(author.email, 'geaendert', {
+        'beitrag': beitrag,
+        'von': person_name(by),
+        'url': absolute_url(reverse('beitraege:pruefen', args=[beitrag.pk])),
+    })
 
 
 def tell_author_withdrawn(beitrag: Beitrag, by, platforms) -> None:
@@ -143,6 +187,7 @@ def tell_author_withdrawn(beitrag: Beitrag, by, platforms) -> None:
         'plattformen': ', '.join(platforms),
         'von': person_name(by),
     }, recipients=[author])
+    _phones('beitraege.own', [author], beitrag, 'withdrawn', by=by, mail=False)
 
 
 def tell_failed(beitrag: Beitrag) -> None:
@@ -154,6 +199,7 @@ def tell_failed(beitrag: Beitrag) -> None:
         'titel': beitrag.titel,
         'fehler': errors[:300],
     }, recipients=recipients or None)
+    _phones('beitraege.own', recipients, beitrag, 'failed', mail=False)
 
 
 def remind_by_hand() -> bool:

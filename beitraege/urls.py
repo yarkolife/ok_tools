@@ -1,5 +1,6 @@
 """URLs of posts."""
 
+from . import mitteilungen
 from . import pwa
 from . import reels
 from . import views
@@ -28,6 +29,11 @@ urlpatterns = [
     path('veroeffentlichen/reel/<int:pk>/bild.jpg', views.reel_bild, name='reel_bild'),
     path('veroeffentlichen/<str:art>/<int:pk>/<str:plattform>/', views.von_hand, name='von_hand'),
     path('foto/<str:token>/<str:variant>.jpg', views.foto, name='foto'),
+    path('mitteilungen/', mitteilungen.seite, name='mitteilungen'),
+    path('mitteilungen/geraet/', mitteilungen.geraet, name='mitteilungen_geraet'),
+    path('mitteilungen/geraet/weg/', mitteilungen.geraet_weg, name='mitteilungen_geraet_weg'),
+    path('mitteilungen/probe/', mitteilungen.probe, name='mitteilungen_probe'),
+    path('mitteilungen/wahl/', mitteilungen.wahl, name='mitteilungen_wahl'),
     path('manifest.webmanifest', pwa.manifest, name='manifest'),
     path('sw.js', pwa.service_worker, name='sw'),
     path('icon-<int:size>.png', pwa.icon, name='icon'),

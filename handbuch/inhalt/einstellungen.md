@@ -636,7 +636,7 @@ Wie Posts geschrieben und freigegeben werden, steht im Kapitel
 | Auf Mastodon veröffentlichen, Mastodon-Server, -Zugriffstoken | Das Mastodon-Konto des Senders, z. B. auf `https://digitalcourage.social`. Das Token legen Sie in Mastodon an, angemeldet mit dem Konto des Senders: *Einstellungen → Entwicklung → Neue Anwendung*, Name z. B. „OK-Tools“, Berechtigungen nur **write:statuses**, **write:media** und **read:accounts** (die übrigen Häkchen entfernen), speichern, die Anwendung öffnen und **Dein Zugriffstoken** kopieren. Es läuft nicht ab; wer es löschen will, löscht die Anwendung in Mastodon. |
 | Sichtbarkeit auf Mastodon | **Öffentlich** (Standard) oder **Still öffentlich**: Follower und das Profil zeigen den Post, die öffentlichen Timelines und Trends nicht. |
 | Zeichen / Fotos je Mastodon-Post | Grenzen des Servers (meist 500 Zeichen und 4 Fotos). **Verbindungen testen** liest sie vom Server. Links zählen 23 Zeichen. Ist der Text länger, lässt sich der Post nicht freigeben; weitere Fotos fehlen auf Mastodon, die Prüfseite sagt das. |
-| Freigabe per E-Mail | Freigebende bekommen eine E-Mail mit persönlichem Link zur Prüfseite (ohne Anmeldung, 7 Tage gültig). Aus: nur die Benachrichtigung in OK-Tools. |
+| Freigabe per E-Mail | Freigebende bekommen eine E-Mail mit persönlichem Link zur Prüfseite (ohne Anmeldung, 7 Tage gültig). Aus: nur die Benachrichtigung in OK-Tools und, wenn eingeschaltet, die Mitteilung auf dem Handy. |
 | Posts per E-Mail, Adresse für Posts, Code im Betreff | Mitarbeitende schicken Text und Fotos an diese Adresse; der Code muss im Betreff stehen (Absenderadressen lassen sich fälschen). Übernommen werden nur E-Mails von Personen mit dem Recht „Post hinzufügen“; alle anderen werden ohne Antwort ignoriert. Wer das Recht hat, aber den Code vergessen oder einen alten benutzt hat, bekommt eine kurze Nachricht ohne den Code. Den Code ändern, wenn jemand das Team verlässt oder er nach außen gelangt ist; er gilt ab der nächsten Abholung (5 Minuten). Am besten ein eigenes Postfach nur dafür anlegen. |
 | IMAP-Server, -Port, -Benutzer, -Passwort, -Ordner | Zugang zu diesem Postfach (IMAP über SSL, Port 993). Gelesene E-Mails werden als gelesen markiert. |
 | Verbindung | **Verbindungen testen** prüft Website, Instagram, Facebook, Mastodon und das Postfach, ohne etwas zu veröffentlichen. |
@@ -686,7 +686,13 @@ Karten erstellt und verschickt werden, steht im Kapitel
 
 **Benachrichtigungs-Konfiguration** (Kachel): Hauptschalter für alle
 Benachrichtigungen, Uhrzeit der Tagesübersicht und wie viele Tage alte
-Ereignisse aufbewahrt werden (Standard 90).
+Ereignisse aufbewahrt werden (Standard 90). Dazu die Mitteilungen auf dem
+Handy für die [App mit Posts und Reels](../beitraege/#mitteilungen):
+
+| Feld | Bedeutung |
+|---|---|
+| Mitteilungen auf dem Handy | Standard aus. Eingeschaltet, zeigt die App eine Glocke, und alle schalten die Mitteilungen auf ihrem Handy selbst ein. Der Text geht verschlüsselt über Apple, Google, Mozilla oder Microsoft; der Server braucht dafür ausgehende HTTPS-Verbindungen. |
+| Ruhezeit, Ruhe ab, Ruhe bis | Standard 20:00 bis 08:00 Uhr. Was in dieser Zeit passiert und danach noch offen ist, kommt an ihrem Ende in einer Mitteilung. |
 
 **Benachrichtigungseinstellungen** (Kachel, nur Superuser): Jede automatische
 Prüfung lässt sich einzeln ausschalten und einstellen.

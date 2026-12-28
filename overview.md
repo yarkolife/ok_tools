@@ -36,6 +36,7 @@
 - **Monitored**: Integrated Prometheus metrics and JSON logging
 
 ### Recent Updates
+- **Notifications on the phone (4.127.0)**: `notifications/push.py` holds what does not depend on the kind: devices (`PushDevice`), choices (`PushPreference`), the queue that is also the history (`PushMessage`, migration `notifications.0005`), quiet hours, repeats and the mail that is sent after all when no phone is reached. It does not use the subscriptions of the notification centre, because authors without staff rights are told too. An app registers a `Kind` (who may, is it still open, the mail it replaces) and calls `push.tell`; `beitraege/push_kinds.py` does so for posts, called from `beitraege/notify.py`. `deliver_push` sends at once, `deliver_due_push` looks every minute for repeats and the end of the quiet hours; a message is claimed in the database before it is sent. `notifications/webpush.py` is the protocol (RFC 8291 with `http_ece`, RFC 8292 with `cryptography`) and accepts only the push services of Apple, Google, Mozilla and Microsoft. The key pair is made on first use and stored encrypted with a key derived from `SECRET_KEY`. Logging out, or another person logging in on the phone, switches it off.
 - **Suggested reel parts without speech (4.126.0)**: after the speech, `reel_suggestions._step()` reads the sound of the video in sections of ten minutes (`reel_search.sound_of`: loudness and held tones per second, kept in `ReelPreparation.sound` until the work is done, migration `tools.0037`). `reel_search.music()` finds parts that are music throughout; many words per second mean speech, even with music behind it. Loudness, faces and movement inside the upright frame decide among them, the language model only among parts with words. Their hooks are written once per broadcast from title and description.
 - **Suggestions for reels by day (4.125.0)**: `ReelPreparation.at_once` (migration `tools.0036`) lets `reel_suggestions.work()` prepare a broadcast outside the night window with the quick model; it comes before the work of the night and keeps what the night has done. *Suggest hooks* now listens to the chosen 15 seconds (`reel_suggestions.hooks_for`) and compares them with the words of the night, if there are any; without usable speech, or where suggestions are switched off, title and description are used as before. Such hooks carry their scenario, second and source in `Reel.hooks`, `hooks_type` is empty.
 - **A part of one's own on the phone (4.124.0)**: the page of the post app loads `tools/reel_part.js` like the desktop (`ReelEditView.part_scripts`); `beitraege/reel_teil.js` wraps it, so strip and preview are loaded only while the box "Part of the video" is open. `reel_part.js` tracks one pointer per drag: a vertical swipe scrolls (`touch-action: pan-y`, `pointercancel` undoes), a horizontal one drags. Safari shows no picture before `play()`, so it is started once without sound. `ready()` lets the rendering wait until a frame set by hand has gone along with a part moved right before. A place or frame set by hand also fixes the video file.
@@ -332,12 +333,14 @@ graph TB
   - `UserNotification`: Per-user action item, closed individually
   - `Subscription`: Which modules or event types a staff member follows
   - `NotificationEventTypeConfig`: Per-channel switch and parameters, synced from the code registry
-  - `NotificationConfig`: Singleton (summary time, retention), syncs its own Beat schedule
+  - `NotificationConfig`: Singleton (summary time, retention, notifications on the phone), syncs its own Beat schedule
+  - `PushDevice`, `PushPreference`, `PushMessage`: phones, choices and queue of the notifications on the phone
 - **Key Components**:
   - `registry.py` / `event_types.py`: Event types declared in code, no migration per type
   - `checks.py`: Scan implementations returning findings
   - `visibility.py`: Mirrors admin visibility so a subscription never widens access
-  - `tasks.py`: Daily scan and retention cleanup
+  - `tasks.py`: Daily scan, retention cleanup, delivery to the phones
+  - `push.py` / `webpush.py`: Notifications on the phone, rules and protocol
 - **Key Features**:
   - A responsive React notification center, reached from the header bell and the admin menu; the admin start page carries no summary block
   - Entries that describe one piece of work hand over the form that does it: a planned production without a reel links straight to the reel of this broadcast
@@ -409,7 +412,7 @@ graph TB
   - Approval by approvers of the topic or of every topic, from the admin or a personal mail link on the phone
   - Publishing per platform with its own status: Instagram photo/carousel, Facebook page post, WordPress REST
   - Approvers correct posts themselves (also from the mail link), take an approval back, withdraw published posts per platform
-  - Installable as a PWA (manifest, service worker, Android share target for photos)
+  - Installable as a PWA (manifest, service worker, Android share target for photos), notifications on the phone (`mitteilungen.py`, `push_kinds.py`)
 
 #### `rueckblick`
 - **Purpose**: Year in review for everybody with broadcasts in the year, or with new releases, rentals or room bookings when the channel does not count broadcasts (`count_broadcasts`) (optional, `RUECKBLICK_ENABLED`, needs licenses)

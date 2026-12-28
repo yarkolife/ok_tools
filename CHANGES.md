@@ -1,3 +1,17 @@
+2026-12-28 (Version 4.127.0)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: Migration
+
+* **beitraege, notifications: notifications on the phone for posts**
+  * Whoever writes or approves posts can switch on notifications in the app: on Android in the browser or the installed app, on the iPhone from iOS 16.4 in the installed app. They show up on the locked phone, also while the app is closed, and open the right page.
+  * Two kinds, each with its own switch: a post waits for my approval; news about my posts (sent back, changed, withdrawn, not published). The text names only the matter and the title of the post, no people and no reasons.
+  * New page *Mitteilungen*, opened with the bell at the top: switch on and off, *Probe senden*, the kinds, the notifications of the last 14 days, the own devices.
+  * Quiet hours from 20:00 to 08:00: what happens then and is still open in the morning arrives as one notification.
+  * Mails stay as they are. Whoever wants can switch off mails about what already reaches the phone; if no device can be reached, the mail is sent anyway.
+  * Off after the update. Switch it on under *Konfiguration → Benachrichtigungs-Konfiguration → Mitteilungen auf dem Handy*; the quiet hours are there too. The server sends encrypted messages directly to the services of Apple, Google, Mozilla and Microsoft and needs outgoing HTTPS connections to them. Nothing to enter in `.env`.
+
 2026-12-27 (Version 4.126.1)
 ============================
 

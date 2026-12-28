@@ -1966,3 +1966,93 @@ msgstr "Die Ausschnitte und Hooks für eine kommende Sendung konnten nachts drei
 
 msgid "{number} {title}: {error}"
 msgstr "{number} {title}: {error}"
+
+msgid "Notifications on the phone"
+msgstr "Mitteilungen auf dem Handy"
+
+msgid "Staff may switch on notifications in the app for posts and reels. The text travels encrypted through Apple, Google, Mozilla or Microsoft."
+msgstr "Mitarbeitende können in der App für Posts und Reels Mitteilungen einschalten. Der Text geht verschlüsselt über Apple, Google, Mozilla oder Microsoft."
+
+msgid "Quiet hours"
+msgstr "Ruhezeit"
+
+msgid "What happens in the quiet hours arrives as one notification at their end."
+msgstr "Was in der Ruhezeit passiert, kommt an ihrem Ende in einer Mitteilung."
+
+msgid "Quiet from"
+msgstr "Ruhe ab"
+
+msgid "Quiet until"
+msgstr "Ruhe bis"
+
+msgid "For the app with posts and reels. Everybody switches them on themselves on their phone, there on the page \"Notifications\"."
+msgstr "Für die App mit Posts und Reels. Alle schalten sie selbst auf ihrem Handy ein, dort auf der Seite „Mitteilungen“."
+
+msgid "Notifications: send to the phones"
+msgstr "Benachrichtigungen: an die Handys senden"
+
+msgid "Last reached"
+msgstr "Zuletzt erreicht"
+
+msgid "Not reachable since"
+msgstr "Nicht erreichbar seit"
+
+msgid "Phone with notifications"
+msgstr "Handy mit Mitteilungen"
+
+msgid "Phones with notifications"
+msgstr "Handys mit Mitteilungen"
+
+msgid "Kinds"
+msgstr "Arten"
+
+msgid "Kind"
+msgstr "Art"
+
+msgid "Mails as well"
+msgstr "Auch Mails"
+
+msgid "Off: no mail about what already reaches the phone."
+msgstr "Aus: keine Mail über das, was schon auf dem Handy ankommt."
+
+msgid "Phone notification choice"
+msgstr "Auswahl der Handy-Mitteilungen"
+
+msgid "Phone notification choices"
+msgstr "Auswahl der Handy-Mitteilungen"
+
+msgid "Waiting"
+msgstr "Wartet"
+
+msgid "Being sent"
+msgstr "Wird gesendet"
+
+msgid "Sent"
+msgstr "Gesendet"
+
+msgid "Part of a collected notification"
+msgstr "Teil einer Sammelmitteilung"
+
+msgid "No longer needed"
+msgstr "Nicht mehr nötig"
+
+msgid "No phone reached"
+msgstr "Kein Handy erreicht"
+
+msgid "Phone notification"
+msgstr "Handy-Mitteilung"
+
+msgid "Phone notifications"
+msgstr "Handy-Mitteilungen"
+
+msgid "Trial notification"
+msgstr "Probe"
+
+msgid "Notifications reach this phone."
+msgstr "Mitteilungen kommen auf diesem Gerät an."
+
+#, python-format
+msgid "%(count)s notification"
+msgid_plural "%(count)s notifications"
+msgstr[0] "%(count)s Mitteilung"
+msgstr[1] "%(count)s Mitteilungen"

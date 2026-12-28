@@ -13,6 +13,7 @@ from notifications import config
 from notifications import registry
 from notifications.models import NotificationConfig
 from notifications.models import NotificationEvent
+from notifications.models import PushMessage
 from notifications.services import emit
 from typing import Any
 from typing import Dict
@@ -20,6 +21,8 @@ import logging
 
 
 logger = logging.getLogger('django')
+
+PUSH_KEEP_DAYS = 30
 
 
 def run_scan() -> Dict[str, Any]:
@@ -93,4 +96,22 @@ def cleanup_old_events(older_than_days: int = 0) -> Dict[str, Any]:
         occurred_at__lt=cutoff).delete()
     logger.info('Deleted %s notification events older than %s days',
                 deleted, days)
+    PushMessage.objects.filter(
+        created_at__lt=timezone.now() - timedelta(days=PUSH_KEEP_DAYS)).delete()
     return {'deleted': deleted, 'days': days}
+
+
+@shared_task(name='notifications.tasks.deliver_push')
+def deliver_push(message_id: int) -> Dict[str, Any]:
+    """Send one notification to the phones of its reader."""
+    from notifications import push
+
+    return {'state': push.deliver(message_id)}
+
+
+@shared_task(name='notifications.tasks.deliver_due_push')
+def deliver_due_push() -> Dict[str, Any]:
+    """Repeats, the end of the quiet hours and whatever a lost task left behind."""
+    from notifications import push
+
+    return push.deliver_due()

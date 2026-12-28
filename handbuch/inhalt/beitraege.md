@@ -113,6 +113,45 @@ wählt man in **Neuer Post** unter „Fotos“ (Kamera oder Mediathek).
     anmelden. Posts speichert die App nicht auf dem Handy; geteilte Fotos nur
     kurz, bis **Neuer Post** sie übernimmt.
 
+### Mitteilungen auf dem Handy {#mitteilungen}
+
+Das Handy meldet sich, wenn ein Post auf Sie wartet, auch bei geschlossener
+App und auf dem Sperrbildschirm. Antippen öffnet den Post. Das gibt es, wenn
+es in den Einstellungen des Kanals eingeschaltet ist; dann steht oben rechts
+eine **Glocke**.
+
+![Seite „Mitteilungen“ mit den Knöpfen „Probe senden“ und „Ausschalten“ und einem Schalter je Art](bilder/b08-mitteilungen.jpg "Mitteilungen: hinter der Glocke, für jedes Gerät einzeln einschalten.")
+
+1. **iPhone:** zuerst die App auf den Home-Bildschirm legen (siehe oben) und
+   sie von dort öffnen. Nötig ist iOS 16.4 oder neuer.
+2. Im Kasten **Mitteilungen auf dem Handy** auf **Einschalten** tippen, oder
+   die Glocke antippen und dort einschalten.
+3. Die Frage des Handys mit **Erlauben** beantworten.
+4. **Probe senden** tippen und die App schließen: Nach etwa zehn Sekunden
+   kommt die Probe.
+
+| Schalter | Was kommt |
+|---|---|
+| Posts, die auf meine Freigabe warten | Jemand hat einen Post eingereicht, den Sie freigeben dürfen. |
+| Neues zu meinen Posts | Ihr Post wurde zurückgegeben, geändert, zurückgezogen oder konnte nicht veröffentlicht werden. Das Letzte erfährt auch, wer ihn freigegeben hat. |
+| Mails zu Posts zusätzlich senden | Aus: keine Mail über das, was auf dem Handy ankommt. Ist kein Gerät erreichbar, kommt die Mail trotzdem. |
+
+- **Ruhezeit** (Standard 20:00 bis 08:00 Uhr): Es kommt nichts. Was morgens
+  noch offen ist, kommt am Ende in einer Mitteilung; sie öffnet die Liste
+  der letzten 14 Tage.
+- Auf dem Sperrbildschirm stehen nur Anlass und Titel des Posts, keine Namen
+  und keine Gründe.
+- Über das, was Sie selbst getan haben, kommt nichts.
+- Die Schalter gelten für alle Ihre Geräte, das Einschalten nur für dieses.
+  Ein verlorenes Handy unter **Meine Geräte** entfernen.
+- **Abmelden** schaltet die Mitteilungen auf diesem Gerät aus.
+
+**„Mitteilungen sind auf diesem Gerät gesperrt“:** Die Frage des Handys wurde
+abgelehnt; die App kann sie nicht noch einmal stellen. iPhone:
+*Einstellungen → Mitteilungen → Posts → Mitteilungen erlauben*. Android:
+Benachrichtigungen in der App-Info oder in den Website-Einstellungen des
+Browsers erlauben.
+
 ### Per E-Mail einreichen {#email}
 
 Ist es eingerichtet, steht unten auf **Neuer Post** die Adresse und der

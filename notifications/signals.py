@@ -6,11 +6,13 @@ must never leave a notification about an object that does not exist.
 """
 
 from django.apps import apps
+from django.contrib.auth.signals import user_logged_out
 from django.core.cache import cache
 from django.db import transaction
 from django.db.models.signals import post_save
 from notifications import links
 from notifications.process_state import refresh_missing_asset_events
+from notifications.push import forget_device
 from notifications.services import emit
 from notifications.services import emit_on_commit
 from notifications.utils import admin_url
@@ -325,6 +327,7 @@ def connect_handlers() -> None:
         sender=apps.get_model('registration.ChangeRequest'),
         dispatch_uid='notifications.registration.change_request',
     )
+    user_logged_out.connect(forget_device, dispatch_uid='notifications.push.logged_out')
 
 
 connect_handlers()

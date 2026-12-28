@@ -4,7 +4,7 @@
   scope ``/beitraege/`` (the app never shows other OK-Tools pages as its own).
   On Android it also registers OK-Tools as a share target: photos shared
   from the gallery open "Neuer Beitrag" with the photos filled in.
-- ``sw.js``: the service worker. It caches nothing private: only the
+- ``sw.js``: shows phone notifications and caches nothing private: only the
   offline page and the icon. A share from the gallery (POST to ``teilen/``)
   is kept in the browser's cache until "Neuer Beitrag" takes it.
 - ``icon-<size>.png``: the small logo of the organisation on white, or its
@@ -29,7 +29,7 @@ import logging
 logger = logging.getLogger('django')
 
 ICON_SIZES = (180, 192, 512)
-SW_VERSION = '1'
+SW_VERSION = '2'
 _ICONS: dict = {}
 
 
