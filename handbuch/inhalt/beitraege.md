@@ -115,9 +115,9 @@ wählt man in **Neuer Post** unter „Fotos“ (Kamera oder Mediathek).
 
 ### Mitteilungen auf dem Handy {#mitteilungen}
 
-Das Handy meldet sich, wenn ein Post auf Sie wartet, auch bei geschlossener
-App und auf dem Sperrbildschirm. Antippen öffnet den Post. Das gibt es, wenn
-es in den Einstellungen des Kanals eingeschaltet ist; dann steht oben rechts
+Das Handy meldet sich, wenn ein Post oder ein Reel auf Sie wartet, auch bei
+geschlossener App und auf dem Sperrbildschirm. Antippen öffnet die passende
+Seite. Das gibt es, wenn es in den Einstellungen des Kanals eingeschaltet ist; dann steht oben rechts
 eine **Glocke**.
 
 ![Seite „Mitteilungen“ mit den Knöpfen „Probe senden“ und „Ausschalten“ und einem Schalter je Art](bilder/b08-mitteilungen.jpg "Mitteilungen: hinter der Glocke, für jedes Gerät einzeln einschalten.")
@@ -134,14 +134,21 @@ eine **Glocke**.
 |---|---|
 | Posts, die auf meine Freigabe warten | Jemand hat einen Post eingereicht, den Sie freigeben dürfen. |
 | Neues zu meinen Posts | Ihr Post wurde zurückgegeben, geändert, zurückgezogen oder konnte nicht veröffentlicht werden. Das Letzte erfährt auch, wer ihn freigegeben hat. |
+| Reels, die heute zu veröffentlichen sind | Am Sendetag, zur Zeit der täglichen Prüfung (Standard 10:00 Uhr): fertige Reels, die noch von Hand zu veröffentlichen sind. |
+| Reel als Story teilen | Eine halbe Stunde, nachdem ein Reel auf Instagram erschienen oder als veröffentlicht markiert ist. Die Seite des Reels hilft dabei: mit dem Link zur Mediathek zum Kopieren. |
+| Abends noch nicht veröffentlicht | Was abends (Standard 18:00 Uhr) noch unter **Veröffentlichen** wartet. Jeder Post und jedes Reel kommt nur einmal. |
+| Morgen Premiere ohne Reel | Am Tag davor, auch wenn der Plan noch ein Entwurf ist. Wiederholungen kommen nicht. |
+| Mein Reel ist fertig | Anfangs aus. Ein Reel, das Sie erstellen lassen, ist fertig oder hat nicht geklappt. |
 | Mails zu Posts zusätzlich senden | Aus: keine Mail über das, was auf dem Handy ankommt. Ist kein Gerät erreichbar, kommt die Mail trotzdem. |
 
 - **Ruhezeit** (Standard 20:00 bis 08:00 Uhr): Es kommt nichts. Was morgens
   noch offen ist, kommt am Ende in einer Mitteilung; sie öffnet die Liste
   der letzten 14 Tage.
-- Auf dem Sperrbildschirm stehen nur Anlass und Titel des Posts, keine Namen
-  und keine Gründe.
-- Über das, was Sie selbst getan haben, kommt nichts.
+- Jeder sieht nur die Schalter, für die er die Rechte hat. Mehrere Sendungen
+  kommen in einer Mitteilung.
+- Auf dem Sperrbildschirm stehen nur Anlass und Titel, keine Namen und keine
+  Gründe.
+- Zu Posts kommt nichts über das, was Sie selbst getan haben.
 - Die Schalter gelten für alle Ihre Geräte, das Einschalten nur für dieses.
   Ein verlorenes Handy unter **Meine Geräte** entfernen.
 - **Abmelden** schaltet die Mitteilungen auf diesem Gerät aus.

@@ -7,6 +7,7 @@ start of the working day. Delivery is the rendering of the admin page.
 
 from celery import shared_task
 from datetime import timedelta
+from django.apps import apps
 from django.core.cache import cache
 from django.utils import timezone
 from notifications import config
@@ -80,6 +81,9 @@ def build_daily_digest() -> Dict[str, Any]:
 
     config.sync_event_type_configs()
     result = run_scan()
+    if apps.is_installed('beitraege'):
+        from beitraege.notify import phones_about_reels
+        phones_about_reels('daily')
     result['enabled'] = True
     result['date'] = timezone.localdate().isoformat()
     logger.info('Notification digest built: %s', result)

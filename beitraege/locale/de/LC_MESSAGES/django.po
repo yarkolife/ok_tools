@@ -1579,9 +1579,6 @@ msgstr "Das hat nicht geklappt. Bitte versuche es erneut."
 msgid "Notifications on your phone"
 msgstr "Mitteilungen auf dem Handy"
 
-msgid "Get notified when a post needs your attention."
-msgstr "Erfahre auf dem Handy, wenn ein Post auf dich wartet."
-
 msgid "Turn on"
 msgstr "Einschalten"
 
@@ -1711,3 +1708,75 @@ msgstr "Nicht jetzt"
 msgctxt "phone notifications"
 msgid "Open"
 msgstr "Öffnen"
+
+msgid "Get notified when something needs your attention."
+msgstr "Erfahre auf dem Handy, wenn etwas auf dich wartet."
+
+msgid "Reels to publish today"
+msgstr "Reels, die heute zu veröffentlichen sind"
+
+msgid "On the day of the broadcast, when a finished reel has to be published by hand."
+msgstr "Am Sendetag, wenn ein fertiges Reel von Hand veröffentlicht werden muss."
+
+msgid "Share a reel as a story"
+msgstr "Reel als Story teilen"
+
+msgid "Half an hour after the reel went online on Instagram."
+msgstr "Eine halbe Stunde, nachdem das Reel auf Instagram erschienen ist."
+
+msgid "Not published in the evening"
+msgstr "Abends noch nicht veröffentlicht"
+
+msgid "What is still waiting under Publish in the evening."
+msgstr "Was abends noch unter „Veröffentlichen“ wartet."
+
+msgid "The day before, also when the plan is still a draft."
+msgstr "Am Tag davor, auch wenn der Plan noch ein Entwurf ist."
+
+msgid "My reel is ready"
+msgstr "Mein Reel ist fertig"
+
+msgid "As soon as a reel you are having made is ready, or could not be made."
+msgstr "Sobald ein Reel fertig ist, das du erstellen lässt, oder wenn es nicht geklappt hat."
+
+msgid "Share the reel as a story"
+msgstr "Reel als Story teilen"
+
+msgid "Reel could not be made"
+msgstr "Reel konnte nicht erstellt werden"
+
+msgid "Reel is ready"
+msgstr "Reel ist fertig"
+
+msgid "Share as a story"
+msgstr "Als Story teilen"
+
+msgid "The reel is on Instagram. Open it there, tap the paper plane and choose “Add to story”."
+msgstr "Das Reel ist auf Instagram. Öffne es dort, tippe auf den Papierflieger und wähle „Zur Story hinzufügen“."
+
+msgid "Then add the sticker “Link” with this address:"
+msgstr "Füge dann den Sticker „Link“ mit dieser Adresse ein:"
+
+msgid "Copy the link to the media library"
+msgstr "Link zur Mediathek kopieren"
+
+msgid "Open on Instagram"
+msgstr "Auf Instagram öffnen"
+
+#, python-format
+msgid "Publish a reel today"
+msgid_plural "Publish %(count)s reels today"
+msgstr[0] "Heute ein Reel veröffentlichen"
+msgstr[1] "Heute %(count)s Reels veröffentlichen"
+
+#, python-format
+msgid "Premiere tomorrow without a reel"
+msgid_plural "%(count)s premieres tomorrow without a reel"
+msgstr[0] "Morgen Premiere ohne Reel"
+msgstr[1] "Morgen %(count)s Premieren ohne Reel"
+
+#, python-format
+msgid "Not published yet"
+msgid_plural "%(count)s not published yet"
+msgstr[0] "Noch nicht veröffentlicht"
+msgstr[1] "%(count)s noch nicht veröffentlicht"

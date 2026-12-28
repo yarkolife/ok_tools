@@ -105,6 +105,22 @@ def _phones(code, users, beitrag, what, *, by=None, mail=True) -> set[int]:
         return set()
 
 
+def phones_about_reels(what: str, *args) -> None:
+    """``daily``, ``open``, ``story`` or ``done`` of push_reels; never stops the caller."""
+    from django.apps import apps
+
+    if not apps.is_installed('notifications'):
+        return
+    from . import push_reels
+    from notifications import push
+
+    try:
+        if push.enabled():
+            getattr(push_reels, f'tell_{what}')(*args)
+    except Exception:
+        logger.exception('Could not tell the phones: %s', what)
+
+
 def tell_approvers(beitrag: Beitrag) -> None:
     approvers = list(beitrag.approvers())
     author = beitrag.created_by
@@ -217,6 +233,7 @@ def remind_by_hand() -> bool:
     if not (BeitragsConfig.objects.filter(pk=config.pk)
             .exclude(hand_reminded_on=now.date()).update(hand_reminded_on=now.date())):
         return False
+    phones_about_reels('open')
     try:
         from notifications import registry
         from notifications.models import NotificationEvent

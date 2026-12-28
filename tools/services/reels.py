@@ -446,7 +446,8 @@ def render(reel_id: int, token: str) -> dict:
         result = okmq_reel.render_reel_blocking(**payload)
         reel = _finish(reel_id, token, result)
     except Exception as error:
-        mine.update(render_state=Reel.FAILED, render_error=str(error)[-1000:])
+        if mine.update(render_state=Reel.FAILED, render_error=str(error)[-1000:]):
+            _tell_maker(reel, token, failed=True)
         if job['payload']['output_name'] != job['name']:
             _remove(job['payload']['output_name'])
         raise
@@ -456,7 +457,16 @@ def render(reel_id: int, token: str) -> dict:
     if reel is None:
         return {'status': 'gone'}
     _tell_others(reel)
+    _tell_maker(reel, token)
     return {'status': 'done', 'file': reel.filename}
+
+
+def _tell_maker(reel: Reel, token: str, failed: bool = False) -> None:
+    """On the phone, if they want to know when it is ready."""
+    if apps.is_installed('beitraege'):
+        from beitraege.notify import phones_about_reels
+
+        phones_about_reels('done', reel, token, failed)
 
 
 def _cut(cut: dict, name: str) -> dict:

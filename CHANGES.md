@@ -1,3 +1,16 @@
+2026-12-28 (Version 4.128.0)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: keine Änderung
+
+* **beitraege, tools: notifications on the phone about reels**
+  * Five more kinds in the app, each with its own switch: reels to publish today; share a reel as a story; not published in the evening; premiere tomorrow without a reel; my reel is ready (off until somebody switches it on, also reports when it could not be made). Everybody sees only the kinds they have the rights for.
+  * *Reels to publish today* and *Premiere tomorrow without a reel* come with the daily check of the notifications (10:00 unless changed), the evening one at the time set for posts by hand. Several broadcasts arrive as one notification. Premieres count while the plan is still a draft.
+  * The reminder of the story now also comes when a reel was published on Instagram by hand: half an hour after it was marked. If the mark is taken back, it does not come. The mail to the shared address is still only sent after publishing by the interface.
+  * For two days after Instagram, the page of the reel in the app shows how to share it as a story, with a button that copies the link to the media library.
+  * Nothing to set up: whoever already gets notifications gets the new kinds too and can switch them off under *Mitteilungen*.
+
 2026-12-28 (Version 4.127.0)
 ============================
 

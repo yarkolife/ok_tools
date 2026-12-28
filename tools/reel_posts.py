@@ -15,6 +15,7 @@ from .services import instagram
 from datetime import date
 from datetime import datetime
 from datetime import timedelta
+from django.apps import apps
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import transaction
@@ -929,7 +930,6 @@ def reminder_info(filename: str, number=None) -> dict | None:
 
 def by_hand_links(filename: str) -> list[dict]:
     """Pages of the app on the phone where this reel still has to be published."""
-    from django.apps import apps
 
     base = (getattr(settings, 'SITE_BASE_URL', '') or '').rstrip('/')
     post = ReelPost.objects.filter(filename=Path(str(filename)).name).first()
@@ -994,6 +994,10 @@ def send_story_reminder(post: ReelPost) -> None:
              dedup_key=f'tools.instagram_story_reminder|{post.pk}')
     except Exception:
         logger.exception('Could not raise the story reminder for post %s', post.pk)
+
+    if apps.is_installed('beitraege'):
+        from beitraege.notify import phones_about_reels
+        phones_about_reels('story', post)
 
     if not config.reel_reminder_recipient_email:
         return

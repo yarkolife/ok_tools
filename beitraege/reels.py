@@ -37,13 +37,16 @@ def liste(request):
 
 def reel(request, number):
     """The reel of one broadcast."""
-    page = type('PhoneReel', (_studio().ReelEditView,), {
+    studio = _studio()
+    publishes = request.user.is_authenticated and by_hand.may_post_reels(request.user)
+    page = type('PhoneReel', (studio.ReelEditView,), {
         'template_name': 'beitraege/reel.html', 'list_name': 'beitraege:reels', 
         'part_scripts': ('tools/reel_part.js', 'beitraege/reel_teil.js'),
         'extra_context': {
             'phone_steps': PHONE_STEPS,
+            'story': by_hand.story_of(number) if publishes else {},
             'by_hand': by_hand.is_switched_on(),
-            'publishes': request.user.is_authenticated and by_hand.may_post_reels(request.user)}})
+            'publishes': publishes}})
     return page.as_view()(request, number=number)
 
 

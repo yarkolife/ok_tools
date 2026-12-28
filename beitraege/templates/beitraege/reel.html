@@ -10,6 +10,16 @@
   <p class="meta" id="saved" role="status"></p>
   <p class="editor-note is-error" id="problem" role="alert" hidden></p>
 
+  {% if story %}
+  <section class="card" id="storyBox">
+    <h2>{% trans "Share as a story" %}</h2>
+    <p>{% trans "The reel is on Instagram. Open it there, tap the paper plane and choose “Add to story”." %}</p>
+    {% if story.mediathek %}<p>{% trans "Then add the sticker “Link” with this address:" %}</p>
+    <p class="meta" id="storyLink" style="overflow-wrap:anywhere">{{ story.mediathek }}</p>
+    <button type="button" class="editor-button" id="storyCopy" data-done="{% trans 'Copied' %}">{% trans "Copy the link to the media library" %}</button>{% endif %}
+    {% if story.instagram %}<a class="button secondary" href="{{ story.instagram }}" target="_blank" rel="noopener">{% trans "Open on Instagram" %}</a>{% endif %}
+  </section>
+  {% endif %}
   <section class="card" id="doneBox" hidden>
     <h2>{% trans "Finished reel" %}</h2>
     <video id="doneVideo" controls preload="metadata" playsinline></video>
@@ -118,5 +128,16 @@ window.reelPlaces = {
   file: "{% filter escapejs %}{% trans 'The video is a file chosen on the desktop.' %}{% endfilter %}"
 };
 </script>
+{% if story.mediathek %}<script>
+document.getElementById('storyCopy').addEventListener('click', async (event) => {
+  const button = event.currentTarget, link = document.getElementById('storyLink');
+  try {
+    await navigator.clipboard.writeText(link.textContent);
+    button.textContent = button.dataset.done;
+  } catch (error) {
+    getSelection().selectAllChildren(link);
+  }
+});
+</script>{% endif %}
 {% include "tools/_reel_scripts.html" %}
 {% endblock %}

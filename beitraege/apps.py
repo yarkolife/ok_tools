@@ -16,3 +16,4 @@ class BeitraegeConfig(AppConfig):
 
         if apps.is_installed('notifications'):
             import beitraege.push_kinds  # noqa: F401
+            import beitraege.push_reels  # noqa: F401

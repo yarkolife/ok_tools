@@ -40,6 +40,8 @@ REEL = 'reel'
 # How long something that nobody published stays in the list, and how far it looks ahead.
 DAYS_BACK = 7
 DAYS_AHEAD = 7
+# How long the page of a reel helps with the story.
+STORY_DAYS = 2
 # Two marks this close, by the same person, were made with one tap.
 TOGETHER = timedelta(seconds=2)
 
@@ -264,6 +266,19 @@ def _reel_cards() -> list[Card]:
     return found
 
 
+def story_of(number: int) -> dict:
+    """What helps to share the reel as a story, in the first days after Instagram."""
+    from tools.models import ReelPost
+
+    since = timezone.now() - timedelta(days=STORY_DAYS)
+    for post in ReelPost.objects.filter(license__number=number).select_related('license').order_by('-pk'):
+        mark = post.by_hand.filter(platform=PLATFORM_INSTAGRAM, state=PUBLISHED, marked_at__gte=since).first()
+        if mark or (post.status == post.STATUS_PUBLISHED and post.published_at and post.published_at >= since):
+            return {'instagram': mark.permalink if mark else post.permalink,
+                    'mediathek': post.license.mediathek_url or ''}
+    return {}
+
+
 def collect_reels() -> int:
     """Posts for the reels already made for the coming days (after switching on)."""
     if not reels_possible():
@@ -346,14 +361,18 @@ def mark_reel(post, platform: str, user, state: str, permalink: str = '') -> Non
 
     try:
         with transaction.atomic():
-            ReelByHand.objects.create(post=post, platform=platform, state=state, marked_by=user,
-                                      permalink=permalink if state == PUBLISHED else '')
+            mark = ReelByHand.objects.create(post=post, platform=platform, state=state, marked_by=user,
+                                             permalink=permalink if state == PUBLISHED else '')
             if state == PUBLISHED and serves_facebook(platform):
                 ReelByHand.objects.get_or_create(
                     post=post, platform=PLATFORM_FACEBOOK, defaults={'state': state, 'marked_by': user})
     except IntegrityError:
         mark = ReelByHand.objects.filter(post=post, platform=platform).first()
         raise _already(person_name(mark.marked_by) if mark and mark.marked_by else '')
+    if platform == PLATFORM_INSTAGRAM and state == PUBLISHED:
+        from .notify import phones_about_reels
+
+        phones_about_reels('story', post, mark)
 
 
 def unmark_reel(post, platform: str) -> None:

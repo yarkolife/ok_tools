@@ -51,7 +51,7 @@ def for_pages(request) -> dict:
     if not push.enabled():
         return {}
     return {
-        'show': bool(push.kinds_for(user)),
+        'show': push.has_kinds(user),
         # This session already knows its phone; otherwise the script asks.
         'checked': push.SESSION_KEY in request.session,
         'key': push.keys()[1],
@@ -127,7 +127,7 @@ def geraet(request, push, data):
     keys = data.get('keys') if isinstance(data.get('keys'), dict) else {}
     endpoint = _text(data, 'endpoint')
     if data.get('new') is True:
-        if not push.kinds_for(request.user):
+        if not push.has_kinds(request.user):
             return _answer(403)
     elif push.known_device(request.user, endpoint) is None:
         # Removed in the list, logged out, or another person's: stays off.

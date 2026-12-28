@@ -99,6 +99,24 @@ def coming() -> list[tuple]:
     return found
 
 
+def premieres_without_reel(day) -> list[dict]:
+    """Entries of the plan of this day, drafts too, whose reel is neither made nor in work."""
+    from media_files.utils import numbers_with_reel
+    from notifications import checks
+    from notifications.event_types import REEL_SCOPE_PREMIERES
+
+    entries = checks._own_planned_entries((day - timezone.localdate()).days, require_confirmed=False, drafts=True)[0]
+    entries = checks._reel_relevant_entries([entry for entry in entries if entry['date'] == day], REEL_SCOPE_PREMIERES)
+    numbers = {entry['number'] for entry in entries}
+    served = set(numbers_with_reel(numbers)) | set(Reel.objects.filter(
+        license__number__in=numbers, render_state=Reel.RENDERING).values_list('license__number', flat=True))
+    first = {}
+    for entry in entries:
+        if entry['number'] not in served:
+            first.setdefault(entry['number'], entry)
+    return list(first.values())
+
+
 def _next(night: bool = True) -> ReelPreparation | None:
     """The broadcast to work on: wanted at once, begun, asked for, then the next one coming."""
     from licenses.models import License

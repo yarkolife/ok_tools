@@ -63,6 +63,8 @@ class Kind:
     # Sends the mail that was left out because the phone was to be told; False if it failed.
     mail: Optional[Callable[[PushMessage], bool]] = None
     default: bool = True
+    # Title, text and link as they are right before sending; None when nothing is left to do.
+    text: Optional[Callable[[PushMessage], Optional[tuple]]] = None
 
 
 _kinds: Dict[str, Kind] = {}
@@ -81,6 +83,10 @@ def enabled() -> bool:
 def kinds_for(user) -> List[Kind]:
     """The kinds this person can receive with their rights."""
     return [kind for kind in _kinds.values() if kind.may(user)]
+
+
+def has_kinds(user) -> bool:
+    return any(kind.may(user) for kind in _kinds.values())
 
 
 def wants(user, kind: Kind) -> bool:
@@ -223,12 +229,14 @@ def site_language():
 
 
 def tell(code: str, users: Iterable[Any], *, title: str, body: str, url: str,
-         dedup_key: str, subject: str = '', actor=None, no_mail: Iterable[int] = ()) -> Set[int]:
+         dedup_key: str, subject: str = '', actor=None, no_mail: Iterable[int] = (),
+         delay: Optional[timedelta] = None) -> Set[int]:
     """Queue a notification for everybody who may and wants to get it.
 
     Returns the ids of those who have one. ``actor`` did it themselves and is
     not told. ``no_mail`` are the people whose mail is left out if they are
-    among those; they get it after all if no phone is reached.
+    among those; they get it after all if no phone is reached. ``delay``: not
+    before that time; ``still`` is asked again then.
     """
     kind = _kinds[code]
     if not enabled():
@@ -243,15 +251,16 @@ def tell(code: str, users: Iterable[Any], *, title: str, body: str, url: str,
         if not (kind.may(user) and wants(user, kind)
                 and PushDevice.objects.filter(user=user).exists()):
             continue
-        until = quiet_until(now)
-        due = until or now
+        start = now + (delay or timedelta())
+        until = quiet_until(start)
+        due = until or start
         message, created = PushMessage.objects.get_or_create(
             user=user, dedup_key=dedup_key[:255],
             defaults={'kind': code, 'subject': subject, 'title': title[:200], 'body': body[:300],
-                      'url': url, 'held': until is not None, 'due_at': due,
+                      'url': url, 'held': until is not None, 'due_at': due, 'created_at': start,
                       'expires_at': due + LIFETIME, 'instead_of_mail': user.pk in no_mail})
         told.add(user.pk)
-        if created and until is None:
+        if created and until is None and not delay:  # deliver_due finds what comes later
             _start(message)
     return told
 
@@ -293,7 +302,8 @@ def _is_open(message: PushMessage) -> bool:
         return True
     kind = _kinds.get(message.kind)
     try:
-        return bool(kind and kind.may(message.user) and kind.still(message))
+        return bool(kind and kind.may(message.user) and kind.still(message)
+                    and (kind.text is None or kind.text(message)))
     except Exception:
         logger.exception('Could not check phone notification %s', message.pk)
         return False
@@ -341,7 +351,8 @@ def _send_owed_mail(message: PushMessage) -> None:
 def _text_of(message: PushMessage) -> Optional[tuple]:
     """``(title, body, url)``; a collection only names what is open right now."""
     if message.kind != COLLECTION:
-        return message.title, message.body, message.url
+        kind = _kinds.get(message.kind)
+        return kind.text(message) if kind and kind.text else (message.title, message.body, message.url)
     opened = [part for part in message.parts.select_related('user').order_by('created_at')
               if _is_open(part) and _is_wanted(part)]
     if not opened:
@@ -351,7 +362,8 @@ def _text_of(message: PushMessage) -> Optional[tuple]:
     with site_language():
         title = ngettext('%(count)s notification', '%(count)s notifications', len(opened)) % {
             'count': len(opened)}
-    names = [part.body or part.title for part in opened]
+    texts = [text for text in map(_text_of, opened) if text]
+    names = [body or name for name, body, _url in texts]
     return title, (', '.join(names[:3]) + (' …' if len(names) > 3 else ''))[:300], message.url
 
 
@@ -378,6 +390,9 @@ def deliver(message_id: int) -> str:
 
     private, _public = keys()
     title, body, url = text
+    if message.kind != COLLECTION and text != (message.title, message.body, message.url):
+        # The history shows what the phone showed.
+        PushMessage.objects.filter(pk=message.pk).update(title=title[:200], body=body[:300], url=url)
     wait = None
     devices = [message.device] if message.device else PushDevice.objects.filter(user=message.user)
     for device in devices:
@@ -482,6 +497,8 @@ def deliver_due() -> Dict[str, Any]:
 
 def recent(user, days: int = 14):
     """What the app shows as history: no trials, no collections, nothing dropped."""
-    return (PushMessage.objects.filter(user=user, created_at__gte=timezone.now() - timedelta(days=days))
+    now = timezone.now()
+    # Later than now: meant for later, like the story half an hour after publishing.
+    return (PushMessage.objects.filter(user=user, created_at__gte=now - timedelta(days=days), created_at__lte=now)
             .exclude(kind__in=(TRIAL, COLLECTION))
             .exclude(state=PushMessage.DROPPED))

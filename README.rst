@@ -4,7 +4,7 @@ ok_tools
 
 A universal set of tools to support administrative tasks for community media organizations. Originally developed for the Offener Kanal system of Medienanstalt Sachsen-Anhalt, now configurable for any organization.
 
-**Current Version**: 4.127.0
+**Current Version**: 4.128.0
 **Last Updated**: 28 December 2026
 
 Features
@@ -208,8 +208,9 @@ Features
     under "Veröffentlichen", go to the share sheet of the phone and are marked as published; a notification
     in the evening names what is still open, and the morning mail links to the pages of the reel
   - Notifications on the phone (Web Push, switched on under "Benachrichtigungs-Konfiguration"): a post waits for
-    approval, news about the own posts; chosen per person, quiet hours, mails can be switched off for what reaches
-    the phone
+    approval, news about the own posts, reels to publish today, a reel to share as a story, what is not published in
+    the evening, a premiere tomorrow without a reel, the own reel is ready; chosen per person, quiet hours, mails can
+    be switched off for what reaches the phone
   - Drafts (title only, nobody told) and deleting own posts until the approval, both on the phone
 
 - **Year in review (Jahresrückblick)** - Cards with each user's year on air, to download and share (optional,

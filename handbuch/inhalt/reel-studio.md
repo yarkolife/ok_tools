@@ -134,6 +134,11 @@ Er zeigt dieselben Sendungen und Entwürfe wie der Computer.
 3. **Reel erstellen** antippen. Die App können Sie dabei schließen.
 4. Das fertige Reel ansehen. **Veröffentlichen** führt weiter zu Instagram und
    Facebook, wenn Sie das dürfen.
+5. Ist das Reel auf Instagram, zeigt seine Seite zwei Tage lang **Als Story teilen**
+   mit dem Link zur Mediathek zum Kopieren.
+
+Auf Wunsch meldet sich das Handy, wenn morgen eine Premiere ohne Reel läuft oder Ihr
+Reel fertig ist, siehe [Mitteilungen auf dem Handy](../beitraege/#mitteilungen).
 
 **Kein Vorschlag passt?** Tippen Sie auf **Ausschnitt**:
 
