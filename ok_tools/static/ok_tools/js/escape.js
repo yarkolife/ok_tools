@@ -12,8 +12,8 @@
     // from running a title like "=HYPERLINK(...)" as a formula.
     window.csvCell = function (value) {
         let text = String(value ?? '');
-        const isNumber = /^[+-]?\d+(?:[.,]\d+)*\s?%?$/.test(text);
-        if (/^\s*[=+\-@]|^[\t\r\n]/.test(text) && !isNumber && text !== '-') {
+        const isNumber = /^[+-][\d\s().,/%-]*$/.test(text); // also phone numbers
+        if (/^\s*[=+\-@]|^[\t\r\n]/.test(text) && !isNumber) {
             text = `'${text}`;
         }
         return `"${text.replace(/"/g, '""')}"`;
