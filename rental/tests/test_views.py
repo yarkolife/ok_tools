@@ -369,7 +369,7 @@ def test__rental__views__api_create_rental_user__exception_results_400():
         instance.create_rental_request.side_effect = Exception("boom")
         response = api_create_rental_user(request)
         assert response.status_code == 400
-        assert "boom" in json.loads(response.content)["error"]
+        assert "boom" not in response.content.decode()
 
 
 @pytest.mark.django_db
@@ -393,7 +393,7 @@ def test__rental__views__api_create_rental__exception_results_400():
         instance.create_rental_request.side_effect = Exception("boom")
         response = api_create_rental(request)
         assert response.status_code == 400
-        assert "boom" in json.loads(response.content)["error"]
+        assert "boom" not in response.content.decode()
 
 
 @pytest.mark.django_db

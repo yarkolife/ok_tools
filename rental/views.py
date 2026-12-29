@@ -2,6 +2,7 @@ from . import label_formats
 from . import label_layout
 from .config import get_rental_working_hours
 from .config import get_rental_working_hours_summary_text
+from .errors import error_text
 from .formatting import format_booked_period
 from .models import EquipmentSet
 from .models import EquipmentSetItem
@@ -16,9 +17,7 @@ from .models import RentalTransaction
 from .models import Room
 from .models import RoomImage
 from .models import RoomRental
-from .permissions import CanCreateRentalRequest
-from .permissions import IsAuthenticatedAndMemberOrReadOnly
-from .permissions import StaffCanIssuePermission
+from .permissions import StaffModelPermissionsOrReadOnly
 from .selectors import find_items_for_history
 from .selectors import item_rental_history
 from .serializers import EquipmentSetItemSerializer
@@ -88,9 +87,11 @@ from django.views.generic import ListView
 from django.views.generic import TemplateView
 from django.views.generic import View
 from django_filters.rest_framework import DjangoFilterBackend
+from inventory.models import AuditLog
 from inventory.models import Category
 from inventory.models import InventoryItem
 from inventory.models import Organization
+from ok_tools.client_ip import client_ip
 from registration.models import OKUser
 from registration.models import Profile
 from rental.services.inventory_service_interface import inventory_service
@@ -818,13 +819,13 @@ class RentalRequestViewSet(viewsets.ModelViewSet):
     """
     Viewset for managing rental requests.
 
-    Provides full CRUD operations for rental requests with filtering,
-    search, and ordering capabilities.
+    Borrowers read their own requests; staff with the model permission also
+    write. Bookings are made through the workflow endpoints.
     """
 
     queryset = RentalRequest.objects.select_related('user', 'created_by').all()
     serializer_class = RentalRequestSerializer
-    permission_classes = [CanCreateRentalRequest]
+    permission_classes = [StaffModelPermissionsOrReadOnly]
     pagination_class = DefaultPagination
     filter_backends = [DjangoFilterBackend, filters.SearchFilter, filters.OrderingFilter]
     filterset_fields = ['status', 'user', 'created_by']
@@ -834,9 +835,8 @@ class RentalRequestViewSet(viewsets.ModelViewSet):
     def get_queryset(self):
         """Restrict non-staff users to their own rental requests.
 
-        The permission class only checks that somebody is logged in, so without
-        this filter every authenticated user could read, edit and delete any
-        rental request by guessing its id.
+        The permission class lets everybody who is logged in read, so without
+        this filter every user could read any rental request by guessing its id.
         """
         queryset = super().get_queryset()
         user = self.request.user
@@ -845,20 +845,8 @@ class RentalRequestViewSet(viewsets.ModelViewSet):
         return queryset.filter(Q(user=user) | Q(created_by=user))
 
     def perform_create(self, serializer):
-        """Pin ownership to the caller so a request cannot be filed for others."""
-        user = self.request.user
-        if user.is_staff:
-            serializer.save(created_by=user)
-        else:
-            serializer.save(user=user, created_by=user)
-
-    def perform_update(self, serializer):
-        """Stop a borrower from handing their rental over to someone else."""
-        user = self.request.user
-        if user.is_staff:
-            serializer.save()
-        else:
-            serializer.save(user=serializer.instance.user)
+        """Record who filed the request."""
+        serializer.save(created_by=self.request.user)
 
 
 class RentalItemViewSet(viewsets.ModelViewSet):
@@ -871,7 +859,7 @@ class RentalItemViewSet(viewsets.ModelViewSet):
 
     queryset = RentalItem.objects.select_related('rental_request', 'inventory_item').all()
     serializer_class = RentalItemSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [StaffModelPermissionsOrReadOnly]
     pagination_class = DefaultPagination
     filter_backends = [DjangoFilterBackend, filters.SearchFilter]
     filterset_fields = ['rental_request', 'inventory_item']
@@ -893,12 +881,12 @@ class RentalTransactionViewSet(viewsets.ModelViewSet):
     Viewset for managing rental transactions.
 
     Handles all rental-related transactions (reserve, issue, return, cancel)
-    with staff-only access for security.
+    with staff-only write access for security.
     """
 
     queryset = RentalTransaction.objects.select_related('rental_item', 'performed_by').all()
     serializer_class = RentalTransactionSerializer
-    permission_classes = [StaffCanIssuePermission]
+    permission_classes = [StaffModelPermissionsOrReadOnly]
     pagination_class = DefaultPagination
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ['transaction_type', 'performed_by']
@@ -925,7 +913,7 @@ class RentalIssueViewSet(viewsets.ModelViewSet):
 
     queryset = RentalIssue.objects.select_related('rental_item', 'reported_by').all()
     serializer_class = RentalIssueSerializer
-    permission_classes = [permissions.IsAuthenticated]
+    permission_classes = [StaffModelPermissionsOrReadOnly]
     pagination_class = DefaultPagination
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ['issue_type', 'severity', 'resolved']
@@ -948,12 +936,12 @@ class EquipmentSetViewSet(viewsets.ModelViewSet):
     Viewset for managing equipment sets.
 
     Handles predefined sets of equipment that can be rented together
-    with member-only access for creation and editing.
+    with staff-only access for creation and editing.
     """
 
     queryset = EquipmentSet.objects.prefetch_related('items').all()
     serializer_class = EquipmentSetSerializer
-    permission_classes = [IsAuthenticatedAndMemberOrReadOnly]
+    permission_classes = [StaffModelPermissionsOrReadOnly]
     pagination_class = DefaultPagination
     filter_backends = [DjangoFilterBackend, filters.SearchFilter]
     filterset_fields = ['is_template', 'is_active']
@@ -965,12 +953,12 @@ class EquipmentSetItemViewSet(viewsets.ModelViewSet):
     Viewset for managing items within equipment sets.
 
     Handles individual items that make up equipment sets
-    with member-only access for management.
+    with staff-only access for management.
     """
 
     queryset = EquipmentSetItem.objects.select_related('equipment_set', 'inventory_item').all()
     serializer_class = EquipmentSetItemSerializer
-    permission_classes = [IsAuthenticatedAndMemberOrReadOnly]
+    permission_classes = [StaffModelPermissionsOrReadOnly]
     pagination_class = DefaultPagination
     filter_backends = [DjangoFilterBackend]
     filterset_fields = ['equipment_set', 'inventory_item']
@@ -1671,7 +1659,7 @@ def api_create_rental_user(request):
         else:
             return JsonResponse({'error': result['error']}, status=400)
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=400)
+        return JsonResponse({'error': error_text(e)}, status=400)
 
 
 @login_required
@@ -1704,7 +1692,7 @@ def api_create_rental(request):
         else:
             return JsonResponse({'error': result['error']}, status=400)
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=400)
+        return JsonResponse({'error': error_text(e)}, status=400)
 
 
 def get_available_quantity_for_period(item, start_date, end_date):
@@ -1826,7 +1814,7 @@ def api_return_items(request):
         else:
             return JsonResponse({'error': result['error']}, status=400)
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=400)
+        return JsonResponse({'error': error_text(e)}, status=400)
 
 
 @staff_member_required
@@ -1938,7 +1926,7 @@ def api_get_equipment_sets(request):
 
         return JsonResponse({'success': True, 'equipment_sets': result})
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        return JsonResponse({'error': error_text(e)}, status=500)
 
 
 @staff_member_required
@@ -1989,7 +1977,7 @@ def api_get_equipment_set_details(request, set_id):
 
         return JsonResponse({'success': True, 'equipment_set': result})
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        return JsonResponse({'error': error_text(e)}, status=500)
 
 
 @login_required
@@ -2111,7 +2099,7 @@ def api_get_rooms(request):
 
         return JsonResponse({'success': True, 'rooms': result})
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        return JsonResponse({'error': error_text(e)}, status=500)
 
 
 @login_required
@@ -2271,7 +2259,7 @@ def api_cancel_rental(request):
             return JsonResponse({'error': result['error']}, status=400)
 
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        return JsonResponse({'error': error_text(e)}, status=500)
 
 
 @login_required
@@ -2309,7 +2297,7 @@ def api_confirm_rental(request):
             'status': rental.status,
         })
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        return JsonResponse({'error': error_text(e)}, status=500)
 
 
 @login_required
@@ -2512,7 +2500,7 @@ def api_return_rental_items(request):
         })
 
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        return JsonResponse({'error': error_text(e)}, status=500)
 
 
 class RentalDetailView(StaffRequiredMixin, TemplateView):
@@ -3240,6 +3228,7 @@ def report_issue(request, rental_id):
 
 @login_required
 @staff_member_required
+@require_POST
 def duplicate_rental(request, rental_id):
     source = get_object_or_404(RentalRequest, id=rental_id)
     with transaction.atomic():
@@ -3582,8 +3571,8 @@ class UserRentalDetailView(LoginRequiredMixin, TemplateView):
             ).get(id=rental_id, user=self.request.user)
 
             context['rental'] = rental
-        except Exception as e:
-            context['error'] = str(e)
+        except RentalRequest.DoesNotExist:
+            context['error'] = _('Rental request not found.')
 
         return context
 
@@ -3675,7 +3664,7 @@ def api_extend_rental(request):
                 return JsonResponse({'error': error_message}, status=400)
 
         except Exception as e:
-            return JsonResponse({'error': _('Invalid date format: {error}').format(error=str(e))}, status=400)
+            return JsonResponse({'error': error_text(e)}, status=400)
 
         if not RentalService.extend_rental(rental_request, new_end_datetime, request.user):
             return JsonResponse({'error': _('The rental cannot be extended to the selected end date.')}, status=400)
@@ -3689,7 +3678,7 @@ def api_extend_rental(request):
         })
 
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        return JsonResponse({'error': error_text(e)}, status=500)
 
 
 
@@ -3736,7 +3725,7 @@ class RentalStatsView(StaffRequiredMixin, TemplateView):
             })
 
         except Exception as e:
-            context['error'] = str(e)
+            context['error'] = error_text(e)
 
         return context
 
@@ -4176,6 +4165,18 @@ class InventoryCalendarWeekView(StaffRequiredMixin, TemplateView):
         return context
 
 
+def _log_rental_reset(user, reset, audit_action, count):
+    """Keep who reset the rental system, in the audit log and the server log."""
+    AuditLog.objects.create(
+        model_name='RentalRequest',
+        object_id='*',
+        action=audit_action,
+        changes={'reset': reset, 'rentals': count},
+        user=user,
+    )
+    logger.warning('Rental system reset "%s" by user %s: %s rentals', reset, user.pk, count)
+
+
 @login_required
 @staff_member_required
 def api_reset_rental_system(request):
@@ -4183,7 +4184,8 @@ def api_reset_rental_system(request):
     Reset rental system (DANGER: This will clear all rental data).
 
     Provides administrative functions to reset rental data, inventory quantities,
-    or cancel active rentals. Requires special confirmation code for security.
+    or cancel active rentals. Only for superusers, with a confirmation code;
+    the audit log keeps who did it.
 
     Args:
         request: HTTP request object with action and confirmation code
@@ -4193,6 +4195,9 @@ def api_reset_rental_system(request):
     """
     if request.method != 'POST':
         return JsonResponse({'error': _('Method not allowed')}, status=405)
+    if not request.user.is_superuser:
+        return JsonResponse(
+            {'error': _('Only superusers can reset the rental system.')}, status=403)
 
     try:
         data = json.loads(request.body)
@@ -4210,10 +4215,13 @@ def api_reset_rental_system(request):
 
         if action == 'reset_all':
             # Delete all rental data
-            RentalIssue.objects.all().delete()
-            RentalTransaction.objects.all().delete()
-            RentalItem.objects.all().delete()
-            RentalRequest.objects.all().delete()
+            with transaction.atomic():
+                count = RentalRequest.objects.count()
+                RentalIssue.objects.all().delete()
+                RentalTransaction.objects.all().delete()
+                RentalItem.objects.all().delete()
+                RentalRequest.objects.all().delete()
+                _log_rental_reset(request.user, action, 'deleted', count)
 
             # Reset inventory quantities through the service
             # This action is only possible through direct model access, which we're trying to avoid
@@ -4230,12 +4238,12 @@ def api_reset_rental_system(request):
             from django.utils import timezone
 
             active_rentals = RentalRequest.objects.filter(status__in=['reserved', 'issued'])
-            count = active_rentals.count()
-
-            active_rentals.update(
-                status='cancelled',
-                actual_end_date=timezone.now()
-            )
+            with transaction.atomic():
+                count = active_rentals.update(
+                    status='cancelled',
+                    actual_end_date=timezone.now()
+                )
+                _log_rental_reset(request.user, action, 'updated', count)
 
             # Reset inventory quantities through the service
             # This action is only possible through direct model access, which we're trying to avoid
@@ -4250,7 +4258,7 @@ def api_reset_rental_system(request):
         })
 
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        return JsonResponse({'error': error_text(e)}, status=500)
 
 
 @login_required
@@ -4388,7 +4396,7 @@ def api_get_all_rentals(request):
         })
 
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        return JsonResponse({'error': error_text(e)}, status=500)
 
 
 @login_required
@@ -4481,7 +4489,7 @@ def api_get_all_inventory_status(request):
         })
 
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        return JsonResponse({'error': error_text(e)}, status=500)
 
 
 @login_required
@@ -4707,7 +4715,7 @@ def api_get_all_equipment_sets(request):
         })
 
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        return JsonResponse({'error': error_text(e)}, status=500)
 
 
 @login_required
@@ -4758,7 +4766,7 @@ def api_create_equipment_set(request):
         })
 
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        return JsonResponse({'error': error_text(e)}, status=500)
 
 
 @login_required
@@ -4779,6 +4787,9 @@ def api_delete_equipment_set(request, pk):
     """
     if request.method != 'DELETE':
         return JsonResponse({'error': _('Method not allowed')}, status=405)
+    if not request.user.has_perm('rental.delete_equipmentset'):
+        return JsonResponse(
+            {'error': _('You do not have permission to delete equipment sets.')}, status=403)
 
     try:
         from .models import EquipmentSet
@@ -4793,7 +4804,7 @@ def api_delete_equipment_set(request, pk):
         })
 
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        return JsonResponse({'error': error_text(e)}, status=500)
 
 
 @login_required
@@ -4914,9 +4925,7 @@ def api_search_inventory_items(request):
         })
 
     except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return JsonResponse({'error': str(e)}, status=500)
+        return JsonResponse({'error': error_text(e)}, status=500)
 
 
 @login_required
@@ -5084,7 +5093,7 @@ class PrintFormView(StaffRequiredMixin, TemplateView):
             context['signature_method'] = rental_request.signature_method
 
         except Exception as e:
-            context['error'] = _('Error loading rental: {error}').format(error=str(e))
+            context['error'] = _('Error loading rental: {error}').format(error=error_text(e))
 
         return context
 
@@ -5140,7 +5149,7 @@ class PrintPickListView(StaffRequiredMixin, TemplateView):
                 'signature_method': rental_request.signature_method,
             })
         except Exception as e:
-            context['error'] = _('Error loading rental: {error}').format(error=str(e))
+            context['error'] = _('Error loading rental: {error}').format(error=error_text(e))
 
         return context
 
@@ -5369,7 +5378,7 @@ def api_update_pick_list(request, rental_id):
 
         return JsonResponse({'success': True, 'updated_count': updated_count})
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=400)
+        return JsonResponse({'error': error_text(e)}, status=400)
 
 
 @login_required
@@ -5412,7 +5421,7 @@ def api_get_rental_print_info(request, rental_id):
         })
 
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        return JsonResponse({'error': error_text(e)}, status=500)
 
 
 @login_required
@@ -5484,7 +5493,7 @@ def api_expire_room_rentals(request):
 
     except Exception as e:
         return JsonResponse({
-            'error': _('Error executing command: {error}').format(error=str(e) if e else 'Unknown error')
+            'error': _('Error executing command: {error}').format(error=error_text(e))
         }, status=500)
 
 
@@ -5674,17 +5683,13 @@ def api_get_room_schedule(request):
         })
 
     except Exception as e:
-        import traceback
-        print(f"Error in api_get_room_schedule: {e}")
-        print(traceback.format_exc())
-        return JsonResponse({'error': str(e)}, status=500)
+        return JsonResponse({'error': error_text(e)}, status=500)
 
 
 @login_required
 @staff_member_required
 def api_get_inventory_schedule(request):
     """Return schedule for a specific inventory item for a date range."""
-    print(f"🔍 api_get_inventory_schedule called with params: {request.GET}")
     try:
         from .models import RentalItem
         from datetime import datetime
@@ -5693,13 +5698,11 @@ def api_get_inventory_schedule(request):
         from django.utils.dateparse import parse_date
 
         inv = request.GET.get('inv')
-        print(f"🔍 Looking for inventory item: {inv}")
         if not inv:
             return JsonResponse({'error': 'inv is required'}, status=400)
 
         # Get inventory item through the service
         item = inventory_service.get_item_by_inventory_number(inv)
-        print(f"🔍 Found item: {item}")
         if not item:
             return JsonResponse({'error': 'Item not found'}, status=404)
 
@@ -5710,7 +5713,6 @@ def api_get_inventory_schedule(request):
         if not end_date:
             end_date = start_date + timedelta(days=6)
 
-        print(f"🔍 Querying rental items for date range: {start_date} to {end_date}")
         # PERFORMANCE OPTIMIZATION: Add select_related for all FK accessed in loop
         rental_items = RentalItem.objects.filter(
             inventory_item_id=item['id'],
@@ -5723,21 +5725,10 @@ def api_get_inventory_schedule(request):
             'inventory_item'
         )
 
-        print(f"🔍 Found {rental_items.count()} rental items")
-        if rental_items.count() > 0:
-            for ri in rental_items:
-                print(f"🔍 Rental item {ri.id}: {ri.rental_request.requested_start_date} to {ri.rental_request.requested_end_date}, status: {ri.rental_request.status}")
-        else:
-            print("🔍 No rental items found!")
-
-        print(f"🔍 Building schedule for {len(range((end_date - start_date).days + 1))} days")
         schedule = []
         current = start_date
-        day_count = 0
 
         while current <= end_date:
-            day_count += 1
-            print(f"🔍 Processing day {day_count}: {current}")
 
             day = {
                 'date': current.isoformat(),
@@ -5749,22 +5740,13 @@ def api_get_inventory_schedule(request):
                 'slots': []
             }
 
-            slot_count = 0
             for slot_start, slot_end in _iter_time_slots(current, 60):
-                slot_count += 1
-                if slot_count % 6 == 0:
-                    print(f"🔍 Processing slot {slot_count} for day {current}")
-
                 status = 'available'
                 info = None
 
                 for ri in rental_items:
                     rs = timezone.localtime(ri.rental_request.requested_start_date)
                     re = timezone.localtime(ri.rental_request.requested_end_date)
-
-                    # Debug: print rental item details for first slot of each day
-                    if slot_count == 1:  # Only for first slot to avoid spam
-                        print(f"🔍 Checking rental item: {ri.id}, start: {rs}, end: {re}, current date: {current}")
 
                     # Check if current day is within rental period
                     # Fix: Convert current to timezone-aware datetime for comparison
@@ -5798,7 +5780,6 @@ def api_get_inventory_schedule(request):
                         else:
                             rental_end = working_end
 
-                        print(f"🔍 Checking slot {slot_start.strftime('%H:%M')} ({slot_start.strftime('%H:%M')}-{slot_end.strftime('%H:%M')}) vs rental ({rental_start.strftime('%H:%M')}-{rental_end.strftime('%H:%M')})")
                         
                         if slot_start < rental_end and slot_end > rental_start:
                             status = 'occupied'
@@ -5827,18 +5808,12 @@ def api_get_inventory_schedule(request):
                                 'end_time': re.strftime('%H:%M')
                             }
 
-                            print(f"🔍 Slot {slot_start.strftime('%H:%M')} occupied! Status: {status}, User: {user_name}")
-
                             break
-                        else:
-                            if slot_count == 1:  # Only for first slot to avoid spam
-                                print(f"🔍 No overlap: Slot {slot_start.strftime('%H:%M')}-{slot_end.strftime('%H:%M')} vs Rental {rental_start.strftime('%H:%M')}-{rental_end.strftime('%H:%M')}")
 
                 day['slots'].append({'time': slot_start.strftime('%H:%M'), 'status': status, 'info': info})
 
             schedule.append(day)
             current += timedelta(days=1)
-        print(f"🔍 Schedule built successfully with {len(schedule)} days")
 
         return JsonResponse({
             'success': True,
@@ -5850,10 +5825,7 @@ def api_get_inventory_schedule(request):
             'period': {'start_date': start_date.isoformat(), 'end_date': end_date.isoformat()}
         })
     except Exception as e:
-        import traceback
-        print('Error in api_get_inventory_schedule:', e)
-        print(traceback.format_exc())
-        return JsonResponse({'error': str(e)}, status=500)
+        return JsonResponse({'error': error_text(e)}, status=500)
 
 
 # User-accessible API endpoints (without staff_member_required)
@@ -6098,7 +6070,7 @@ def api_get_equipment_sets_user(request):
 
         return JsonResponse({'success': True, 'equipment_sets': result})
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        return JsonResponse({'error': error_text(e)}, status=500)
 
 
 @login_required
@@ -6150,7 +6122,7 @@ def api_get_equipment_set_details_user(request, set_id):
 
         return JsonResponse({'success': True, 'equipment_set': result})
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        return JsonResponse({'error': error_text(e)}, status=500)
 
 
 @login_required
@@ -6225,18 +6197,22 @@ def api_get_rooms_user(request):
 
         return JsonResponse({'success': True, 'rooms': result})
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        return JsonResponse({'error': error_text(e)}, status=500)
+
+
+def _may_see_booking_details(user, rental_request):
+    """Who has booked a room, and for what, is for staff and the borrower only."""
+    return user.is_staff or user.pk in (rental_request.user_id, rental_request.created_by_id)
 
 
 @login_required
 def api_get_room_schedule_user(request):
     """
     Get room schedule for regular users (without staff requirement).
-    Returns room scheduling information for the specified period.
+    Returns room scheduling information for the specified period. Bookings
+    of other people show only when the room is occupied.
     """
-    print(f"🔍 api_get_room_schedule_user ENTRY POINT")
     try:
-        print(f"🔍 api_get_room_schedule_user called with params: {request.GET}")
         from datetime import datetime
         from datetime import timedelta
         from django.utils import timezone
@@ -6314,13 +6290,20 @@ def api_get_room_schedule_user(request):
                         if slot_start < rental_end and slot_end > rental_start:
                             slot_status = 'occupied'
                             slot_info = {
-                                'user_name': rental.rental_request.user.get_full_name() or rental.rental_request.user.username,
-                                'project': rental.rental_request.project_name or 'No project',
-                                'status': rental.rental_request.status,
-                                'people_count': rental.people_count or 1,
-                                'start_time': rental.rental_request.requested_start_date.strftime('%H:%M'),
-                                'end_time': rental.rental_request.requested_end_date.strftime('%H:%M')
+                                'user_name': str(_('Occupied')),
+                                'project': '–',
+                                'status': 'reserved',
+                                'people_count': 1,
+                                'start_time': timezone.localtime(rental_start).strftime('%H:%M'),
+                                'end_time': timezone.localtime(rental_end).strftime('%H:%M'),
                             }
+                            if _may_see_booking_details(request.user, rental.rental_request):
+                                slot_info.update({
+                                    'user_name': _user_display_name(rental.rental_request.user),
+                                    'project': rental.rental_request.project_name or 'No project',
+                                    'status': rental.rental_request.status,
+                                    'people_count': rental.people_count or 1,
+                                })
                             break
 
                     day_schedule['slots'].append({
@@ -6340,7 +6323,6 @@ def api_get_room_schedule_user(request):
                 'schedule': schedule
             })
 
-        print(f"🔍 Returning {len(result)} rooms with schedules")
         return JsonResponse({
             'success': True,
             'rooms': result,
@@ -6351,12 +6333,9 @@ def api_get_room_schedule_user(request):
         })
 
     except Exception as e:
-        import traceback
-        print(f"Error in api_get_room_schedule_user: {e}")
-        print(f"Traceback: {traceback.format_exc()}")
         return JsonResponse({
             'success': False,
-            'error': str(e)
+            'error': error_text(e)
         }, status=500)
 
 
@@ -6468,12 +6447,9 @@ def api_get_user_rental_details(request):
         })
 
     except Exception as e:
-        import traceback
-        print(f"Error in api_get_user_rental_details: {e}")
-        print(f"Traceback: {traceback.format_exc()}")
         return JsonResponse({
             'success': False,
-            'error': str(e) if e else 'Unknown error'
+            'error': error_text(e)
         }, status=500)
 
 
@@ -6549,6 +6525,14 @@ def api_check_room_availability(request):
             conflict_info = []
 
             for conflict in conflicts:
+                # Lead with the period: the point of this list is to tell the
+                # user *when* the room is taken, so they can pick a free slot.
+                period = format_booked_period(
+                    conflict.get_start_date(), conflict.get_end_date())
+                if not _may_see_booking_details(request.user, conflict.rental_request):
+                    conflict_info.append(f"{period} · {_('Occupied')}")
+                    continue
+
                 user = conflict.rental_request.user
                 user_name = _("Unknown user")
 
@@ -6575,10 +6559,6 @@ def api_check_room_availability(request):
 
                 project = conflict.rental_request.project_name
                 status = conflict.rental_request.get_status_display()
-                # Lead with the period: the point of this list is to tell the
-                # user *when* the room is taken, so they can pick a free slot.
-                period = format_booked_period(
-                    conflict.get_start_date(), conflict.get_end_date())
                 conflict_info.append(
                     f"{period} · {user_name} ({project}) - {status}")
 
@@ -6590,7 +6570,7 @@ def api_check_room_availability(request):
             })
 
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=400)
+        return JsonResponse({'error': error_text(e)}, status=400)
 
 
 @login_required
@@ -6648,7 +6628,7 @@ def api_save_template(request):
             except InventoryItem.DoesNotExist:
                 return JsonResponse({'error': _('Invalid inventory item ID')}, status=400)
             except Exception as e:
-                return JsonResponse({'error': str(e)}, status=400)
+                return JsonResponse({'error': error_text(e)}, status=400)
 
         return JsonResponse({
             'success': True,
@@ -6659,7 +6639,7 @@ def api_save_template(request):
     except json.JSONDecodeError:
         return JsonResponse({'error': _('Invalid JSON data')}, status=400)
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        return JsonResponse({'error': error_text(e)}, status=500)
 
 
 @login_required
@@ -6693,7 +6673,7 @@ def api_get_templates(request):
         })
 
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        return JsonResponse({'error': error_text(e)}, status=500)
 
 
 @login_required
@@ -6743,7 +6723,7 @@ def api_load_template(request, template_id):
         })
 
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        return JsonResponse({'error': error_text(e)}, status=500)
 
 
 @login_required
@@ -6761,6 +6741,9 @@ def api_delete_template(request, template_id):
     """
     if request.method != 'DELETE':
         return JsonResponse({'error': _('Method not allowed')}, status=405)
+    if not request.user.has_perm('rental.delete_equipmenttemplate'):
+        return JsonResponse(
+            {'error': _('You do not have permission to delete templates.')}, status=403)
 
     try:
         from .models import EquipmentTemplate
@@ -6775,7 +6758,7 @@ def api_delete_template(request, template_id):
         })
 
     except Exception as e:
-        return JsonResponse({'error': str(e)}, status=500)
+        return JsonResponse({'error': error_text(e)}, status=500)
 
 
 @login_required
@@ -6946,7 +6929,7 @@ def api_issue_from_reservation(request):
                     )
 
                 except Exception as e:
-                    return JsonResponse({'error': str(e)}, status=400)
+                    return JsonResponse({'error': error_text(e)}, status=400)
 
         # Update room rentals if any - only update dates, keep status as reserved
         room_rentals = RoomRental.objects.filter(rental_request=rental)
@@ -6962,9 +6945,7 @@ def api_issue_from_reservation(request):
         })
 
     except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return JsonResponse({'error': str(e)}, status=400)
+        return JsonResponse({'error': error_text(e)}, status=400)
 
 
 @login_required
@@ -7008,9 +6989,7 @@ def api_get_staff_users(request):
         })
 
     except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return JsonResponse({'error': str(e)}, status=400)
+        return JsonResponse({'error': error_text(e)}, status=400)
 
 SIGNATURE_SVG_MAX_LENGTH = 50000
 SIGNATURE_METADATA_MAX_LENGTH = 10000
@@ -7018,14 +6997,6 @@ SIGNATURE_POINTS_MAX_GROUPS = 200
 SIGNATURE_POINTS_MAX_TOTAL_POINTS = 50000
 SIGN_SESSION_RATE_LIMIT_ATTEMPTS = 20
 SIGN_SESSION_RATE_LIMIT_WINDOW_SECONDS = 600
-
-
-def _get_client_ip(request):
-    """Get client IP from request headers."""
-    forwarded = request.META.get('HTTP_X_FORWARDED_FOR')
-    if forwarded:
-        return forwarded.split(',')[0].strip()
-    return request.META.get('REMOTE_ADDR')
 
 
 def _extract_signature_payload(data):
@@ -7076,7 +7047,7 @@ def _extract_signature_payload(data):
 
 def _is_sign_session_rate_limited(request, token):
     """Check and increment simple submit rate limit for signing sessions."""
-    ip = _get_client_ip(request) or 'unknown'
+    ip = client_ip(request) or 'unknown'
     cache_key = f'sign-session-submit:{token}:{ip}'
     attempts = cache.get(cache_key, 0)
     if attempts >= SIGN_SESSION_RATE_LIMIT_ATTEMPTS:
@@ -7495,7 +7466,7 @@ class SubmitSigningSessionView(View):
         session.signature_points = payload.get('signature_points')
         session.signature_metadata = payload.get('signature_metadata')
         session.signature_method = payload.get('signature_method') or 'qr_phone'
-        session.signer_ip = _get_client_ip(request)
+        session.signer_ip = client_ip(request) or None
         session.signer_user_agent = (request.META.get('HTTP_USER_AGENT') or '')[:512]
         session.signed_at = timezone.now()
         session.status = RentalSigningSessionStatus.SIGNED

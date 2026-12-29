@@ -1038,12 +1038,14 @@
                             <span>{% trans "Equipment Sets" %}</span>
                         </button>
                     </li>
+                    {% if request.user.is_superuser %}
                     <li class="nav-item" role="presentation">
                         <button class="nav-link" id="admin-tab" data-bs-toggle="tab" data-bs-target="#admin" type="button">
                             <i class="fas fa-cogs"></i>
                             <span>{% trans "Administration" %}</span>
                         </button>
                     </li>
+                    {% endif %}
                 </ul>
             </div>
 
@@ -1249,6 +1251,7 @@
                     </div>
                 </div>
 
+                {% if request.user.is_superuser %}
                 <!-- Administration Tab -->
                 <div class="tab-pane fade" id="admin" role="tabpanel">
                     <div class="row mt-3">
@@ -1298,6 +1301,7 @@
                         </div>
                     </div>
                 </div>
+                {% endif %}
             </div>
         {% endif %}
     </div>

@@ -55,9 +55,12 @@
       <i class="fas fa-list-check me-1"></i>{% trans "Print pick list" %}
     </a>
     {% endif %}
-    <a href="{{ page_urls.duplicate }}" class="btn btn-ghost btn-sm">
-      <i class="fas fa-clone me-1"></i>{% trans "Duplicate" %}
-    </a>
+    <form method="post" action="{{ page_urls.duplicate }}" class="d-inline m-0">
+      {% csrf_token %}
+      <button type="submit" class="btn btn-ghost btn-sm">
+        <i class="fas fa-clone me-1"></i>{% trans "Duplicate" %}
+      </button>
+    </form>
   </div>
 </div>
 

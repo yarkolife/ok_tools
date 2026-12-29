@@ -280,7 +280,7 @@ msgstr "Das gewünschte Enddatum muss nach dem Startdatum liegen."
 
 #: rental/forms.py:62 rental/serializers.py:109
 msgid "Quantity must be positive."
-msgstr "Erinnerungsstunden müssen positiv sein."
+msgstr "Die Menge muss positiv sein."
 
 #: rental/forms.py:67 rental/serializers.py:114
 msgid "Inventory item not found."
@@ -5102,3 +5102,33 @@ msgstr "Keine Räume gefunden. Räume im Admin anlegen."
 #: rental/models.py
 msgid "Delete"
 msgstr "Löschen"
+
+msgid "Not found."
+msgstr "Nicht gefunden."
+
+msgid "Something went wrong. Please try again; if it happens again, tell the administrators."
+msgstr "Etwas ist schiefgelaufen. Bitte versuche es noch einmal; wenn es wieder passiert, sag der Administration Bescheid."
+
+msgid "Only superusers can reset the rental system."
+msgstr "Nur Superuser können das Ausleihsystem zurücksetzen."
+
+msgid "You do not have permission to delete equipment sets."
+msgstr "Du darfst keine Gerätesätze löschen."
+
+msgid "You do not have permission to delete templates."
+msgstr "Du darfst keine Vorlagen löschen."
+
+msgid "Only staff can issue a rental."
+msgstr "Nur das Team kann eine Ausleihe ausgeben."
+
+msgid "Approve this rental request?"
+msgstr "Diese Ausleihanfrage genehmigen?"
+
+msgid "Decline this rental request?"
+msgstr "Diese Ausleihanfrage ablehnen?"
+
+msgid "Approve request"
+msgstr "Anfrage genehmigen"
+
+msgid "Decline request"
+msgstr "Anfrage ablehnen"
