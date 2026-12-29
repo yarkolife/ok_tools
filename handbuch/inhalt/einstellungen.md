@@ -89,7 +89,7 @@ und den Etikettendrucker.
 
 | Feld | Wirkung |
 |---|---|
-| Nutzeranfrage erfordert Genehmigung | An: Anfragen, die Nutzende selbst stellen, müssen per E-Mail-Link genehmigt werden, bevor sie gelten. |
+| Nutzeranfrage erfordert Genehmigung | An: Anfragen, die Nutzende selbst stellen, müssen per E-Mail-Link genehmigt werden, bevor sie gelten. Der Link öffnet eine Seite mit der Anfrage; erst der Knopf dort genehmigt oder lehnt ab. |
 | Basis-URL der Website | Adresse, mit der die Links in den Genehmigungs-E-Mails beginnen, z. B. `https://portal.okmq.de`. Muss die echte Adresse des Servers sein, sonst führen die Links ins Leere. |
 | URL-Vorlage für Ausleihanfragen | Link zur Anfrage für Nutzende; `{rental_id}` wird durch die Nummer ersetzt. |
 | E-Mail-Adressen für Genehmigungsbenachrichtigungen | Wer die Genehmigungs-Mails bekommt, durch Komma getrennt. Leer: alle Mitarbeitenden. |
@@ -313,7 +313,7 @@ kommen:
 | Feld | Wirkung |
 |---|---|
 | Verbindung | *Netzwerkfreigabe (SMB / Windows)*, *Netzwerkfreigabe (NFS)* oder *Andere Festplatte am Server*. *Von Hand eingebunden* lässt alles wie bisher. |
-| Netzwerkadresse | So wie gewohnt: `\\nas\Freigabe\Ordner`, `smb://nas/Freigabe`, `nas:/export` oder `/mnt/platte`. Die Art richtet sich nach der Adresse. Einen Laufwerksbuchstaben (`Z:`) gibt es nur am Windows-PC, er geht hier nicht. |
+| Netzwerkadresse | So wie gewohnt: `\\nas\Freigabe\Ordner`, `smb://nas/Freigabe`, `nas:/export` oder `/mnt/platte`. Die Art richtet sich nach der Adresse. Einen Laufwerksbuchstaben (`Z:`) gibt es nur am Windows-PC, er geht hier nicht. Ein Ordner des Servers selbst muss unter `/mnt` oder `/media` liegen; weitere gibt der Server-Betreuer frei. |
 | Benutzername, Domäne, Passwort | Anmeldung an der Freigabe (nur SMB). Leer: Gastzugang. `DOMÄNE\benutzer` geht auch. Das Passwort wird verschlüsselt gespeichert und nie wieder angezeigt; leer lassen behält das gespeicherte. |
 | SMB-Version | *Automatisch* reicht fast immer: Antwortet ein altes NAS nicht, nimmt der Server SMB 2.0. |
 | Nur lesen | OK-Tools kann auf diesem Speicher nichts kopieren, rendern oder löschen. Für ein Playout-Ziel ausgeschaltet lassen. |

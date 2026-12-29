@@ -41,9 +41,11 @@ class Command(BaseCommand):
 
         # Create output directory if it doesn't exist
         output_dir = options['output_dir']
-        # The dump holds all member data: files 0600, the backup directory 0700.
-        os.makedirs(output_dir, mode=0o700, exist_ok=True)
-        self._protect(output_dir)
+        os.makedirs(output_dir, exist_ok=True)
+        # The dump holds all member data.
+        private = getattr(settings, 'BACKUP_PRIVATE', False)
+        if private:
+            self._protect(output_dir)
 
         # Check if output directory is writable
         if not os.access(output_dir, os.W_OK):
@@ -100,7 +102,7 @@ class Command(BaseCommand):
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
                 text=True,
-                umask=0o077,
+                umask=0o077 if private else -1,
             )
 
             if result.returncode != 0:
@@ -121,7 +123,7 @@ class Command(BaseCommand):
                 self.stdout.write(f'Compressing backup: {compressed_path}')
                 
                 with open(backup_path, 'rb') as f_in:
-                    with open(compressed_path, 'wb', opener=self._private) as raw, \
+                    with open(compressed_path, 'wb', opener=self._private if private else None) as raw, \
                             gzip.open(raw, 'wb') as f_out:
                         f_out.writelines(f_in)
                 

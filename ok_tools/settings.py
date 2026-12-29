@@ -696,6 +696,9 @@ LEGACY_DATA = "../legacy_data/data.xlsx"
 
 # Backup directory - read from environment
 BACKUP_DIR = get_env('BACKUP_DIR', default='backups/')
+# Only the owner (and root) may read the backups. Off by default: a job that
+# copies them as another user, e.g. to a NAS, would fail without a message.
+BACKUP_PRIVATE = get_env('BACKUP_PRIVATE', default='false').lower() in ('true', '1', 'yes')
 
 # Broadcast time settings for planning - read from environment
 # Support both ORG_BROADCAST_* and BROADCAST_* prefixes for backward compatibility

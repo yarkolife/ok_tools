@@ -324,10 +324,10 @@ def post_checks(agent: Agent, log) -> list:
 
 def backup(agent: Agent, tag: str, log) -> Path:
     agent.backups.mkdir(parents=True, exist_ok=True)
-    # The dumps hold all member data: only for the user the agent runs as.
-    for path in (agent.backups, *agent.backups.glob('pre-*.dump')):
+    # Its own dumps are for a restore on this server: only for its user.
+    for path in agent.backups.glob('pre-*.dump'):
         if path.stat().st_uid == os.geteuid():
-            path.chmod(0o700 if path.is_dir() else 0o600)
+            path.chmod(0o600)
     stamp = dt.datetime.now().strftime('%Y%m%d-%H%M%S')
     dump = agent.backups / f'pre-{tag}-{stamp}.dump'
     with open(dump, 'wb', opener=lambda p, flags: os.open(p, flags, 0o600)) as fh:

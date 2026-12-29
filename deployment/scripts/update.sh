@@ -225,11 +225,16 @@ copy_as_new_if_changed() {
     return 0
 }
 
-# Backups hold all member data and the .env: only for the deploy user (and
-# root, e.g. a copy job to the NAS). Files of other users are left alone.
+# Backups hold all member data and the .env. With BACKUP_PRIVATE=true in .env
+# only the deploy user (and root) can read them. Not without it: a job that
+# copies them as another user, e.g. to a NAS, would stop working unnoticed.
+backups_private() {
+    grep -qiE '^BACKUP_PRIVATE="?(true|1|yes)"?[[:space:]]*$' "$PRODUCTION_DIR/.env" 2>/dev/null
+}
+
 protect_backups() {
     local dir="$PRODUCTION_DIR/backups"
-    [ -d "$dir" ] || return 0
+    [ -d "$dir" ] && backups_private || return 0
     find "$dir" -user "$(id -u)" -type d -exec chmod 700 {} + 2>/dev/null || true
     find "$dir" -user "$(id -u)" -type f -exec chmod 600 {} + 2>/dev/null || true
 }
@@ -1298,7 +1303,7 @@ if [ "$MIGRATION_NEEDED" = true ]; then
     mkdir -p "$PRODUCTION_DIR/data/static" "$PRODUCTION_DIR/data/media" "$PRODUCTION_DIR/logs" "$PRODUCTION_DIR/backups"
     chmod 755 "$PRODUCTION_DIR/data/static" "$PRODUCTION_DIR/data/media"
     chmod 755 "$PRODUCTION_DIR/logs"
-    chmod 700 "$PRODUCTION_DIR/backups"
+    if backups_private; then chmod 700 "$PRODUCTION_DIR/backups"; else chmod 755 "$PRODUCTION_DIR/backups"; fi
     
     # Set ownership if not root
     if [ "$(id -u)" -ne 0 ] && [ -n "${CURRENT_UID:-}" ]; then
@@ -1363,7 +1368,7 @@ print_info "Ensuring required directories exist..."
 mkdir -p "$PRODUCTION_DIR/data/static" "$PRODUCTION_DIR/data/media" "$PRODUCTION_DIR/logs" "$PRODUCTION_DIR/backups"
 chmod 755 "$PRODUCTION_DIR/data/static" "$PRODUCTION_DIR/data/media"
 chmod 755 "$PRODUCTION_DIR/logs"
-chmod 700 "$PRODUCTION_DIR/backups"
+if backups_private; then chmod 700 "$PRODUCTION_DIR/backups"; else chmod 755 "$PRODUCTION_DIR/backups"; fi
 
 # Set ownership if not root
 if [ "$(id -u)" -ne 0 ] && [ -n "${CURRENT_UID:-}" ]; then

@@ -59,7 +59,7 @@ KAPITEL: Tuple[Kapitel, ...] = (
             '(geführt oder mit dem Scanner) und zurücknehmen.'
         ),
         version='4.128.0',
-        stand=date(2026, 12, 28),
+        stand=date(2026, 12, 30),
         icon='inventory_2',
         requires=('inventory', 'rental'),
         pfade=(
@@ -241,7 +241,7 @@ KAPITEL: Tuple[Kapitel, ...] = (
             'Freistellungen: prüfen, annehmen oder ablehnen.'
         ),
         version='4.128.0',
-        stand=date(2026, 12, 28),
+        stand=date(2026, 12, 30),
         icon='edit_note',
         pfade=(
             'licenses/change_requests.py',
@@ -261,7 +261,7 @@ KAPITEL: Tuple[Kapitel, ...] = (
             'und was nur in der .env eingestellt wird.'
         ),
         version='4.128.0',
-        stand=date(2026, 12, 28),
+        stand=date(2026, 12, 30),
         icon='settings',
         pfade=(
             'ok_tools/admin.py',

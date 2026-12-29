@@ -892,7 +892,15 @@ All Celery Beat schedule variables use standard cron format: `minute hour day mo
 - **Required:** No
 - **Default:** `backups/`
 - **Example:** `BACKUP_DIR=/var/backups/oktools/`
-- **Notes:** Must be writable by the application; the nightly dump sets it to 0700 and its files to 0600
+- **Notes:** Must be writable by the application
+
+### BACKUP_PRIVATE
+- **Description:** Closes the backups to other users of the server: directory 0700, files 0600 (nightly dump and `update.sh`)
+- **Type:** Boolean
+- **Required:** No
+- **Default:** `false` (new installations: `true` in the template)
+- **Example:** `BACKUP_PRIVATE=true`
+- **Notes:** Recommended. Before switching it on, check that a job that copies the backups elsewhere runs as the owner or as root all the way; otherwise the copy fails
 
 ---
 

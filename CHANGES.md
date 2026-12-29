@@ -1,3 +1,26 @@
+2026-12-30 (Version 4.128.1)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: keine Änderung
+
+Closes the findings of a security review. Please install it soon.
+
+* Fixed: HTML in names, titles, tags and project names could run as a script in the browser of staff (dashboard, license form, planning calendar, rental statistics) and of other members (room calendar). It is shown as text now.
+* Fixed: somebody could block the account of another person by entering that person's e-mail address with other capitals. Addresses are the same regardless of case; new ones are stored in lower case, and a new own address needs the current password. Accounts that already differ only in capitals can log in again.
+* Fixed: staff with the right to change users could make themselves superuser. Only superusers give rights and change the accounts of other staff.
+* Fixed: the dates of all projects could be read without login. The calendar export is for staff who may see the projects; calendars that subscribed to the address stop getting it.
+* Fixed: members could change rentals of other people through the API and saw who had booked a room for what. They see "Occupied" and the times. Resetting the rental data is for superusers only; deleting equipment sets needs the right to do so.
+* Fixed: the first link to set a password started with http. Registering with a known address no longer tells that it exists; its owner gets a mail instead. Registration, password reset and the accessibility form have hourly limits; the form reaches the address of the organization.
+* Fixed: several buttons in the admin (import from the exchange, scan of a storage, media library link, download from Nextcloud) worked by opening a link and without checking the right. The planning calendar needs a right on day plans or the calendar, sending and changing the right to change them.
+* Fixed: opening the link in the mail about a rental request already approved or declined it. The link opens a page with a button.
+* Fixed: texts beginning with = + - @ in exports could be calculated as formulas. They get an apostrophe; phone numbers stay as they are.
+* Fixed: a member could attach the uploaded file of another license; the sound tool accepted any type of file; the page of a video loaded its player from a foreign server and could not be shown.
+* Fixed: access tokens and passwords of Instagram, Facebook and Nextcloud could appear in error texts, logs or the list of processes. Pages show general error texts, details are in the log.
+* Fixed: the page of the API documentation and the metrics below /prometheus/ were public. A scraper needs PROMETHEUS_TOKEN.
+* Fixed: a directory of the server itself could be used as a storage anywhere, also /home. Only /mnt and /media are allowed, more in /etc/oktools/storage-roots; what is in use stays allowed. An older signed release can no longer be offered as a newer one.
+* For operators, all optional: BACKUP_PRIVATE=true closes the backups to other users of the server (check the job that copies them first), WEB_BIND_ADDRESS limits port 8010 without nginx, SUPERUSER_PASSWORD can be removed from .env. Redis keeps the queues when the memory is full.
+
 2026-12-28 (Version 4.128.0)
 ============================
 

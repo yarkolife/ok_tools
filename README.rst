@@ -4,8 +4,8 @@ ok_tools
 
 A universal set of tools to support administrative tasks for community media organizations. Originally developed for the Offener Kanal system of Medienanstalt Sachsen-Anhalt, now configurable for any organization.
 
-**Current Version**: 4.128.0
-**Last Updated**: 28 December 2026
+**Current Version**: 4.128.1
+**Last Updated**: 30 December 2026
 
 Features
 ========
@@ -111,7 +111,7 @@ Features
   - Project creation with categories and target groups
   - Project leader and media education supervisor assignment
   - Participant tracking and demographics
-  - ICS calendar export for project dates
+  - ICS calendar export for project dates (staff who may see the projects)
   - Project characteristics analysis (external venue rate, etc.)
   - Date-based project organization
 
@@ -809,15 +809,13 @@ The database field supports:
 Security
 ========
 
-Without further actions the view to export the project dates
-(:code:`admin/calendar_export`) is reachable without any authentication.
-
 **Security Features:**
 - CSRF protection enabled
 - XSS protection headers
 - SQL injection prevention
 - User authentication and authorization
 - Role-based access control
+- Limits for registration, password reset and the accessibility form
 - Token-based API authentication with rate limiting
 - API throttling (100/hour anonymous, 1000/hour authenticated)
 - Comprehensive API access logging with audit trail

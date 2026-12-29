@@ -166,9 +166,10 @@ or for a reverse proxy of your own.
 
 - `SUPERUSER_PASSWORD` is only used while there is no superuser. Remove the
   line from `.env` after the first login.
-- `backups/` is readable for the deploy user and root only (0700, files
-  0600); `update.sh`, the update agent and the nightly dump see to it. A job
-  that copies the backups elsewhere has to run as one of the two.
+- With `BACKUP_PRIVATE=true` in `.env` only the deploy user and root can read
+  `backups/` (0700, files 0600); `update.sh` and the nightly dump see to it. New
+  installations have it. On an older server first check the job that copies
+  the backups elsewhere: it has to run as one of the two.
 
 ## Next Steps
 

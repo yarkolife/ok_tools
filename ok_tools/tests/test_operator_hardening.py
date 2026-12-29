@@ -29,7 +29,12 @@ def _mode(path):
 
 
 @pytest.mark.django_db
-def test__backup_db__only_the_owner_can_read(settings, tmp_path):
+@pytest.mark.parametrize('private, folder_mode, file_mode', [
+    (True, '0o700', '0o600'),
+    # A job that copies the backups as another user must go on working.
+    (False, '0o755', '0o644'),
+])
+def test__backup_db__who_can_read(settings, tmp_path, private, folder_mode, file_mode):
     folder = tmp_path / 'backups'
     folder.mkdir()
     folder.chmod(0o755)
@@ -37,6 +42,7 @@ def test__backup_db__only_the_owner_can_read(settings, tmp_path):
     old.write_text('old')
     old.chmod(0o644)
     settings.BACKUP_DIR = str(folder)
+    settings.BACKUP_PRIVATE = private
     umask = os.umask(0o022)
     try:
         call_command('backup_db')
@@ -44,10 +50,10 @@ def test__backup_db__only_the_owner_can_read(settings, tmp_path):
         pytest.skip(f'no database dump possible here: {error}')
     finally:
         os.umask(umask)
-    assert _mode(folder) == '0o700'
+    assert _mode(folder) == folder_mode
     files = list(folder.glob('backup-*'))
     assert len(files) >= 1
-    assert {_mode(f) for f in files} == {'0o600'}
+    assert {_mode(f) for f in files} == {file_mode}
 
 
 def _first_superuser(email, password):
