@@ -109,7 +109,7 @@ def _legacy_signature_to_image(signature_value):
         encoded = signature_value
 
     signature_data = base64.b64decode(encoded)
-    image = Image.open(io.BytesIO(signature_data))
+    image = Image.open(io.BytesIO(signature_data), formats=['PNG', 'JPEG'])
     if image.mode != 'RGBA':
         image = image.convert('RGBA')
     return image
@@ -175,7 +175,7 @@ def _svg_signature_to_image(signature_svg):
 
     try:
         png_bytes = svg2png(bytestring=svg_data.encode('utf-8'))
-        image = Image.open(io.BytesIO(png_bytes))
+        image = Image.open(io.BytesIO(png_bytes), formats=['PNG'])
         if image.mode != 'RGBA':
             image = image.convert('RGBA')
         return image

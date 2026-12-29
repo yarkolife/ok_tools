@@ -3,6 +3,12 @@
 
 {% block extrahead %}
   {{ block.super }}
+{% if not can_change_plan %}
+<style>
+  #savePlanBtn, #planPlanBtn, #deletePlanBtn, #sendMetadataBtn, #sendScheduleBtn,
+  #renderAnchorBtn, #applyTemplateBtn, #copyFromDateBtn { display: none !important; }
+</style>
+{% endif %}
   {% if ADMIN_UNFOLD_ENABLED %}
   {# Bootstrap's CSS would restyle the Unfold admin; only its JS is used. #}
   <link rel="stylesheet" href="{% static_v 'ok_tools/css/ok_bs_lite.css' %}">

@@ -1739,3 +1739,6 @@ msgstr "Gleichzeitigen Export desselben Eintrags verhindern"
 
 msgid "Skip items that another export task is already uploading, instead of letting two workers write the same file at once."
 msgstr "Einträge überspringen, die ein anderer Exportauftrag schon hochlädt, damit nicht zwei Worker gleichzeitig dieselbe Datei schreiben."
+
+msgid "Something went wrong. The details are in the log of the server."
+msgstr "Etwas ist schiefgelaufen. Einzelheiten stehen im Protokoll des Servers."

@@ -2767,11 +2767,6 @@ msgstr "Nextcloud-Integration ist deaktiviert."
 msgid "Cannot upload a file to a confirmed license."
 msgstr "Zu einer genehmigten Freistellung kann keine Datei hochgeladen werden."
 
-#: licenses/views.py:747
-#, python-format
-msgid "Failed to create upload token: %(error)s"
-msgstr "Fehler beim Erstellen des Upload-Tokens: %(error)s"
-
 #: licenses/views.py:791
 msgid "Invalid request data."
 msgstr "Ungültige Anfragedaten."
@@ -2791,11 +2786,6 @@ msgstr "Foto erfolgreich hochgeladen."
 #: licenses/views.py:863
 msgid "Video uploaded successfully."
 msgstr "Video erfolgreich hochgeladen."
-
-#: licenses/views.py:880
-#, python-format
-msgid "Failed to confirm upload: %(error)s"
-msgstr "Fehler beim Bestätigen des Uploads: %(error)s"
 
 #: licenses/views.py:896
 msgid "Cannot update a confirmed license."
@@ -3421,3 +3411,6 @@ msgstr ""
 #: licenses
 msgid "Back to the license"
 msgstr "Zurück zur Freistellung"
+
+msgid "This file does not belong to the license."
+msgstr "Diese Datei gehört nicht zu dieser Freistellung."

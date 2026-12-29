@@ -2,6 +2,7 @@
 
 from datetime import date
 from datetime import timedelta
+from django.contrib.auth.models import Permission
 from django.utils import translation
 from licenses.models import License
 from licenses.models import default_category
@@ -19,6 +20,7 @@ def staff_user(user):
     """Staff user for the admin-protected endpoints."""
     user.is_staff = True
     user.save(update_fields=["is_staff"])
+    user.user_permissions.add(Permission.objects.get(codename="change_tagesplan"))
     return user
 
 

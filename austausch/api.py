@@ -42,6 +42,25 @@ class IsStaffOnly(BasePermission):
         )
 
 
+class MayImport(IsStaffOnly):
+    """
+    Permission class: staff who work with the exchange or enter licenses.
+
+    An import creates a license; the menu entry of the exchange needs a right
+    on the exchange items.
+    """
+
+    def has_permission(self, request, view):
+        return super().has_permission(request, view) and (
+            request.user.has_module_perms('austausch')
+            or request.user.has_perm('licenses.add_license'))
+
+
+def _unexpected():
+    """What the page is told about an unexpected error; the cause is in the log."""
+    return _('Something went wrong. The details are in the log of the server.')
+
+
 def check_austausch_enabled():
     """Check if Austausch module is enabled."""
     if not getattr(settings, 'AUSTAUSCH_ENABLED', False):
@@ -138,7 +157,7 @@ class ImportExchangeItemView(APIView):
     Access: Staff members only.
     """
     
-    permission_classes = [IsStaffOnly]
+    permission_classes = [MayImport]
     throttle_classes = [UserRateThrottle]
     
     def dispatch(self, request, *args, **kwargs):
@@ -222,15 +241,8 @@ class ImportExchangeItemView(APIView):
             )
             return Response({
                 'status': 'error',
-                'error': str(e)
+                'error': _unexpected()
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-
-    def get(self, request, item_id):
-        """
-        Convenience GET handler for admin links.
-        Delegates to POST to trigger import.
-        """
-        return self.post(request, item_id)
 
 
 class SyncExchangeView(APIView):
@@ -240,7 +252,7 @@ class SyncExchangeView(APIView):
     Access: Staff members only.
     """
     
-    permission_classes = [IsStaffOnly]
+    permission_classes = [MayImport]
     throttle_classes = [UserRateThrottle]
     
     def dispatch(self, request, *args, **kwargs):
@@ -279,12 +291,8 @@ class SyncExchangeView(APIView):
             )
             return Response({
                 'status': 'error',
-                'error': str(e)
+                'error': _unexpected()
             }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
-    
-    def get(self, request):
-        """Allow GET requests for button clicks."""
-        return self.post(request)
 
 
 class ExchangeItemListView(APIView):
@@ -350,7 +358,7 @@ class ImportBatchExchangeItemsView(APIView):
     Access: Staff members only.
     """
     
-    permission_classes = [IsStaffOnly]
+    permission_classes = [MayImport]
     throttle_classes = [UserRateThrottle]
     
     def dispatch(self, request, *args, **kwargs):
@@ -415,7 +423,7 @@ class ImportBatchExchangeItemsView(APIView):
                     f"item_id={item.id}, error={str(e)}",
                     exc_info=True
                 )
-                errors.append(f"Item {item.id}: {str(e)}")
+                errors.append(f"Item {item.id}: {_unexpected()}")
         
         logger.info(
             f"Exchange batch import completed: user={request.user.email}, "
@@ -723,7 +731,7 @@ class DownloadExchangeFileView(APIView):
         except Exception as e:
             logger.error(f"Error streaming file from Nextcloud: {e}", exc_info=True)
             return Response(
-                {'error': str(e)},
+                {'error': _unexpected()},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
 

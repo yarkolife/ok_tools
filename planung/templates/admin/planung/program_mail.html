@@ -6,7 +6,7 @@
 {% block breadcrumbs %}
 <div class="breadcrumbs">
   <a href="{% url 'admin:index' %}">{% trans "Home" %}</a>
-  &rsaquo; <a href="{{ calendar_url }}">{% trans "Calendar weeks" %}</a>
+  {% if calendar_url %}&rsaquo; <a href="{{ calendar_url }}">{% trans "Calendar weeks" %}</a>{% endif %}
   &rsaquo; {% trans "Programme mail" %}
 </div>
 {% endblock %}

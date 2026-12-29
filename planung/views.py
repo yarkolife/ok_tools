@@ -2,7 +2,6 @@ from .models import PlanTemplate
 from .models import PlanungConfig
 from .models import TagesPlan
 from datetime import timedelta
-from django.contrib.admin.views.decorators import staff_member_required
 from django.http import Http404
 from django.http import HttpResponseRedirect
 from django.http import JsonResponse
@@ -13,6 +12,7 @@ from django.views.decorators.http import require_GET
 from django.views.decorators.http import require_POST
 from django.views.decorators.http import require_http_methods
 from licenses.models import License
+from planung.permissions import planner_view
 from planung.services.anchor_render_service import _placeholder_video
 from planung.services.anchor_render_service import get_anchor_job_status
 from planung.services.anchor_render_service import render_anchor_preview
@@ -37,7 +37,12 @@ import logging
 logger = logging.getLogger(__name__)
 
 
-@staff_member_required
+def _unexpected():
+    """What the page is told about an unexpected error; the cause is in the log."""
+    return _("Something went wrong. The details are in the log of the server.")
+
+
+@planner_view
 def get_license_by_number(request, number):
     """Return license details by license number."""
     try:
@@ -104,7 +109,7 @@ def _youth_protection_info(license_obj):
 
 
 @require_POST
-@staff_member_required
+@planner_view(write=True)
 def save_day_plan(request):
     """Save a day plan with the provided data."""
     try:
@@ -127,13 +132,13 @@ def save_day_plan(request):
             },
             status=400,
         )
-    except Exception as e:
+    except Exception:
         logger.exception("Failed to save day plan")
-        return JsonResponse({"error": str(e)}, status=400)
+        return JsonResponse({"error": _unexpected()}, status=400)
 
 
 @require_http_methods(["GET", "DELETE"])
-@staff_member_required
+@planner_view
 def day_plan_detail(request, iso_date):
     """Retrieve or delete a day plan by ISO date.
 
@@ -247,7 +252,7 @@ def compute_week_stats(start_date, weeks):
 
 
 @require_GET
-@staff_member_required
+@planner_view
 def week_stats(request):
     """Return aggregated statistics for 4 consecutive weeks."""
     from datetime import date as dt_date
@@ -272,7 +277,7 @@ def week_stats(request):
 
 
 @require_GET
-@staff_member_required
+@planner_view
 def list_templates(request):
     """Return active plan templates for UI selection."""
     templates = PlanTemplate.objects.filter(is_active=True).order_by("name")
@@ -291,7 +296,7 @@ def list_templates(request):
 
 
 @require_POST
-@staff_member_required
+@planner_view(write=True)
 def apply_template(request):
     """Apply a stored plan template to one target date."""
     payload = json.loads(request.body or "{}")
@@ -335,7 +340,7 @@ def apply_template(request):
 
 
 @require_POST
-@staff_member_required
+@planner_view(write=True)
 def copy_plan(request):
     """Copy plan from source date to target date."""
     payload = json.loads(request.body or "{}")
@@ -378,7 +383,7 @@ def copy_plan(request):
 
 
 @require_GET
-@staff_member_required
+@planner_view
 def playout_missing_media(request):
     """Proxy playout files that exist there but are missing metadata."""
     try:
@@ -406,7 +411,7 @@ def playout_missing_media(request):
 
 
 @require_GET
-@staff_member_required
+@planner_view
 def export_day_plan(request, iso_date):
     """Export plan payload in JSON format for one date."""
     date_obj = parse_date(iso_date)
@@ -432,7 +437,7 @@ def _period_days(params):
 
 
 @require_GET
-@staff_member_required
+@planner_view
 def period_check(request):
     """Dry run for a period: what sending each day would do; nothing is sent."""
     days, error = _period_days(request.GET)
@@ -442,7 +447,7 @@ def period_check(request):
 
 
 @require_POST
-@staff_member_required
+@planner_view(write=True)
 def period_send_day(request):
     """Send one day of a period with the day plan's services.
 
@@ -463,7 +468,7 @@ def period_send_day(request):
 
 
 @require_GET
-@staff_member_required
+@planner_view
 def period_export(request):
     """Download the day plans of a period as one JSON file (days like the day export)."""
     days, error = _period_days(request.GET)
@@ -485,7 +490,7 @@ def calendar_weeks_view(request):
 
 
 @require_GET
-@staff_member_required
+@planner_view
 def playout_config(request):
     """Return playout integration configuration status."""
     config = PlanungConfig.get_config()
@@ -497,7 +502,7 @@ def playout_config(request):
 
 
 @require_POST
-@staff_member_required
+@planner_view(write=True)
 def send_playout_metadata(request):
     """Send planned media metadata to the external playout import endpoint."""
     try:
@@ -514,13 +519,13 @@ def send_playout_metadata(request):
         items = plan.json_plan.get("items", [])
         result = send_playout_import(items)
         return JsonResponse(period_service.import_result_dict(result))
-    except Exception as e:
+    except Exception:
         logger.exception("Failed to send playout metadata")
-        return JsonResponse({"error": str(e)}, status=500)
+        return JsonResponse({"error": _unexpected()}, status=500)
 
 
 @require_POST
-@staff_member_required
+@planner_view(write=True)
 def send_playout_schedule(request):
     """Send the day's broadcast schedule to the external playout schedule endpoint."""
     try:
@@ -545,13 +550,13 @@ def send_playout_schedule(request):
             planned=planned,
         )
         return JsonResponse(period_service.schedule_result_dict(result))
-    except Exception as e:
+    except Exception:
         logger.exception("Failed to send playout schedule")
-        return JsonResponse({"error": str(e)}, status=500)
+        return JsonResponse({"error": _unexpected()}, status=500)
 
 
 @require_POST
-@staff_member_required
+@planner_view(write=True)
 def render_anchor_preview_view(request):
     """Enqueue anchor render after verifying videos are copied to playout.
 
@@ -605,13 +610,13 @@ def render_anchor_preview_view(request):
             "task_id": async_result.id,
             "forced": force and state["status"] == "copy_failed",
         }, status=202)
-    except Exception as e:
+    except Exception:
         logger.exception("Failed to enqueue anchor render")
-        return JsonResponse({"error": str(e)}, status=500)
+        return JsonResponse({"error": _unexpected()}, status=500)
 
 
 @require_GET
-@staff_member_required
+@planner_view
 def render_anchor_status_view(request, task_id):
     """Return the state and result of an anchor_render_chain Celery task."""
     try:
@@ -623,13 +628,13 @@ def render_anchor_status_view(request, task_id):
             "state": result.state,
             "result": result.result if result.ready() else None,
         })
-    except Exception as e:
+    except Exception:
         logger.exception("Failed to fetch anchor render task status")
-        return JsonResponse({"error": str(e)}, status=500)
+        return JsonResponse({"error": _unexpected()}, status=500)
 
 
 @require_GET
-@staff_member_required
+@planner_view
 def anchor_job_status_view(request, job_id):
     """Return the current status of an external anchor renderer job."""
     try:
@@ -644,9 +649,9 @@ def anchor_job_status_view(request, job_id):
             "file": result.file,
             "error": result.error,
         }, status=status_code)
-    except Exception as e:
+    except Exception:
         logger.exception("Failed to fetch anchor job status")
-        return JsonResponse({"error": str(e)}, status=500)
+        return JsonResponse({"error": _unexpected()}, status=500)
 
 
 def _check_plan_copy_state(plan):

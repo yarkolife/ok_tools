@@ -306,9 +306,9 @@ class ExchangeItemAdmin(ModelAdmin):
         if obj.import_status in ('new', 'failed'):
             url = reverse('austausch:api_import', args=[obj.id])
             return format_html(
-                '<a href="{}" class="button" onclick="return confirm(\'{}\')">{}</a>',
+                # The function is in admin/austausch/exchangeitem/change_list.html.
+                '<a href="{}" class="button" onclick="return importExchangeItem(this.href)">{}</a>',
                 url,
-                _('Import this item?'),
                 _('Retry') if obj.import_status == 'failed' else _('Import')
             )
         elif obj.import_status == 'imported' and obj.imported_license:

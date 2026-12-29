@@ -218,6 +218,13 @@
 </script>
 {% endblock %}
 
+{% block content %}
+{{ block.super }}
+{# Buttons in a row or a field post with this form (form="ok-post-action"). #}
+<form id="ok-post-action" method="post" hidden>{% csrf_token %}</form>
+{% if not has_change_permission %}<style>[form="ok-post-action"] { display: none !important; }</style>{% endif %}
+{% endblock %}
+
 {% block form_top %}
 {{ block.super }}
 {% include "admin/registration/changerequest/_hint.html" %}

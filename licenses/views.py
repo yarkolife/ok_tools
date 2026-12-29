@@ -24,6 +24,8 @@ from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 from django.views import generic
+from ok_tools.client_ip import client_ip
+from ok_tools.signature_svg import sanitize_signature_svg
 from registration import change_requests
 from registration.models import ChangeRequest
 from registration.models import Profile
@@ -36,25 +38,16 @@ import io
 import json
 import logging
 import qrcode
-import xml.etree.ElementTree as ET
+import re
 
 
 User = get_user_model()
 logger = logging.getLogger('django')
-SIGNATURE_SVG_MAX_LENGTH = 50000
 SIGNATURE_METADATA_MAX_LENGTH = 10000
 SIGNATURE_POINTS_MAX_GROUPS = 200
 SIGNATURE_POINTS_MAX_TOTAL_POINTS = 50000
 SIGN_SESSION_RATE_LIMIT_ATTEMPTS = 20
 SIGN_SESSION_RATE_LIMIT_WINDOW_SECONDS = 600
-
-
-def _get_client_ip(request):
-    """Get client IP from request headers."""
-    forwarded = request.META.get('HTTP_X_FORWARDED_FOR')
-    if forwarded:
-        return forwarded.split(',')[0].strip()
-    return request.META.get('REMOTE_ADDR')
 
 
 def _extract_signature_payload(data):
@@ -79,7 +72,7 @@ def _extract_signature_payload(data):
         else:
             signature_metadata = None
 
-    signature_svg = _sanitize_signature_svg(signature_svg)
+    signature_svg = sanitize_signature_svg(signature_svg)
     signature_points = _sanitize_signature_points(signature_points)
     signature_metadata = _sanitize_signature_metadata(signature_metadata)
 
@@ -105,51 +98,13 @@ def _extract_signature_payload(data):
 
 def _is_sign_session_rate_limited(request, token):
     """Check and increment simple submit rate limit for signing sessions."""
-    ip = _get_client_ip(request) or 'unknown'
+    ip = client_ip(request) or 'unknown'
     cache_key = f'sign-session-submit:{token}:{ip}'
     attempts = cache.get(cache_key, 0)
     if attempts >= SIGN_SESSION_RATE_LIMIT_ATTEMPTS:
         return True
     cache.set(cache_key, attempts + 1, timeout=SIGN_SESSION_RATE_LIMIT_WINDOW_SECONDS)
     return False
-
-
-def _sanitize_signature_svg(signature_svg):
-    """Validate and sanitize SVG signature payload."""
-    if signature_svg is None:
-        return None
-    if not isinstance(signature_svg, str):
-        raise ValueError('signature_svg must be a string')
-
-    signature_svg = signature_svg.strip()
-    if not signature_svg:
-        return None
-    if len(signature_svg) > SIGNATURE_SVG_MAX_LENGTH:
-        raise ValueError('signature_svg is too large')
-
-    lowered = signature_svg.lower()
-    blocked_patterns = [
-        '<script',
-        'javascript:',
-        'onload=',
-        'onerror=',
-        '<foreignobject',
-        '<iframe',
-        '<object',
-        '<embed',
-    ]
-    if any(pattern in lowered for pattern in blocked_patterns):
-        raise ValueError('signature_svg contains unsafe content')
-
-    try:
-        root = ET.fromstring(signature_svg)
-    except ET.ParseError as e:
-        raise ValueError('signature_svg is not valid XML') from e
-
-    if not str(root.tag).lower().endswith('svg'):
-        raise ValueError('signature_svg root element must be <svg>')
-
-    return signature_svg
 
 
 def _sanitize_signature_points(signature_points):
@@ -768,8 +723,20 @@ class GetUploadTokenView(generic.View):
             )
             return http.JsonResponse({
                 'success': False,
-                'error': _('Failed to create upload token: %(error)s') % {'error': str(e)}
+                'error': _('Failed to get upload token')
             }, status=500)
+
+
+def _is_upload_of(license, filename):
+    """
+    Whether a name in the upload folder is one our pages give to this license.
+
+    All members upload into one folder. The pages name a file
+    <license number>_<name>, with only these characters in the name (see
+    sanitizeFilename in the templates), so nobody can claim the file of
+    another license or leave the folder.
+    """
+    return re.fullmatch(rf'{license.number}_[a-zA-Z0-9._-]+', filename) is not None
 
 
 @method_decorator(login_required, name='dispatch')
@@ -815,7 +782,7 @@ class ConfirmUploadView(generic.View):
                 'error': _('Invalid request data.')
             }, status=400)
         
-        if not filename:
+        if not filename or not isinstance(filename, str):
             return http.JsonResponse({
                 'success': False,
                 'error': _('Filename is required.')
@@ -827,6 +794,15 @@ class ConfirmUploadView(generic.View):
                 'error': unsupported_format_message(license.is_screen_board)
             }, status=400)
         
+        if not _is_upload_of(license, filename):
+            logger.warning(
+                'Upload refused: license %s, user %s, filename %r',
+                license.number, request.user.pk, filename[:200])
+            return http.JsonResponse({
+                'success': False,
+                'error': _('This file does not belong to the license.')
+            }, status=400)
+
         # Check if video already exists
         existing_video = NextcloudVideoFile.objects.filter(
             license=license,
@@ -901,7 +877,7 @@ class ConfirmUploadView(generic.View):
             )
             return http.JsonResponse({
                 'success': False,
-                'error': _('Failed to confirm upload: %(error)s') % {'error': str(e)}
+                'error': _('Failed to confirm upload')
             }, status=500)
 
 
@@ -1102,7 +1078,7 @@ class SubmitSigningSessionView(generic.View):
         session.signature_points = payload.get('signature_points')
         session.signature_metadata = payload.get('signature_metadata')
         session.signature_method = payload.get('signature_method') or 'qr_phone'
-        session.signer_ip = _get_client_ip(request)
+        session.signer_ip = client_ip(request) or None
         session.signer_user_agent = (request.META.get('HTTP_USER_AGENT') or '')[:512]
         session.signed_at = timezone.now()
         session.status = SigningSessionStatus.SIGNED

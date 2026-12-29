@@ -1,6 +1,7 @@
 """Check, send and export the day plans of a period."""
 
 from datetime import date
+from django.contrib.auth.models import Permission
 from planung.models import PlanungConfig
 from planung.models import TagesPlan
 from planung.services import period_service
@@ -18,6 +19,7 @@ def staff_user(user):
     """Staff user for the admin-protected endpoints."""
     user.is_staff = True
     user.save(update_fields=["is_staff"])
+    user.user_permissions.add(Permission.objects.get(codename="change_tagesplan"))
     return user
 
 

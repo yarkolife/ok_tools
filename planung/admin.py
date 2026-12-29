@@ -13,6 +13,7 @@ from datetime import timedelta
 from django import forms
 from django.contrib import admin
 from django.core.cache import cache
+from django.core.exceptions import PermissionDenied
 from django.core.exceptions import ValidationError
 from django.forms.models import BaseInlineFormSet
 from django.http import HttpResponseRedirect
@@ -28,6 +29,8 @@ from licenses.models import License
 from ok_tools.admin_base import ModelAdmin
 from ok_tools.admin_base import TabularInline
 from ok_tools.admin_secrets import SecretFieldsMixin
+from planung.permissions import can_read_plans
+from planung.permissions import can_write_plans
 from planung.services import broadcast_blocks
 from planung.services import period_service
 from planung.services.plan_service import _invalidate_planning_cache
@@ -74,6 +77,9 @@ class TagesPlanAdmin(ModelAdmin):
         Shows the status of each day with color coding and icons based
         on planned content.
         """
+        if not can_read_plans(request.user):
+            raise PermissionDenied
+        rights = {"can_change_plan": can_write_plans(request.user)}
         version = cache.get("planung_cache_version", 1)
         start_param = request.GET.get("start")
         weeks = request.GET.get("weeks", "18")
@@ -82,7 +88,7 @@ class TagesPlanAdmin(ModelAdmin):
         if cached:
             return TemplateResponse(
                 request, "admin/planung/calendar_weeks.html",
-                {**self.admin_site.each_context(request), **cached})
+                {**self.admin_site.each_context(request), **cached, **rights})
 
         # The day's broadcast blocks (planning settings, or the organization's
         # broadcast start/end while none are set).
@@ -302,7 +308,7 @@ class TagesPlanAdmin(ModelAdmin):
         # The admin context (sidebar, header) is per user and not cached.
         return TemplateResponse(
             request, "admin/planung/calendar_weeks.html",
-            {**self.admin_site.each_context(request), **context})
+            {**self.admin_site.each_context(request), **context, **rights})
 
     def is_draft(self, obj):
         """Return whether the plan is marked as draft.
