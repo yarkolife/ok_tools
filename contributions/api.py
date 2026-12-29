@@ -12,6 +12,7 @@ from rest_framework.throttling import UserRateThrottle
 import logging
 
 from .models import Contribution
+from ok_tools.client_ip import client_ip
 from ok_tools.datetime import TZ
 
 logger = logging.getLogger('contributions')
@@ -56,28 +57,29 @@ class ProgramScheduleView(APIView):
             Response with program schedule data
         """
         try:
-            # Parse date parameters
             date_from, date_to, time_from, time_to = self._parse_date_params(request)
-            
+        except ValueError:
+            return Response(
+                {'error': _('Invalid date or time.')},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
             logger.info(
-                f"Program schedule API: user={request.user.email}, "
+                f"Program schedule API: user={request.user.pk}, "
                 f"date_from={date_from}, date_to={date_to}, "
                 f"time_from={time_from}, time_to={time_to}, "
-                f"ip={request.META.get('REMOTE_ADDR')}"
+                f"ip={client_ip(request)}"
             )
             
             # Get program data
             program_data = self._get_program_data(date_from, date_to, time_from, time_to)
             
             return Response(program_data, status=status.HTTP_200_OK)
-        except Exception as e:
-            logger.error(
-                f"Program schedule API error: user={request.user.email}, "
-                f"error={str(e)}",
-                exc_info=True
-            )
+        except Exception:
+            logger.exception('Program schedule API error: user=%s', request.user.pk)
             return Response(
-                {'error': str(e)},
+                {'error': _('The programme could not be loaded.')},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
     

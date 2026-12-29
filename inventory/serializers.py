@@ -60,3 +60,19 @@ class InventoryItemSerializer(serializers.ModelSerializer):
             'owner', 'inventory_number_owner', 'units',
             'date_added', 'available_for_rent', 'reserved_quantity', 'rented_quantity'
         ]
+
+
+class MemberInventoryItemSerializer(serializers.ModelSerializer):
+    """What the rental page shows to members: no serial numbers, costs or notes."""
+
+    owner = OrganizationSerializer(read_only=True)
+    category = CategorySerializer(read_only=True)
+    location = LocationSerializer(read_only=True)
+
+    class Meta:
+        model = InventoryItem
+        fields = [
+            'id', 'inventory_number', 'description', 'manufacturer', 'category',
+            'location', 'quantity', 'status', 'owner', 'available_for_rent',
+            'reserved_quantity', 'rented_quantity'
+        ]

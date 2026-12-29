@@ -9,6 +9,7 @@ from django.core.files.temp import NamedTemporaryFile
 from django.db import transaction
 from django.forms import ValidationError
 from django.utils.translation import gettext as _
+from ok_tools.spreadsheet import append_as_text
 from openpyxl import Workbook
 from openpyxl import load_workbook
 from typing import Any
@@ -252,7 +253,7 @@ def inspection_import(
                 ws.title = _("Import Errors")
                 ws.append([_('Row'), _('Error')] + header_row)
                 for error_row_entry in error_details:
-                    ws.append(error_row_entry)
+                    append_as_text(ws, error_row_entry)
                 with NamedTemporaryFile(suffix='.xlsx', delete=False) as tmp:
                     error_wb.save(tmp.name)
                     timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')

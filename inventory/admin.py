@@ -47,11 +47,11 @@ def no_photo_placeholder():
         '</svg>',
         label=_('No photos'),
     )
-from import_export.admin import ExportMixin
 from import_export.fields import Field
 from import_export.resources import ModelResource
 from import_export.widgets import DateWidget
 from ok_tools.admin_base import ExportForm
+from ok_tools.admin_base import ExportMixin
 from ok_tools.admin_base import ModelAdmin
 from ok_tools.admin_base import TabularInline
 from ok_tools.admin_base import autocomplete_filter

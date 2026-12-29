@@ -9,6 +9,7 @@ from django.core.files import File
 from django.core.files.temp import NamedTemporaryFile
 from django.forms import ValidationError
 from django.utils.translation import gettext as _
+from ok_tools.spreadsheet import append_as_text
 from openpyxl import Workbook
 from openpyxl import load_workbook
 import logging
@@ -310,7 +311,7 @@ def inventory_import(request, file, import_obj):
 
             # Error data
             for error_row in error_details:
-                ws.append(error_row)
+                append_as_text(ws, error_row)
 
             # Save to temporary file
             with NamedTemporaryFile(suffix='.xlsx', delete=False) as tmp:

@@ -7,7 +7,7 @@ from rest_framework.test import APITestCase
 from django.contrib.auth import get_user_model
 from registration.models import OKUser, Profile, MediaAuthority
 from inventory.models import (
-    InventoryItem, Category, Location, Organization, Manufacturer
+    InventoryItem, InventoryUnit, Category, Location, Organization, Manufacturer
 )
 
 
@@ -156,6 +156,34 @@ class InventoryAPIPermissionTest(APITestCase):
         self.assertNotIn('OK-002', inventory_numbers)  # Organization item
         self.assertNotIn('OK-003', inventory_numbers)  # Other item
     
+    def test_members_get_no_internal_data(self):
+        """Serial numbers, purchase data and notes are for the staff."""
+        InventoryUnit.objects.create(
+            item=self.state_item, serial_number='SN-1', purchase_cost=99, notes='internal')
+        url = reverse('inventory:inventoryitem-detail', kwargs={'pk': self.state_item.pk})
+        data = self.client.get(url).data
+        self.assertEqual(set(data), {
+            'id', 'inventory_number', 'description', 'manufacturer', 'category', 'location',
+            'quantity', 'status', 'owner', 'available_for_rent', 'reserved_quantity', 'rented_quantity'})
+
+        self.client.force_authenticate(user=OKUser.objects.create_user(
+            email='staff@example.com', password='x', is_staff=True))
+        data = self.client.get(url).data
+        self.assertEqual(data['units'][0]['notes'], 'internal')
+        self.assertIn('SN-1', data['serial_number'])
+
+    def test_members_see_only_what_they_can_rent(self):
+        """The id of somebody else opens nothing, items not for rent are hidden."""
+        staff = OKUser.objects.create_user(email='staff@example.com', password='x', is_staff=True)
+        InventoryItem.objects.create(
+            inventory_number='OK-009', description='Server', quantity=1, status='in_stock',
+            available_for_rent=False, owner=self.state_org, location=self.location)
+        self.client.force_authenticate(user=self.non_member_user)
+        for query in ('', f'?user_id={staff.id}', f'?user_id={self.member_user.id}'):
+            response = self.client.get(reverse('inventory:inventoryitem-list') + query)
+            self.assertEqual(
+                [item['inventory_number'] for item in response.data['results']], ['OK-001'])
+
     def test_anonymous_user_inventory_access(self):
         """Test that anonymous users are denied (API requires authentication)."""
         self.client.force_authenticate(user=None)

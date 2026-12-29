@@ -9,12 +9,17 @@ from datetime import date
 from datetime import datetime
 from datetime import timedelta
 from django import forms
+from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.urls import reverse_lazy
 from ok_tools.testing import DOMAIN
+from ok_tools.testing import PWD
 from ok_tools.testing import create_project
 from unittest.mock import patch
 import pytest
 
+
+User = get_user_model()
 
 A_PROJ_URL = f'{DOMAIN}{reverse_lazy("admin:projects_project_changelist")}'
 A_PROJ_EXPORT_URL = f'{DOMAIN}{reverse_lazy("admin:projects_project_export")}'
@@ -200,10 +205,28 @@ def test__projects__admin__ProjectAdmin__4(browser, project):
 
 
 def test__projects__admin__ProjectAdmin__5(browser, project, user):
-    """It is possible to download project dates without staff rights."""
+    """Without staff rights the project dates are not available."""
     browser.login()
     browser.open(f'{DOMAIN}{reverse_lazy("admin:calender_export")}')
-    assert browser.headers['Content-Type'] == 'text/calendar'
+    assert '/login/' in browser.url
+
+
+@pytest.mark.parametrize('codename, status', [
+    (None, 403), ('view_project', 200), ('change_project', 200)])
+def test__projects__admin__ProjectAdmin__calendar_permission(
+        db, client, project, codename, status):
+    """Only staff who may see the projects get the dates."""
+    staff = User.objects.create_user('team@example.com', password=PWD, is_staff=True)
+    if codename:
+        staff.user_permissions.add(Permission.objects.get(codename=codename))
+    client.force_login(staff)
+    assert client.get(reverse_lazy('admin:calender_export')).status_code == status
+
+
+def test__projects__admin__ProjectAdmin__calendar_anonymous(db, client, project):
+    """Nobody reads the dates without a login."""
+    response = client.get(reverse_lazy('admin:calender_export'))
+    assert response.status_code == 302 and '/login/' in response.url
 
 
 def test__projects__admin__ProjectAdmin__6(browser, project_dict):

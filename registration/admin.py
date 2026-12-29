@@ -1,3 +1,4 @@
+from . import accounts
 from . import change_requests
 from .models import ChangeRequest
 from .models import Gender
@@ -32,11 +33,12 @@ from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext as _p
 from django_admin_listfilter_dropdown.filters import DropdownFilter
 from import_export import resources
-from import_export.admin import ExportMixin
 from import_export.fields import Field
 from ok_tools.admin_base import AdminPasswordChangeForm
 from ok_tools.admin_base import ExportForm
+from ok_tools.admin_base import ExportMixin
 from ok_tools.admin_base import ModelAdmin
+from ok_tools.admin_base import UserChangeForm
 from ok_tools.datetime import TZ
 from notifications.utils import admin_url
 from registration.signals import signal
@@ -52,7 +54,19 @@ User = get_user_model()
 admin.site.unregister(Group)
 
 
-class UserAdminForm(forms.ModelForm):
+class EmailAddressMixin:
+    """A new address is stored in lower case and belongs to one account."""
+
+    def clean_email(self):
+        """See ``accounts.clean_address``."""
+        return accounts.clean_address(self.cleaned_data['email'], self.instance)
+
+
+class UserAddForm(EmailAddressMixin, BaseUserAdmin.add_form):
+    """Form for a new user."""
+
+
+class UserAdminForm(EmailAddressMixin, UserChangeForm):
     """Form for User with hidden signature fields."""
 
     class Meta:
@@ -68,6 +82,7 @@ class UserAdmin(BaseUserAdmin, ModelAdmin):
     """How should the user be shown on the admin site."""
 
     form = UserAdminForm
+    add_form = UserAddForm
     change_password_form = AdminPasswordChangeForm
     change_form_template = 'admin/registration/okuser/change_form.html'
 
@@ -94,14 +109,32 @@ class UserAdmin(BaseUserAdmin, ModelAdmin):
     )
 
     def get_fieldsets(self, request, obj=None):
-        """Hide the staff signature fieldset for non-staff users."""
+        """Show the staff signature only for staff and whoever may change it."""
         fieldsets = list(super().get_fieldsets(request, obj))
-        if obj is None or not obj.is_staff:
+        if obj is None or not obj.is_staff or not self.has_change_permission(request, obj):
             fieldsets = [
                 fs for fs in fieldsets
                 if fs[0] != _('Staff signature')
             ]
         return fieldsets
+
+    def get_readonly_fields(self, request, obj=None):
+        """Only superusers give rights."""
+        fields = super().get_readonly_fields(request, obj)
+        if request.user.is_superuser:
+            return fields
+        return (*fields, 'is_superuser', 'is_staff', 'user_permissions', 'groups')
+
+    def has_change_permission(self, request, obj=None):
+        """Also for the password; see ``accounts.may_manage``."""
+        return (super().has_change_permission(request, obj)
+                and accounts.may_manage(request.user, obj))
+
+    def has_delete_permission(self, request, obj=None):
+        """Also for the bulk action, which asks for every account."""
+        return (super().has_delete_permission(request, obj)
+                and accounts.may_manage(request.user, obj))
+
     add_fieldsets = (
         (_('E-Mail address'), {
             'fields': ('email',)
@@ -543,6 +576,7 @@ class ChangeRequestAdmin(ModelAdmin):
             'kind': handler.label, 'target_title': handler.title(change.target),
             'target_url': admin_url(change.target), 'note': note,
             'may_decide': change_requests.may_decide(request.user, change),
+            'is_own': change.profile.okuser_id == request.user.pk,
             'needs_id': bool(handler.identity & set(change.new_values)),
             'moved': any(row.moved for row in rows),
             'seen': change_requests.fingerprint(change) if change.is_open else '',

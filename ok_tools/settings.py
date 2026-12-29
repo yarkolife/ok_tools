@@ -603,6 +603,11 @@ REST_FRAMEWORK = {
     'DEFAULT_SCHEMA_CLASS': 'drf_spectacular.openapi.AutoSchema',
 }
 
+# The API schema and its pages are for the staff.
+SPECTACULAR_SETTINGS = {
+    'SERVE_PERMISSIONS': ['rest_framework.permissions.IsAdminUser'],
+}
+
 # authenticatable users
 AUTH_USER_MODEL = "registration.OKUser"
 AUTHENTICATION_BACKENDS = ["registration.backends.EmailBackend"]

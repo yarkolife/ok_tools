@@ -5,7 +5,7 @@
 
 {% block extrahead %}
 {{ block.super }}
-{% if original and original.is_staff %}
+{% if original and original.is_staff and has_change_permission %}
 <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
 <link rel="stylesheet" href="{% static 'ok_tools/css/admin_signature.css' %}">
 <style>
@@ -20,7 +20,7 @@
 
 {% block after_related_objects %}
 {{ block.super }}
-{% if original and original.is_staff %}
+{% if original and original.is_staff and has_change_permission %}
 <div class="admin-signature-section">
     <h3>{% translate 'Signature' %}</h3>
 

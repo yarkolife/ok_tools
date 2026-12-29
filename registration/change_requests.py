@@ -6,6 +6,7 @@ of record which fields may be asked for and what accepting does, so further
 kinds of records can use the same table, pages and rules.
 """
 
+from . import accounts
 from .models import ChangeRequest
 from .models import Profile
 from dataclasses import dataclass
@@ -82,8 +83,16 @@ class Handler:
         """Stored values as a form expects them."""
         return {name: from_json(self.field(name), value) for name, value in values.items()}
 
+    def prepare(self, target, values: dict) -> dict:
+        """Values as they are stored."""
+        return values
+
     def check(self, target, values: dict) -> None:
         """Refuse values that can not be used."""
+
+    def may_decide(self, user, change) -> bool:
+        """Further limits for whoever may change the record."""
+        return True
 
     def search(self, term: str) -> list:
         """Keys of the records with this text, besides the name of the owner."""
@@ -129,17 +138,28 @@ class ProfileHandler(Handler):
         """Page of the user."""
         return reverse('registration:user_data')
 
+    def prepare(self, profile, values: dict) -> dict:
+        """A new address in lower case; another case alone is no change."""
+        email = values.get('email')
+        if not email or not profile.okuser:
+            return values
+        present = profile.okuser.email or ''
+        return {**values, 'email': present if email.lower() == present.lower() else email.lower()}
+
+    def may_decide(self, user, change) -> bool:
+        """The address opens the account, see ``accounts.may_manage``."""
+        return 'email' not in change.new_values or accounts.may_manage(user, change.profile.okuser)
+
     def check(self, profile, values: dict) -> None:
         """Refuse an e-mail address that belongs to another account."""
         email = values.get('email')
-        if email and get_user_model().objects.filter(
-                email__iexact=email).exclude(pk=profile.okuser_id).exists():
+        if email and accounts.is_taken(email, profile.okuser):
             raise ChangeRequestError(
                 _('The e-mail address %(email)s already exists.') % {'email': email})
 
     def apply(self, profile, change) -> None:
         """Write the values, nothing else of the record."""
-        values = change.new_values
+        values = self.prepare(profile, change.new_values)
         self.check(profile, values)
         holders = {}
         for name, value in values.items():
@@ -259,6 +279,7 @@ def submit(target, values: dict, reason: str, signature: dict | None = None) -> 
     if not handler.locked(target):
         raise ChangeRequestError(_('You can change your data directly.'))
     now = handler.current(target)
+    values = handler.prepare(target, values)
     wanted = {name: to_json(values[name]) for name in handler.fields
               if name in values and name in now and not _same(to_json(values[name]), now[name])}
     if not wanted:
@@ -291,6 +312,8 @@ def may_decide(user, change: ChangeRequest) -> bool:
     """Whoever may change the record decides, but not about the own data."""
     kind = change.content_type
     if not user.has_perm(f'{kind.app_label}.change_{kind.model}'):
+        return False
+    if not handler_for(change).may_decide(user, change):
         return False
     return user.is_superuser or change.profile.okuser_id != user.pk
 
@@ -384,7 +407,9 @@ def close_unneeded(target) -> None:
 
 def recipients(change: ChangeRequest) -> list[str]:
     """The address of the account; after a new address also the old one."""
-    found = [getattr(change.profile.okuser, 'email', '')]
+    # From the database: the account in memory may still have the old address.
+    found = list(get_user_model().objects.filter(
+        pk=change.profile.okuser_id).values_list('email', flat=True))
     if change.status == ChangeRequest.ACCEPTED and 'email' in change.new_values:
         found.append(change.old_values.get('email'))
     return [address for address in found if address]

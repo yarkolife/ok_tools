@@ -59,7 +59,8 @@ geändert**.
 **Neue E-Mail-Adresse.** Mit ihr meldet sich der Nutzer an. Nach dem Annehmen gilt
 sofort die neue Adresse, das Passwort bleibt gleich. Die Nachricht geht an die alte und
 die neue Adresse. Gehört die Adresse schon zu einem anderen Konto, lässt sich der
-Antrag nicht annehmen.
+Antrag nicht annehmen. Bei Konten von Mitarbeitenden nimmt
+nur ein Superuser eine neue E-Mail-Adresse an.
 
 **Die Daten wurden inzwischen geändert.** Neben dem aktuellen Wert steht dann, was beim
 Antrag galt. Bestätigen Sie mit dem Haken, dass die gewünschten Werte trotzdem stimmen.

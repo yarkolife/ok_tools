@@ -7,12 +7,13 @@ from .models import ProjectLeader
 from .models import TargetGroup
 from django.contrib import admin
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.urls import path
 from django.utils.translation import gettext_lazy as _
 from import_export import resources
-from import_export.admin import ExportMixin
 from import_export.fields import Field
 from ok_tools.admin_base import ExportForm
+from ok_tools.admin_base import ExportMixin
 from ok_tools.admin_filters import DateTimeRangeListFilter
 from ok_tools.admin_base import ModelAdmin
 from ok_tools.admin_base import autocomplete_filter
@@ -309,14 +310,15 @@ class ProjectAdmin(ExportMixin, ModelAdmin):
         return super().get_urls() + [
             path(
                 'calender_export',
-                self.ics_export_view,
+                self.admin_site.admin_view(self.ics_export_view),
                 name='calender_export',
             )
         ]
 
-    # CAUTION: This view is reachable without any authentication
     def ics_export_view(self, request):
-        """Export project dates as ics."""
+        """Export project dates as ics, for staff who may see the projects."""
+        if not self.has_view_permission(request):
+            raise PermissionDenied
         # This method belongs to the ExportMixin and creates a queryset from
         # the urls query string.
         queryset = self.get_export_queryset(request)

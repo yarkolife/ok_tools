@@ -14,6 +14,7 @@ from django_celery_beat.models import IntervalSchedule
 from django_celery_beat.models import PeriodicTask
 from django_celery_beat.models import SolarSchedule
 import json
+import logging
 
 
 try:
@@ -26,6 +27,9 @@ except ImportError:
 from django_celery_results.models import TaskResult
 from ok_tools.admin_base import ModelAdmin
 from ok_tools.celery_health import is_orphaned_task_result
+
+
+logger = logging.getLogger('django')
 
 
 TASK_DISPLAY_NAMES = {
@@ -533,12 +537,13 @@ def run_periodic_tasks_now(modeladmin, request, queryset):
             )
             success_count += 1
             
-        except Exception as e:
+        except Exception:
+            # The text of a broker error can contain its address and password.
+            logger.exception('Task %s could not be started', task.name)
             messages.error(
                 request,
-                _('Error running task "%(task_name)s": %(error)s') % {
+                _('Task "%(task_name)s" could not be started. Details are in the log.') % {
                     'task_name': task.name,
-                    'error': str(e)
                 }
             )
             error_count += 1
@@ -653,12 +658,12 @@ class PeriodicTaskAdmin(BasePeriodicTaskAdmin, ModelAdmin):
                         'task_id': result.id
                     }
                 )
-            except Exception as e:
+            except Exception:
+                logger.exception('Task %s could not be started', obj.name)
                 messages.error(
                     request,
-                    _('Error running task "%(task_name)s": %(error)s') % {
+                    _('Task "%(task_name)s" could not be started. Details are in the log.') % {
                         'task_name': obj.name,
-                        'error': str(e)
                     }
                 )
             

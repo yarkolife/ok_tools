@@ -58,6 +58,20 @@
                         </div>
                     {% endif %}
                 </div>
+                {% if form.current_password %}
+                <div class="col-md-6 mb-3">
+                    <label for="{{ form.current_password.id_for_label }}" class="form-label">
+                        <i class="bi bi-key me-1"></i>{{ form.current_password.label }}
+                    </label>
+                    {{ form.current_password }}
+                    {% if form.current_password.errors %}
+                        <div class="invalid-feedback d-block">
+                            {% for error in form.current_password.errors %}{{ error }}{% endfor %}
+                        </div>
+                    {% endif %}
+                    <div class="form-text">{{ form.current_password.help_text }}</div>
+                </div>
+                {% endif %}
                 <div class="col-md-6 mb-3">
                     <label for="{{ form.gender.id_for_label }}" class="form-label">
                         <i class="bi bi-person-badge me-1"></i>{{ form.gender.label }}

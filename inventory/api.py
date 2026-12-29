@@ -12,7 +12,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 from .models import InventoryItem, Category, Location, Organization
 from .serializers import (
-    InventoryItemSerializer, CategorySerializer, 
+    InventoryItemSerializer, MemberInventoryItemSerializer, CategorySerializer,
     LocationSerializer, OrganizationSerializer
 )
 
@@ -20,14 +20,22 @@ from .serializers import (
 class InventoryItemViewSet(viewsets.ReadOnlyModelViewSet):
     """API endpoint for inventory items."""
     
-    serializer_class = InventoryItemSerializer
-    
+    def get_serializer_class(self):
+        """Serial numbers, purchase data and notes are for the staff."""
+        if self.request is not None and self.request.user.is_staff:
+            return InventoryItemSerializer
+        return MemberInventoryItemSerializer
+
     def get_queryset(self):
         """Get queryset with optional filtering for user access."""
         queryset = InventoryItem.objects.prefetch_related('units')
         
         # Apply filters based on user access if user_id is provided
         user_id = self.request.query_params.get('user_id', None)
+        if not self.request.user.is_staff:
+            # Members see what they can rent, whatever they ask for.
+            user_id = self.request.user.pk
+            queryset = queryset.filter(available_for_rent=True)
         if user_id:
             try:
                 from registration.models import OKUser

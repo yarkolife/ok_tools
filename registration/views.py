@@ -1,5 +1,7 @@
+from . import accounts
 from . import change_requests
 from .email import send_auth_mail
+from .forms import OwnDataForm
 from .forms import PasswordResetForm
 from .forms import ProfileChangeForm
 from .forms import ProfileForm
@@ -20,6 +22,8 @@ from django.shortcuts import render
 from django.utils.decorators import method_decorator
 from django.utils.translation import gettext_lazy as _
 from django.views import generic
+from ok_tools.client_ip import client_ip
+from ok_tools.rate_limit import exceeded
 from typing import Tuple
 from pathlib import Path
 import django.contrib.auth.forms
@@ -31,6 +35,12 @@ import os
 User = get_user_model()
 
 logger = logging.getLogger('django')
+
+# Per hour; a school class registers from one address.
+REGISTRATIONS_PER_IP = 60
+RESETS_PER_IP = 60
+RESETS_PER_ADDRESS = 5
+TOO_MANY = _('Too many attempts. Please try again later.')
 
 
 def _get_user_and_profile(request) -> Tuple[User, Profile] | Tuple[User, None]:
@@ -52,7 +62,7 @@ def _validation_errors(request, template_name, form, context=None) -> http.HttpR
 
 def _no_profile_error(request) -> http.HttpResponseRedirect:
     message = _('There is no profile for %(user)s') % {'user': request.user}
-    logger.error(message)
+    logger.error('There is no profile for user %s', request.user.pk)
     messages.error(request, message)
     return http.HttpResponseRedirect(request.META.get('HTTP_REFERER', '/'))
 
@@ -202,6 +212,7 @@ class EditProfileView(generic.View):
         """Fields of a verified profile keep their value, whatever was sent."""
         if not profile.verified:
             return
+        del form.fields['current_password']
         for name, field in form.fields.items():
             if name not in self.ALWAYS_WRITABLE:
                 # a field can not be required and disabled
@@ -221,7 +232,7 @@ class EditProfileView(generic.View):
         if not profile:
             return _no_profile_error(request)
 
-        form = UserDataForm(initial_data, initial=initial_data)
+        form = OwnDataForm(initial_data, initial=initial_data, user=user)
 
         # Add Bootstrap classes to form fields
         for field_name, field in form.fields.items():
@@ -247,7 +258,7 @@ class EditProfileView(generic.View):
         assert 'submit' in request.POST
         assert profile
 
-        form = UserDataForm(request.POST, initial=initial_data)
+        form = OwnDataForm(request.POST, initial=initial_data, user=user)
         self._lock_verified(form, profile)
 
         # Add Bootstrap classes to form fields for error display
@@ -265,6 +276,8 @@ class EditProfileView(generic.View):
         cleaned_data = form.cleaned_data
 
         for field in form.changed_data:
+            if field == 'current_password':
+                continue
             if hasattr(profile, field):
                 setattr(profile, field, cleaned_data[field])
             else:
@@ -273,8 +286,7 @@ class EditProfileView(generic.View):
 
                 # Does the email already belongs to another user?
                 email = cleaned_data['email']
-                used = User.objects.filter(email=email)
-                if used and used[0].id != user.id:
+                if accounts.is_taken(email, user):
                     messages.error(
                         request, _('The e-mail address %(email)s already exists.') % {'email': email})
                     return self.get(request)
@@ -368,17 +380,32 @@ class RegisterView(generic.CreateView):
 
         data = form.cleaned_data
 
-        user_model = User
-        email = data['email'].lower()
+        if exceeded('register', client_ip(request), REGISTRATIONS_PER_IP):
+            messages.error(request, TOO_MANY)
+            return render(request, self.template_name, {"form": form}, status=429)
 
-        # Does the user already exist?
-        if user_model.objects.filter(email=email):
-            messages.error(
-                request, _('The e-mail address %(email)s already exists.') % {'email': email})
-            return render(request, self.template_name, {"form": form})
+        email = data['email']
+        if accounts.is_taken(email):
+            # Same answer as for a new address: nobody learns who is registered.
+            self._mail_known_address(request, email)
+        else:
+            self._create(request, email, data)
+        messages.success(request, _('Successfully created user %(email)s') % {'email': email})
+        return redirect('registration:user_created')
 
-        user = user_model.objects.create_user(email=email)
-        user.save()
+    def _mail_known_address(self, request, email):
+        """The owner gets a link to set the password, once per hour."""
+        if exceeded('register-known', email, 1):
+            return
+        form = PasswordResetForm({'email': email})
+        if form.is_valid():
+            form.save(
+                request=request, use_https=request.is_secure(),
+                extra_email_context=PasswordResetView.organization_context())
+
+    def _create(self, request, email, data):
+        """Create the account with its profile and mail the link."""
+        user = User.objects.create_user(email=email)
 
         profile = self.model(
             okuser=user,
@@ -395,9 +422,7 @@ class RegisterView(generic.CreateView):
         )
         profile.save()
 
-        send_auth_mail(email, request.get_host())
-        messages.success(request, _('Successfully created user %(email)s') % {'email': user.email})
-        return redirect('registration:user_created')
+        send_auth_mail(email, request.get_host(), use_https=request.is_secure())
 
 
 class PasswordResetView(auth_views.PasswordResetView):
@@ -410,11 +435,27 @@ class PasswordResetView(auth_views.PasswordResetView):
 
     form_class = PasswordResetForm
 
+    @staticmethod
+    def organization_context():
+        """Name of the organization for the mail."""
+        from . import organization_config
+        return {'ok_name': organization_config.get_organization_name()}
+
     @property
     def extra_email_context(self):
         """Get extra email context with organization name."""
-        from . import organization_config
-        return {'ok_name': organization_config.get_organization_name()}
+        return self.organization_context()
+
+    def form_valid(self, form):
+        """Send the mail, unless there were too many."""
+        # Both are counted, whether the address is known or not.
+        if (exceeded('reset', client_ip(self.request), RESETS_PER_IP)
+                or exceeded('reset-address', form.cleaned_data['email'].lower(), RESETS_PER_ADDRESS)):
+            form.add_error(None, TOO_MANY)
+            response = self.form_invalid(form)
+            response.status_code = 429
+            return response
+        return super().form_valid(form)
 
     def get_form_class(self):
         """Return PasswordResetForm explicitly."""

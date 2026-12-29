@@ -10,7 +10,8 @@ class ForceDefaultLanguageMiddleware:
 
     If no language is saved in session yet, it derives language from standard
     Django language detection (URL/cookie/Accept-Language) and falls back to
-    LANGUAGE_CODE.
+    LANGUAGE_CODE. Requests without a session do not get one for that: each
+    visit of a bot would store a row.
     """
     
     def __init__(self, get_response):
@@ -23,7 +24,7 @@ class ForceDefaultLanguageMiddleware:
         
         This middleware runs AFTER SessionMiddleware but BEFORE LocaleMiddleware to ensure that:
         1. Session is already initialized by SessionMiddleware
-        2. If no language is saved in session, we derive one from request
+        2. If no language is saved in an existing session, we derive one from request
         3. LocaleMiddleware will then use session language for consistency
         
         LocaleMiddleware checks language in this order:
@@ -49,9 +50,8 @@ class ForceDefaultLanguageMiddleware:
                     else settings.LANGUAGE_CODE
                 )
 
-                request.session['django_language'] = normalized_language
-                # Mark session as modified so it gets saved
-                request.session.modified = True
+                if request.session.session_key:
+                    request.session['django_language'] = normalized_language
                 # Activate language immediately for this request
                 translation.activate(normalized_language)
                 request.LANGUAGE_CODE = normalized_language

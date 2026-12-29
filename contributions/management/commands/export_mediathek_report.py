@@ -12,6 +12,7 @@ from contributions.models import Contribution
 from licenses.models import License
 from media_files.models import VideoFile
 from ok_tools.datetime import TZ
+from ok_tools.spreadsheet import safe_cell
 
 
 logger = logging.getLogger('django')
@@ -215,7 +216,8 @@ class Command(BaseCommand):
             with open(output_path, 'w', newline='', encoding='utf-8') as csvfile:
                 writer = csv.DictWriter(csvfile, fieldnames=fieldnames)
                 writer.writeheader()
-                writer.writerows(rows)
+                writer.writerows(
+                    {name: safe_cell(value) for name, value in row.items()} for row in rows)
             
             self.stdout.write(
                 self.style.SUCCESS(

@@ -21,6 +21,7 @@ from projects.models import ProjectLeader
 from projects.models import default_category as default_project_category
 from projects.models import default_target_group
 import pytest
+import uuid
 import zope.testbrowser.browser
 
 
@@ -42,6 +43,12 @@ def _patch_postgresql_flush():
         )
 
     operations.DatabaseOperations.sql_flush = patched_sql_flush
+
+
+@pytest.fixture(autouse=True)
+def _own_rate_limits(monkeypatch):
+    """The cache outlives a test, so every test counts for itself."""
+    monkeypatch.setattr('ok_tools.rate_limit.PREFIX', f'rate-limit-{uuid.uuid4()}')
 
 
 @pytest.fixture(scope="function")
