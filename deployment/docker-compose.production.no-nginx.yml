@@ -46,8 +46,12 @@ services:
         USER_GID: ${USER_GID:-1000}
     image: oktools-app:latest
     container_name: oktools_web
+    # Plain HTTP on every interface by default, for the LAN or a proxy on
+    # another host. Without a proxy in front there is no TLS and no rate limit:
+    # set WEB_BIND_ADDRESS in .env to 127.0.0.1 (proxy on this server) or to
+    # the server's LAN address (deployment/README.md, "Without nginx").
     ports:
-      - "8010:8000"
+      - "${WEB_BIND_ADDRESS:-0.0.0.0}:8010:8000"
     env_file:
       - .env
     environment:

@@ -16,6 +16,7 @@ Including another URLconf
 
 from . import accessibility_views
 from . import admin_dashboard
+from . import prometheus
 from . import views
 # Import custom admin configurations to ensure they are loaded
 from .admin_imports import register_custom_admin
@@ -76,7 +77,7 @@ urlpatterns = [
     path('accessibility-statement/', accessibility_views.accessibility_statement, name='accessibility_statement'),
     path('accessibility-feedback/', accessibility_views.accessibility_feedback, name='accessibility_feedback'),
     path('health/', views.health, name='health'),
-    path('prometheus/', include('django_prometheus.urls')),
+    path('prometheus/metrics', prometheus.metrics, name='prometheus-django-metrics'),
     # API Schema and Documentation
     path('api/schema/', SpectacularAPIView.as_view(), name='schema'),
     # Optional UI:

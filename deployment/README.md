@@ -142,6 +142,34 @@ Recommended rollout for several installations: update all servers with the flag 
 
 **For complete reference:** See [Environment Variables Reference](docs/ENV_VARIABLES.md)
 
+### Without nginx
+
+`docker-compose.production.no-nginx.yml` publishes the application as plain
+HTTP on port 8010, on every interface (IPv4). That is meant for a LAN without a domain,
+or for a reverse proxy of your own.
+
+- `WEB_BIND_ADDRESS` in `.env` limits the address: `127.0.0.1` when the proxy
+  runs on the same server (recommended), or the server's LAN address when it
+  runs on another host. With a LAN address the agents no longer reach
+  `127.0.0.1:8010`; set `STORAGE_AGENT_URL=http://<address>:8010/internal/storage/host-sync/`
+  and `UPDATE_AGENT_URL=http://<address>:8010/internal/update/host-sync/` too.
+  The line is read by a `docker-compose.yml` from version 4.128.1 on (an existing
+  file is only replaced with `FORCE_OVERWRITE=1`). Without the variable,
+  close port 8010 in the firewall for everybody but the proxy.
+- The proxy must do what `nginx.conf.template` does: TLS; answer 404 for
+  `/internal/`, `/media/.` and `/prometheus/`; limit requests to
+  `/profile/login/`, `/admin/` and `/api/`; and **set** (not pass on)
+  `Host`, `X-Real-IP`, `X-Forwarded-For`, `X-Forwarded-Proto` and `X-Forwarded-Host`,
+  because the application trusts these headers.
+
+### Secrets and Backups
+
+- `SUPERUSER_PASSWORD` is only used while there is no superuser. Remove the
+  line from `.env` after the first login.
+- `backups/` is readable for the deploy user and root only (0700, files
+  0600); `update.sh`, the update agent and the nightly dump see to it. A job
+  that copies the backups elsewhere has to run as one of the two.
+
 ## Next Steps
 
 After installation, you should:

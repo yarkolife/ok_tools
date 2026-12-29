@@ -274,6 +274,13 @@ def verify(tag: str, allowed_signers: Path = None) -> None:
         cwd=ROOT, capture_output=True, text=True)
     if out.returncode != 0:
         raise ReleaseError(f'{tag}: signature not valid - {out.stderr.strip()}')
+    # Same checks as in the update agent: the signed content must be this tag.
+    header = git('cat-file', 'tag', f'refs/tags/{tag}').split('\n\n', 1)[0]
+    if f'tag {tag}' not in header.splitlines():
+        raise ReleaseError(f'{tag}: the signature belongs to another tag')
+    m = _VERSION_PY.search(git('show', f'refs/tags/{tag}:ok_tools/version.py'))
+    if not m or m.group(1) != tag.removeprefix('stable-').removeprefix('v'):
+        raise ReleaseError(f'{tag} contains version {m.group(1) if m else "unknown"}')
 
 
 def cmd_verify(args):

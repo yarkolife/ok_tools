@@ -1020,7 +1020,8 @@ echo ""
 echo "Creating required directories..."
 mkdir -p "$PRODUCTION_DIR/data/static" "$PRODUCTION_DIR/data/media" "$PRODUCTION_DIR/logs" "$PRODUCTION_DIR/backups"
 chmod 755 "$PRODUCTION_DIR/data/static" "$PRODUCTION_DIR/data/media"
-chmod 755 "$PRODUCTION_DIR/logs" "$PRODUCTION_DIR/backups"
+chmod 755 "$PRODUCTION_DIR/logs"
+chmod 700 "$PRODUCTION_DIR/backups"
 
 # Set ownership of all production files to current user (if not root)
 if [ "$(id -u)" -ne 0 ]; then
@@ -1070,15 +1071,6 @@ fi
 print_info "Collecting static files..."
 docker compose exec -T web python manage.py collectstatic --noinput
 print_success "Static files collected"
-
-# Download RNN models for audio denoising
-print_info "Downloading RNN models for audio denoising..."
-if docker compose exec -T web bash -c "cd /app && [ -f tools/rnn_models/download_models.sh ] && bash tools/rnn_models/download_models.sh"; then
-    print_success "RNN models downloaded"
-else
-    print_warning "Failed to download RNN models automatically (non-critical)"
-    print_info "You can download them manually or configure ARNNDN_MODEL_PATH later"
-fi
 
 # Health check
 print_info "Checking web service availability on port 8010..."

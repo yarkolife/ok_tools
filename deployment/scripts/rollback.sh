@@ -127,6 +127,7 @@ print_success "Services stopped"
 print_header "Step 2: Creating Emergency Backup of Current State"
 EMERGENCY_BACKUP_DIR="$PRODUCTION_DIR/backups/emergency_backup_$(date +%Y%m%d_%H%M%S)"
 mkdir -p "$EMERGENCY_BACKUP_DIR"
+chmod 700 "$EMERGENCY_BACKUP_DIR"  # .env inside
 
 # Backup current files
 if [ -f ".env" ]; then

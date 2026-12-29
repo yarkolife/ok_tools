@@ -754,6 +754,10 @@ STORAGE_AGENT_ALLOWED_IPS = get_env('STORAGE_AGENT_ALLOWED_IPS', default='')
 # Fernet key for the share passwords; empty: derived from DJANGO_SECRET_KEY.
 STORAGE_SECRET_KEY = get_env('STORAGE_SECRET_KEY', default='')
 
+# Bearer token of a Prometheus scraper for /prometheus/metrics; empty: only
+# superusers see the metrics (ok_tools/prometheus.py).
+PROMETHEUS_TOKEN = get_env('PROMETHEUS_TOKEN', default='')
+
 # Update agent (deployment/update/oktools-update.py, System -> Update): its
 # token (X-Internal-Token, written to .env by the agent's install; empty
 # switches the endpoint off) and extra addresses it may call from.

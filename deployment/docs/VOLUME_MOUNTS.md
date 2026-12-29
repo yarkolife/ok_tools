@@ -11,6 +11,13 @@ This document explains how to configure custom volume mounts (e.g., NAS storage)
 > passwordless sudo is available). See `media_files/storage_mounts.py` and
 > `deployment/storage/oktools-storage.py`.
 >
+> A directory of the server itself (another disk) can only be used below
+> `/mnt` or `/media`. Other places are allowed by root on the server, one
+> absolute path per line in `/etc/oktools/storage-roots` (owner root, not
+> writable for others). The agent refuses everything else, also through
+> symlinks, and the admin shows why. Directories already in use when the
+> agent is updated are entered there automatically.
+>
 > This document describes the old way, mounting by hand. It keeps working
 > for storages already mounted like this (NAS_MOUNT_PATH, CUSTOM_MOUNT_*).
 

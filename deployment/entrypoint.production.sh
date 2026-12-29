@@ -64,23 +64,23 @@ if [ -n "$STATIC_DIR" ]; then
 fi
 python manage.py collectstatic --noinput
 
-# Download RNN models for audio denoising (if script exists)
-if [ -f "tools/rnn_models/download_models.sh" ]; then
-    echo "Downloading RNN models for audio denoising..."
-    bash tools/rnn_models/download_models.sh || echo "Warning: Failed to download RNN models, continuing anyway..."
-fi
-
-# Create superuser if it doesn't exist
+# Create the first superuser. Only while there is none: otherwise a renamed or
+# removed account came back at every start with the password from .env. Remove
+# SUPERUSER_PASSWORD from .env after the first start.
 if [ -n "$SUPERUSER_EMAIL" ] && [ -n "$SUPERUSER_PASSWORD" ]; then
-    echo "Creating superuser if it doesn't exist..."
-    python manage.py shell << END
+    echo "Creating the first superuser if there is none..."
+    python manage.py shell << 'END'
+import os
 from django.contrib.auth import get_user_model
 User = get_user_model()
-if not User.objects.filter(email='$SUPERUSER_EMAIL').exists():
-    User.objects.create_superuser(email='$SUPERUSER_EMAIL', password='$SUPERUSER_PASSWORD')
-    print(f"Superuser with email '$SUPERUSER_EMAIL' created successfully")
+email = os.environ['SUPERUSER_EMAIL']
+if User.objects.filter(is_superuser=True, is_active=True).exists():
+    print('A superuser exists already - SUPERUSER_PASSWORD can be removed from .env')
+elif User.objects.filter(email__iexact=email).exists():
+    print('SUPERUSER_EMAIL belongs to an account without superuser rights - nothing changed')
 else:
-    print(f"Superuser with email '$SUPERUSER_EMAIL' already exists")
+    User.objects.create_superuser(email=email, password=os.environ['SUPERUSER_PASSWORD'])
+    print('First superuser created')
 END
 fi
 

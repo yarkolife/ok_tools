@@ -182,6 +182,16 @@ class Agent:
                        '-c', f'gpg.ssh.allowedSignersFile={self.signers}', 'verify-tag', tag])
         if rc != 0:
             raise Refused(f'{tag}: Signatur ungültig oder fehlt ({out.strip()[-200:]})')
+        # The signature covers the content of the tag, not the name of the ref:
+        # an old signed tag pushed as a newer version would pass verify-tag.
+        ref = f'refs/tags/{tag}'
+        _, body = self.git('cat-file', 'tag', ref)
+        if f'tag {tag}' not in body.split('\n\n', 1)[0].splitlines():
+            raise Refused(f'{tag}: die Signatur gehört zu einer anderen Version')
+        _, text = self.git('show', f'{ref}:ok_tools/version.py')
+        m = VERSION_PY.search(text)
+        if not m or m.group(1) != tag.removeprefix('stable-').removeprefix('v'):
+            raise Refused(f'{tag} enthält Version {m.group(1) if m else "unbekannt"}')
 
     def notes(self, tag: str, since_version: str) -> list:
         """CHANGES.md sections of `tag` newer than `since_version`."""
@@ -314,9 +324,13 @@ def post_checks(agent: Agent, log) -> list:
 
 def backup(agent: Agent, tag: str, log) -> Path:
     agent.backups.mkdir(parents=True, exist_ok=True)
+    # The dumps hold all member data: only for the user the agent runs as.
+    for path in (agent.backups, *agent.backups.glob('pre-*.dump')):
+        if path.stat().st_uid == os.geteuid():
+            path.chmod(0o700 if path.is_dir() else 0o600)
     stamp = dt.datetime.now().strftime('%Y%m%d-%H%M%S')
     dump = agent.backups / f'pre-{tag}-{stamp}.dump'
-    with open(dump, 'wb') as fh:
+    with open(dump, 'wb', opener=lambda p, flags: os.open(p, flags, 0o600)) as fh:
         proc = subprocess.run(
             ['docker', 'exec', agent.db, 'sh', '-c',
              'pg_dump -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Fc --no-owner --no-acl'],

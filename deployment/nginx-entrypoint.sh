@@ -67,12 +67,16 @@ server {
         alias /var/www/media/;
         expires 7d;
         add_header Cache-Control "public";
+        # Uploaded files: never run a script from here on this site's origin.
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Content-Security-Policy "script-src 'none'" always;
     }
 
     # Video streaming with range support
     location ~ ^/admin/media_files/videofile/\d+/stream/ {
         proxy_pass http://$django_upstream$request_uri;
         proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
@@ -94,6 +98,7 @@ server {
         limit_req zone=api burst=10 nodelay;
         proxy_pass http://$django_upstream$request_uri;
         proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
@@ -104,6 +109,7 @@ server {
         limit_req zone=login burst=3 nodelay;
         proxy_pass http://$django_upstream$request_uri;
         proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
@@ -113,6 +119,7 @@ server {
     location / {
         proxy_pass http://$django_upstream$request_uri;
         proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Host $host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;

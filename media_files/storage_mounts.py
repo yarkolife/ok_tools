@@ -55,6 +55,9 @@ _CTRL = re.compile(r'[\x00-\x1f\x7f]')
 # Never offered as a storage: a bind mount of these would expose the system.
 _SYSTEM_DIRS = ('/proc', '/sys', '/dev', '/run', '/etc', '/boot', '/bin', '/sbin', '/lib',
                 '/lib64', '/usr', '/root', '/var/lib/docker')
+# Directories of the server the agent mounts from; root adds more in
+# /etc/oktools/storage-roots. The agent decides, this is the early hint.
+_LOCAL_ROOTS = ('/mnt', '/media')
 _FERNET_PREFIX = 'gAAAAA'
 
 
@@ -222,6 +225,17 @@ def decrypt(token: str) -> str:
 
 # ---------------------------------------------------------------- admin
 
+def _check_local_root(path: str) -> None:
+    roots = agent_report().report.get('local_roots')
+    if not isinstance(roots, list) or not roots:
+        roots = _LOCAL_ROOTS
+    if not any(path == root or path.startswith(f'{root}/') for root in roots):
+        raise ValidationError({'mount_location': _(
+            '%(path)s is not in a directory the server allows (%(roots)s). An administrator '
+            'of the server adds more in /etc/oktools/storage-roots.'
+        ) % {'path': path, 'roots': ', '.join(map(str, roots))}})
+
+
 def clean_mount(storage) -> None:
     """Validate the connection fields and derive kind, source and path.
 
@@ -231,6 +245,8 @@ def clean_mount(storage) -> None:
         loc = parse_location(storage.mount_location)
     except LocationError as exc:
         raise ValidationError({'mount_location': str(exc)}) from exc
+    if loc.kind == 'local':
+        _check_local_root(loc.remote)
     if storage.smb_version not in SMB_VERSIONS:
         raise ValidationError({'smb_version': _('Unknown SMB version.')})
     for field in ('name', 'mount_username', 'mount_domain'):

@@ -225,6 +225,15 @@ copy_as_new_if_changed() {
     return 0
 }
 
+# Backups hold all member data and the .env: only for the deploy user (and
+# root, e.g. a copy job to the NAS). Files of other users are left alone.
+protect_backups() {
+    local dir="$PRODUCTION_DIR/backups"
+    [ -d "$dir" ] || return 0
+    find "$dir" -user "$(id -u)" -type d -exec chmod 700 {} + 2>/dev/null || true
+    find "$dir" -user "$(id -u)" -type f -exec chmod 600 {} + 2>/dev/null || true
+}
+
 apply_required_compose_service_update() {
     local service_name="$1"
     local compose_file="$PRODUCTION_DIR/docker-compose.yml"
@@ -660,6 +669,7 @@ rotate_env_backups
 print_header "Creating Backup Before Update"
 BACKUP_DIR="$PRODUCTION_DIR/backups/backup-$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$BACKUP_DIR"
+protect_backups
 
 print_info "Backing up database..."
 cd "$PRODUCTION_DIR"
@@ -723,6 +733,7 @@ fi
 print_info "Backing up configuration..."
 cp "$PRODUCTION_DIR/.env" "$BACKUP_DIR/.env.backup" 2>/dev/null || true
 cp "$PRODUCTION_DIR/docker-compose.yml" "$BACKUP_DIR/docker-compose.yml.backup" 2>/dev/null || true
+protect_backups
 print_success "Configuration backup created"
 
 # Backup rotation for general backup directories - keep only last 5
@@ -1286,7 +1297,8 @@ if [ "$MIGRATION_NEEDED" = true ]; then
     print_info "Creating bind mount directories..."
     mkdir -p "$PRODUCTION_DIR/data/static" "$PRODUCTION_DIR/data/media" "$PRODUCTION_DIR/logs" "$PRODUCTION_DIR/backups"
     chmod 755 "$PRODUCTION_DIR/data/static" "$PRODUCTION_DIR/data/media"
-    chmod 755 "$PRODUCTION_DIR/logs" "$PRODUCTION_DIR/backups"
+    chmod 755 "$PRODUCTION_DIR/logs"
+    chmod 700 "$PRODUCTION_DIR/backups"
     
     # Set ownership if not root
     if [ "$(id -u)" -ne 0 ] && [ -n "${CURRENT_UID:-}" ]; then
@@ -1350,7 +1362,8 @@ fi
 print_info "Ensuring required directories exist..."
 mkdir -p "$PRODUCTION_DIR/data/static" "$PRODUCTION_DIR/data/media" "$PRODUCTION_DIR/logs" "$PRODUCTION_DIR/backups"
 chmod 755 "$PRODUCTION_DIR/data/static" "$PRODUCTION_DIR/data/media"
-chmod 755 "$PRODUCTION_DIR/logs" "$PRODUCTION_DIR/backups"
+chmod 755 "$PRODUCTION_DIR/logs"
+chmod 700 "$PRODUCTION_DIR/backups"
 
 # Set ownership if not root
 if [ "$(id -u)" -ne 0 ] && [ -n "${CURRENT_UID:-}" ]; then

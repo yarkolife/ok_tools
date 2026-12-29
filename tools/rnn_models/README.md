@@ -7,44 +7,22 @@ This directory contains neural network models (`.rnnn` files) for FFmpeg's `arnn
 ### std.rnnn (Standard Model) - **Recommended**
 - **Purpose**: General-purpose noise reduction
 - **Best for**: Most common use cases, speech with background noise
-- **Download**: Automatic (required)
 - **Usage**: Default model used by AI presets (`tv_ai_speech`, `web_ai_speech`)
 
 ### bd.rnnn (Balloon/Directional Noise Model) - **Optional**
 - **Purpose**: Specialized for wind noise and directional interference
 - **Best for**: Outdoor recordings, windy conditions, directional noise sources
-- **Download**: Automatic (optional)
 - **Usage**: Can be specified manually in preset configuration
 
 ### lq.rnnn (Low Quality Model) - **Optional**
 - **Purpose**: Optimized for heavily degraded audio sources
 - **Best for**: Old recordings, low bitrate audio, heavily compressed sources
-- **Download**: Automatic (optional)
 - **Usage**: Can be specified manually in preset configuration
 
-## Automatic Installation
+## Installation
 
-Models are automatically downloaded during:
-- **Initial installation** (`install.sh`)
-- **Project updates** (`update.sh`)
-- **Container startup** (`entrypoint.production.sh`)
-
-The script `download_models.sh` downloads models from public GitHub repositories:
-- Primary source: `github.com/GregorR/rnnoise-models`
-- Models are stored in this directory (`tools/rnn_models/`)
-
-## Manual Installation
-
-If automatic download fails, you can download models manually:
-
-```bash
-# Standard model (required for AI presets)
-curl -L -o std.rnnn https://github.com/GregorR/rnnoise-models/raw/master/std.rnnn
-
-# Optional models
-curl -L -o bd.rnnn https://github.com/GregorR/rnnoise-models/raw/master/bd.rnnn
-curl -L -o lq.rnnn https://github.com/GregorR/rnnoise-models/raw/master/lq.rnnn
-```
+The models are part of the repository and of the Docker image; nothing is
+downloaded at start. They come from `github.com/richardpl/arnndn-models`.
 
 ## Configuration
 
@@ -78,12 +56,6 @@ By default, the system uses `std.rnnn` from this directory. To use a different m
 - **License**: Models are open source and freely available
 
 ## Troubleshooting
-
-**Models not downloading automatically:**
-- Check internet connectivity in container
-- Verify GitHub repository is accessible
-- Check container logs for download errors
-- Download manually using commands above
 
 **AI presets not working:**
 - Ensure `std.rnnn` exists in this directory
