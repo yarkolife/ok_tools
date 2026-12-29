@@ -721,8 +721,10 @@ class AudioNormalizerService:
 
     def _build_output_filename(self, input_path: Path) -> str:
         if self.job.output_filename:
-            name = self.job.output_filename.strip()
-            return name
+            # Only a name: the folder is a setting, not part of the request.
+            name = Path(self.job.output_filename.strip().replace('\\', '/')).name
+            if name:
+                return name
         # If input was stored with a version suffix (e.g. foo_v1.mp4), don't carry it into the output name.
         stem = input_path.stem
         m = re.match(r"^(?P<base>.+)_v\d+$", stem)

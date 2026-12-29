@@ -47,7 +47,11 @@ class SystemManagementAdmin:
 def system_management_view(request):
     """View for running system management commands."""
     
-    if not request.user.is_staff:
+    user = request.user
+    may_run = user.has_perm('media_files.change_videofile') or user.has_perm('media_files.change_storagelocation')
+    may_look = may_run or user.has_perm('media_files.view_videofile') or user.has_perm(
+        'media_files.view_storagelocation')
+    if not (may_run if request.method == 'POST' else may_look):
         messages.error(request, _('Permission denied'))
         return redirect('admin:index')
     

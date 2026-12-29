@@ -50,7 +50,7 @@ if [ -d "$BACKUP_DIR" ]; then
         echo ""
         echo "To fix this on the host system, run:"
         echo "  sudo chown -R $CURRENT_UID:$CURRENT_GID $BACKUP_DIR"
-        echo "  sudo chmod -R 755 $BACKUP_DIR"
+        echo "  sudo chmod -R u+rwX,go-rwx $BACKUP_DIR"
         echo ""
         echo "Or if the host user has a different UID, check the UID with:"
         echo "  id -u s-oktools"

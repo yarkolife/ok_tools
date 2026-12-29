@@ -13,6 +13,7 @@ from django.urls import reverse
 from django.utils.dateparse import parse_date
 from django.utils.http import urlencode
 from django.utils.translation import gettext as _
+from planung.permissions import can_read_plans
 from planung.services import program_mail_service as mail
 import json
 import logging
@@ -144,7 +145,7 @@ def program_mail_view(request, admin_site):
         "config_url": _config_url() if request.user.has_perm("planung.change_planungconfig") else "",
         "last_sent": last_sent,
         "log_url": _log_url(request.user),
-        "calendar_url": reverse("admin:calendar_weeks_view"),
+        "calendar_url": reverse("admin:calendar_weeks_view") if can_read_plans(request.user) else "",
         "source_choices": (
             (mail.SOURCE_AUTO, _("Automatic (day plans if filled)")),
             (mail.SOURCE_PLAN, _("Day plans")),

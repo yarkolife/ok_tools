@@ -17,6 +17,7 @@ token stored for Instagram (it needs ``pages_manage_posts``).
 """
 
 from .instagram import InstagramError
+from .tokens import without_tokens
 import logging
 import requests
 
@@ -57,6 +58,7 @@ def _result(response) -> dict:
             or response.text[:300] or f'HTTP {response.status_code}'
         )
         code = error.get('code')
+        message = without_tokens(message)
         raise FacebookError(f'{message} (code {code})' if code else message)
     return data if isinstance(data, dict) else {}
 
@@ -72,7 +74,7 @@ def _request(method: str, url: str, *, params=None, headers=None, files=None,
         else:
             response = requests.get(url, params=params or {}, headers=headers, timeout=timeout)
     except requests.RequestException as exc:
-        raise FacebookError(f'Facebook is not reachable: {exc}') from exc
+        raise FacebookError(f'Facebook is not reachable: {without_tokens(exc)}') from None
     return _result(response)
 
 

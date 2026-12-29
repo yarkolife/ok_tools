@@ -11,13 +11,16 @@ from django.conf import settings
 from django import forms
 from django.contrib import admin
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.db.models import Count
 from django.http import HttpResponse
 from django.shortcuts import render, redirect
 from django.templatetags.static import static
 from django.views.decorators.csrf import csrf_exempt
+from django.views.decorators.http import require_POST
 from django.urls import path, reverse
 from django.utils import timezone
+from django.utils.decorators import method_decorator
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
@@ -35,6 +38,15 @@ from tools.rendering.presets import load_encode_preset
 
 
 logger = logging.getLogger('django')
+
+
+def may_watch_videos(user) -> bool:
+    """Videos are played on the pages of the videos, the licenses and the tools."""
+    return (user.has_perm('media_files.view_videofile')
+            or user.has_perm('media_files.change_videofile')
+            or user.has_perm('licenses.view_license')
+            or user.has_perm('licenses.change_license')
+            or user.has_module_perms('tools'))
 
 
 def _is_archive_protected() -> bool:
@@ -618,11 +630,6 @@ class StorageLocationAdmin(ModelAdmin):
                 name='media_files_storagelocation_scan',
             ),
             path(
-                '<int:storage_id>/scan-options/',
-                self.admin_site.admin_view(self.scan_storage_options_view),
-                name='media_files_storagelocation_scan_options',
-            ),
-            path(
                 '<int:storage_id>/check-mount/',
                 self.admin_site.admin_view(self.check_mount_view),
                 name='media_files_storagelocation_check_mount',
@@ -638,8 +645,6 @@ class StorageLocationAdmin(ModelAdmin):
     def video_count_display(self, obj):
         """Display video count with link and scan button."""
         count = obj.video_count
-        scan_url = reverse('admin:media_files_storagelocation_scan_options', args=[obj.id])
-        
         if count > 0:
             list_url = reverse('admin:media_files_videofile_changelist') + f'?storage_location__id__exact={obj.id}'
             return format_html(
@@ -652,31 +657,33 @@ class StorageLocationAdmin(ModelAdmin):
         )
     video_count_display.short_description = _('Videos')
     
+    def has_scan_permission(self, request):
+        """Reading the storages again: who changes storages or videos."""
+        return self.has_change_permission(request) or request.user.has_perm('media_files.change_videofile')
+
+    @method_decorator(require_POST)
     def scan_storage_view(self, request, storage_id):
         """View to scan a single storage location via Celery task."""
-        from django.shortcuts import redirect
-        from django.contrib import messages
         from django.http import JsonResponse
         from django.urls import reverse
         from django.utils.html import format_html
         
         from media_files.tasks import run_scan_video_storage_task
-        
+
+        if not self.has_scan_permission(request):
+            return JsonResponse(
+                {'success': False, 'message': str(_('You do not have permission to do this.'))}, status=403)
         try:
             storage = StorageLocation.objects.get(id=storage_id)
             
-            # Get scan options from request parameters (both GET and POST)
             scan_options = {'storage_id': storage_id}
-            if request.GET.get('force') or request.POST.get('force'):
-                scan_options['force'] = True
-            if request.GET.get('strict_check') or request.POST.get('strict_check'):
-                scan_options['strict_check'] = True
-            if request.GET.get('skip_metadata') or request.POST.get('skip_metadata'):
-                scan_options['skip_metadata'] = True
-            if request.GET.get('calculate_checksum') or request.POST.get('calculate_checksum'):
-                scan_options['calculate_checksum'] = True
-            if request.GET.get('delete_missing') or request.POST.get('delete_missing'):
-                scan_options['delete_missing'] = True
+            for name in ('force', 'strict_check', 'skip_metadata', 'calculate_checksum', 'delete_missing'):
+                if request.POST.get(name):
+                    scan_options[name] = True
+            if scan_options.get('delete_missing') and not request.user.has_perm('media_files.delete_videofile'):
+                return JsonResponse(
+                    {'success': False, 'message': str(_('You do not have permission to delete videos.'))},
+                    status=403)
             
             # Update storage updated_at to show scan was initiated
             # The date will be updated again when task completes
@@ -702,72 +709,19 @@ class StorageLocationAdmin(ModelAdmin):
                 _("View Task Results")
             )
             
-            # If it's an AJAX request, return JSON
-            if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.method == 'POST':
-                return JsonResponse({
-                    'success': True,
-                    'message': str(success_message),
-                    'task_id': task.id,
-                    'task_results_url': task_results_url
-                })
-            
-            # Otherwise, redirect with message
-            messages.success(request, success_message)
-            
+            return JsonResponse({
+                'success': True,
+                'message': str(success_message),
+                'task_id': task.id,
+                'task_results_url': task_results_url
+            })
         except StorageLocation.DoesNotExist:
             error_message = _('Storage location #{} not found').format(storage_id)
-            if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.method == 'POST':
-                return JsonResponse({'success': False, 'message': error_message})
-            messages.error(request, error_message)
-        except Exception as e:
-            error_message = _('Error queueing scan task: {}').format(str(e))
-            if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.method == 'POST':
-                return JsonResponse({'success': False, 'message': error_message})
-            messages.error(request, error_message)
-        
-        return redirect('admin:media_files_storagelocation_changelist')
-    
-    def scan_storage_options_view(self, request, storage_id):
-        """View to show scan options for a storage location."""
-        from django.shortcuts import render
-        from django.contrib import messages
-        
-        try:
-            storage = StorageLocation.objects.get(id=storage_id)
-        except StorageLocation.DoesNotExist:
-            messages.error(request, _('Storage location #{} not found').format(storage_id))
-            return redirect('admin:media_files_storagelocation_changelist')
-        
-        if request.method == 'POST':
-            # Process scan with options
-            scan_options = {}
-            if request.POST.get('force'):
-                scan_options['force'] = True
-            if request.POST.get('strict_check'):
-                scan_options['strict_check'] = True
-            if request.POST.get('skip_metadata'):
-                scan_options['skip_metadata'] = True
-            if request.POST.get('calculate_checksum'):
-                scan_options['calculate_checksum'] = True
-            if request.POST.get('delete_missing'):
-                scan_options['delete_missing'] = True
-            
-            # Redirect to scan with options as GET parameters
-            from django.urls import reverse
-            from urllib.parse import urlencode
-            scan_url = reverse('admin:media_files_storagelocation_scan', args=[storage_id])
-            if scan_options:
-                scan_url += '?' + urlencode(scan_options)
-            return redirect(scan_url)
-        
-        context = {
-            'storage': storage,
-            'title': _('Scan Options - {}').format(storage.name),
-            'site_header': self.admin_site.site_header,
-            'site_title': self.admin_site.site_title,
-        }
-        return render(request, 'admin/media_files/storagelocation/scan_options.html', context)
-    
+        except Exception:
+            logger.exception('Scan of storage %s could not be queued', storage_id)
+            error_message = str(_('The scan could not be started. The details are in the log of the server.'))
+        return JsonResponse({'success': False, 'message': error_message})
+
     def scan_storage(self, request, queryset):
         """Action to scan selected storage locations via Celery tasks."""
         from django.urls import reverse
@@ -815,6 +769,7 @@ class StorageLocationAdmin(ModelAdmin):
             )
             self.message_user(request, message)
     scan_storage.short_description = _('Scan selected storage locations')
+    scan_storage.allowed_permissions = ('scan',)
     
     def test_connection(self, request, queryset):
         """Action to test connection to storage."""
@@ -1254,7 +1209,7 @@ class VideoFileAdmin(ModelAdmin):
                     numbers=', '.join(str(number) for number in sorted(missing, key=str))), level=messages.WARNING)
         return [job.license.number for job in jobs]
 
-    @admin.action(description=_('Transcode HEVC to H.264 (browser compatible)'))
+    @admin.action(description=_('Transcode HEVC to H.264 (browser compatible)'), permissions=['change'])
     def transcode_hevc_to_h264_action(self, request, queryset):
         """
         Transcode selected HEVC/H.265 videos to H.264 for browser compatibility.
@@ -1305,7 +1260,7 @@ class VideoFileAdmin(ModelAdmin):
             request, undecodable_message(source.filename, tag), level=messages.ERROR)
         return True
 
-    @admin.action(description=_('Render video (default presets)'))
+    @admin.action(description=_('Render video (default presets)'), permissions=['change'])
     def render_default_preset_action(self, request, queryset):
         from media_files.config import get_render_encode_preset
         encode_name = get_render_encode_preset()
@@ -2093,6 +2048,8 @@ class VideoFileAdmin(ModelAdmin):
     
     def video_player_page(self, request, video_id):
         """Display video player page."""
+        if not may_watch_videos(request.user):
+            raise PermissionDenied
         try:
             video = VideoFile.objects.get(id=video_id)
             return render(request, 'admin/video_player.html', {'video': video})
@@ -2100,11 +2057,13 @@ class VideoFileAdmin(ModelAdmin):
             return HttpResponse(_('Video not found'), status=404)
         except Exception as e:
             logger.error(f'Error loading video player: {str(e)}', exc_info=True)
-            return HttpResponse(_('Error: {}').format(str(e)), status=500)
+            return HttpResponse(_('The video could not be opened. The details are in the log of the server.'), status=500)
 
     @csrf_exempt
     def stream_video(self, request, video_id):
         """Stream video file with range support using django-downloadview."""
+        if not may_watch_videos(request.user):
+            raise PermissionDenied
         try:
             video = VideoFile.objects.get(id=video_id)
             
@@ -2151,10 +2110,9 @@ class VideoFileAdmin(ModelAdmin):
             video_file = open(file_path, 'rb')
             
             # Create FileResponse with range support
-            response = FileResponse(video_file, content_type=content_type)
-            response['Content-Disposition'] = f'inline; filename="{video.filename}"'
+            response = FileResponse(video_file, content_type=content_type, filename=video.filename)
             response['Accept-Ranges'] = 'bytes'
-            response['Cache-Control'] = 'public, max-age=86400'  # Cache for 24 hours
+            response['Cache-Control'] = 'private, max-age=86400'  # 24 hours, only in the browser of this person
             response['X-Accel-Buffering'] = 'no'  # Disable nginx buffering
             
             # Handle Range requests for video streaming
@@ -2180,7 +2138,7 @@ class VideoFileAdmin(ModelAdmin):
             return HttpResponse(_('Video not found'), status=404)
         except Exception as e:
             logger.error(f'Error streaming video: {str(e)}', exc_info=True)
-            return HttpResponse(_('Error: {}').format(str(e)), status=500)
+            return HttpResponse(_('The video could not be opened. The details are in the log of the server.'), status=500)
     
     def copy_to_playout_action(self, request, queryset):
         """Action to copy selected videos to playout."""
@@ -2229,6 +2187,7 @@ class VideoFileAdmin(ModelAdmin):
                 level='warning'
             )
     copy_to_playout_action.short_description = _('Copy to playout storage')
+    copy_to_playout_action.allowed_permissions = ('change',)
     
     def update_metadata_action(self, request, queryset):
         """Action to update metadata for selected videos."""
@@ -2278,6 +2237,7 @@ class VideoFileAdmin(ModelAdmin):
         if error_count > 0:
             self.message_user(request, _('%(count)s error(s) occurred.') % {'count': error_count}, level='error')
     update_metadata_action.short_description = _('Update metadata')
+    update_metadata_action.allowed_permissions = ('change',)
     
     def verify_integrity_action(self, request, queryset):
         """Action to verify file integrity."""
@@ -2309,8 +2269,9 @@ class VideoFileAdmin(ModelAdmin):
         if error_count > 0:
             self.message_user(request, _('%(count)s video(s) failed the check.') % {'count': error_count}, level='error')
     verify_integrity_action.short_description = _('Verify file integrity')
+    verify_integrity_action.allowed_permissions = ('change',)
     
-    @admin.action(description=_('Mark selected as primary version'))
+    @admin.action(description=_('Mark selected as primary version'), permissions=['change'])
     def mark_as_primary_action(self, request, queryset):
         """Mark selected videos as primary (manual override)."""
         # Group by number
@@ -2840,7 +2801,7 @@ class VideoFileAdmin(ModelAdmin):
                 level='info'
             )
     
-    @admin.action(description=_('Move to archive storage'))
+    @admin.action(description=_('Move to archive storage'), permissions=['change'])
     def move_to_archive_action(self, request, queryset):
         """Move selected videos to archive storage."""
         from .utils import move_video_to_archive, has_system_attributes, is_file_in_use
@@ -3639,7 +3600,11 @@ class CoverOverlayAdmin(CoverFeatureGateMixin, ModelAdmin):
         if not os.path.isfile(image_path):
             raise Http404
         content_type = mimetypes.guess_type(image_path)[0] or 'application/octet-stream'
-        return FileResponse(open(image_path, 'rb'), content_type=content_type)
+        response = FileResponse(open(image_path, 'rb'), content_type=content_type)
+        # An SVG opened on its own could run scripts with the rights of the session.
+        response['Content-Security-Policy'] = "default-src 'none'; style-src 'unsafe-inline'; img-src data:; sandbox"
+        response['X-Content-Type-Options'] = 'nosniff'
+        return response
 
     @admin.display(description=_('Preview picture'))
     def preview(self, obj):

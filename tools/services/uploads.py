@@ -10,6 +10,15 @@ from tools.models import ToolsConfig
 
 IMAGE_EXTENSIONS = ('jpg', 'jpeg', 'png')
 
+# What the sound tool accepts: uploads land below /media/, so nothing a browser
+# would show as a page.
+SOUND_EXTENSIONS = (
+    '3gp', 'asf', 'avi', 'dv', 'flv', 'm2ts', 'm4v', 'mkv', 'mov', 'mp4', 'mpeg', 'mpg', 'mts', 'mxf',
+    'ogv', 'ts', 'vob', 'webm', 'wmv',
+    'aac', 'ac3', 'aif', 'aiff', 'amr', 'caf', 'eac3', 'flac', 'm4a', 'mka', 'mp2', 'mp3', 'oga', 'ogg',
+    'opus', 'w64', 'wav', 'weba', 'wma',
+)
+
 
 def _supported(model) -> set[str]:
     """Extensions the slideshow generator can read, from the file field."""
@@ -43,6 +52,16 @@ def check_upload_size(file, config: ToolsConfig) -> None:
     if limit and limit > 0 and (file.size or 0) > limit * 1024 * 1024:
         raise ValidationError(
             _('The file is larger than the allowed %(limit)s MB.') % {'limit': limit})
+
+
+def check_sound_upload(file, config: ToolsConfig) -> None:
+    """Refuse everything that is not a video or audio file, by name and content."""
+    check_upload(file, list(SOUND_EXTENSIONS), config)
+    start = file.read(512)
+    file.seek(0)
+    # A page or an SVG with the name of a video; no media format starts like this.
+    if start.lstrip(b'\xef\xbb\xbf\xff\xfe \t\r\n\0').startswith(b'<'):
+        raise ValidationError(_('The file is not a video or audio file.'))
 
 
 def check_upload(file, extensions: list[str], config: ToolsConfig) -> None:

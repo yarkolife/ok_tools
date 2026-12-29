@@ -6,6 +6,7 @@ from licenses.media_types import is_image_filename
 from licenses.models import LicensesConfig
 from licenses.models import NextcloudVideoFile
 from unittest import mock
+import json
 import pytest
 
 
@@ -146,8 +147,8 @@ def test_confirm_upload_accepts_photo_for_screen_board(
 
     service = mock.MagicMock()
     service.verify_uploaded_file.return_value = {
-        'file_path': 'Videos/board.jpg',
-        'file_url': 'https://cloud.example.com/Videos/board.jpg',
+        'file_path': 'Videos/1_board.jpg',
+        'file_url': 'https://cloud.example.com/Videos/1_board.jpg',
         'size': 1234,
     }
 
@@ -160,14 +161,14 @@ def test_confirm_upload_accepts_photo_for_screen_board(
         with django_capture_on_commit_callbacks(execute=True):
             response = client.post(
                 f'/licenses/{license.pk}/confirm-upload/',
-                data='{"filename": "board.jpg"}',
+                data=json.dumps({'filename': f'{license.number}_board.jpg'}),
                 content_type='application/json',
             )
 
     assert response.status_code == 200, response.content
     assert response.json()['success'] is True
     uploaded = NextcloudVideoFile.objects.get(license=license)
-    assert uploaded.filename == 'board.jpg'
+    assert uploaded.filename == f'{license.number}_board.jpg'
     assert uploaded.is_image
 
 
@@ -333,3 +334,40 @@ def test_admin_download_button_forces_a_new_download(
 
     service.download_file.assert_called_once()
     assert result == str(tmp_path / f'{license.number}_video.mp4')
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize('name', [
+    '{other}_video.mp4', '../{own}_video.mp4', '{own}_../../secret.mp4', 'video.mp4', '{own}1_video.mp4'])
+def test_confirm_upload_takes_only_files_of_the_license(license, client, settings, name):
+    """The upload folder is shared: nobody claims the file of another license."""
+    settings.NEXTCLOUD_ENABLED = True
+    client.force_login(license.profile.okuser)
+    filename = name.format(own=license.number, other=license.number + 1)
+
+    with mock.patch('licenses.services.nextcloud_service.NextcloudService') as service:
+        response = client.post(
+            f'/licenses/{license.pk}/confirm-upload/',
+            data=json.dumps({'filename': filename}), content_type='application/json')
+
+    assert response.status_code == 400
+    assert not service.called
+    assert not NextcloudVideoFile.objects.filter(license=license).exists()
+
+
+@pytest.mark.django_db
+def test_confirm_upload_can_be_repeated_after_an_error(license, client, settings):
+    """The cloud did not know the file yet: the same page may ask again."""
+    settings.NEXTCLOUD_ENABLED = True
+    client.force_login(license.profile.okuser)
+    service = mock.MagicMock()
+    service.verify_uploaded_file.side_effect = [
+        None, {'file_path': 'Videos/a', 'file_url': 'https://cloud.example.com/a', 'size': 1}]
+    data = json.dumps({'filename': f'{license.number}_Mein_Film.v2.mp4', 'session_id': 'x'})
+
+    with mock.patch('licenses.services.nextcloud_service.NextcloudService', return_value=service), \
+            mock.patch('licenses.tasks.download_nextcloud_video_file_to_storage.delay'):
+        codes = [client.post(f'/licenses/{license.pk}/confirm-upload/', data=data,
+                             content_type='application/json').status_code for _ in range(2)]
+
+    assert codes == [400, 200]

@@ -25,7 +25,7 @@ from .services import user_pictures
 from .services.audio_normalizer import AudioNormalizerService, load_audio_presets
 from .services.jobs import start_sound
 from .services.uploads import allowed_media_extensions
-from .services.uploads import check_upload, check_upload_size
+from .services.uploads import check_sound_upload, check_upload, check_upload_size
 from .services.audio_waveform import WaveformError, load_or_generate_waveform
 
 logger = logging.getLogger('django')
@@ -661,7 +661,7 @@ class CreateAudioNormalizeJobView(APIView):
             return Response({'error': _('No file provided')}, status=status.HTTP_400_BAD_REQUEST)
         if file:
             try:
-                check_upload_size(file, config)
+                check_sound_upload(file, config)
             except ValidationError as e:
                 return Response({'error': ' '.join(e.messages)}, status=status.HTTP_400_BAD_REQUEST)
 

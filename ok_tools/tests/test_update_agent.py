@@ -169,7 +169,7 @@ def test__update_agent__empty_key_file_in_release_keeps_trusted_keys(setup):
     assert setup.agent.signers.read_text() == trusted
 
 
-@pytest.mark.parametrize('case', ['stranger', 'unsigned', 'older', 'dirty'])
+@pytest.mark.parametrize('case', ['stranger', 'unsigned', 'older', 'dirty', 'renamed', 'wrong version'])
 def test__update_agent__refuses_without_touching_anything(setup, case):
     if case == 'stranger':
         _new_release(setup, key='stranger')
@@ -182,6 +182,12 @@ def test__update_agent__refuses_without_touching_anything(setup, case):
         tag = 'stable-v1.1.0'
     elif case == 'older':
         tag = 'stable-v1.0.0'
+    elif case == 'renamed':  # an old signed release under a higher number
+        _git(setup.project, 'update-ref', 'refs/tags/stable-v1.1.0', 'refs/tags/stable-v1.0.0')
+        tag = 'stable-v1.1.0'
+    elif case == 'wrong version':
+        setup.sign('stable-v1.1.0')
+        tag = 'stable-v1.1.0'
     else:
         _new_release(setup)
         (setup.project / 'CHANGES.md').write_text('changed on the server\n')

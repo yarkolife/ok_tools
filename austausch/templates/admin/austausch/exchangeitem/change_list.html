@@ -14,6 +14,23 @@
 {% block extrahead %}
 {{ block.super }}
 <script>
+function importExchangeItem(url) {
+    if (!confirm('{% trans "Import this item?" %}')) {
+        return false;
+    }
+    fetch(url, { method: 'POST', headers: { 'X-CSRFToken': '{{ csrf_token }}' } })
+    .then(response => response.json())
+    .then(data => {
+        if (data.status === 'success' || data.status === 'already_imported') {
+            location.reload();
+        } else {
+            alert('{% trans "Import failed: " %}' + (data.error || data.detail || '{% trans "Unknown error" %}'));
+        }
+    })
+    .catch(() => alert('{% trans "Import failed. Please try again." %}'));
+    return false;
+}
+
 function importSelectedFromList() {
     const selected = document.querySelectorAll('#result_list input[type="checkbox"]:checked');
     const itemIds = Array.from(selected).map(cb => {

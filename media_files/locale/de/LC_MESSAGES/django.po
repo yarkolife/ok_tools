@@ -136,14 +136,6 @@ msgstr "Aufgabenergebnisse anzeigen"
 msgid "Storage location #{} not found"
 msgstr "Speicherort #{} nicht gefunden"
 
-#: media_files/admin.py:510
-msgid "Error queueing scan task: {}"
-msgstr "Fehler beim Einreihen der Scan-Aufgabe: {}"
-
-#: media_files/admin.py:552
-msgid "Scan Options - {}"
-msgstr "Scan-Optionen - {}"
-
 #: media_files/admin.py:573
 msgid "Error queueing scan task for {}: {}"
 msgstr "Fehler beim Einreihen der Scan-Aufgabe für {}: {}"
@@ -4531,3 +4523,16 @@ msgstr "Der Hinweis wird wieder gezeigt."
 
 msgid "Job cancelled"
 msgstr "Abgebrochen"
+
+msgid "You do not have permission to do this."
+msgstr "Du hast dafür nicht die nötigen Rechte."
+
+#, python-format
+msgid "%(path)s is not in a directory the server allows (%(roots)s). An administrator of the server adds more in /etc/oktools/storage-roots."
+msgstr "%(path)s liegt in keinem Verzeichnis, das der Server erlaubt (%(roots)s). Weitere trägt ein Administrator des Servers in /etc/oktools/storage-roots ein."
+
+msgid "The scan could not be started. The details are in the log of the server."
+msgstr "Der Scan konnte nicht gestartet werden. Einzelheiten stehen im Protokoll des Servers."
+
+msgid "The video could not be opened. The details are in the log of the server."
+msgstr "Das Video konnte nicht geöffnet werden. Einzelheiten stehen im Protokoll des Servers."

@@ -150,12 +150,16 @@ server {
         alias /var/www/media/;
         expires 7d;
         add_header Cache-Control "public";
+        # Uploaded files: never run a script from here on this site's origin.
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Content-Security-Policy "script-src 'none'" always;
     }
 
     # Video streaming with range support
     location ~ ^/admin/media_files/videofile/\d+/stream/ {
         proxy_pass http://$django_upstream$request_uri;
         proxy_set_header Host $proxy_host;
+        proxy_set_header X-Forwarded-Host $proxy_host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
@@ -175,9 +179,10 @@ server {
         proxy_http_version 1.1;
     }
 
-    # Prometheus metrics: never public. django_prometheus adds no access
-    # control of its own, and the payload lists every named URL pattern in the
-    # app plus per-model operation counters - a ready-made map for an attacker.
+    # Prometheus metrics: never public. The payload lists every named URL
+    # pattern in the app plus per-model operation counters - a ready-made map
+    # for an attacker. The app itself wants PROMETHEUS_TOKEN (.env) as
+    # "Authorization: Bearer ..." or a superuser; this is the second lock.
     # Widen the allow list to your monitoring host if it is not on a private net.
     location /prometheus/ {
         allow 127.0.0.1;
@@ -188,6 +193,7 @@ server {
 
         proxy_pass http://$django_upstream$request_uri;
         proxy_set_header Host $proxy_host;
+        proxy_set_header X-Forwarded-Host $proxy_host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
@@ -198,6 +204,7 @@ server {
         limit_req zone=api burst=10 nodelay;
         proxy_pass http://$django_upstream$request_uri;
         proxy_set_header Host $proxy_host;
+        proxy_set_header X-Forwarded-Host $proxy_host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
@@ -208,6 +215,7 @@ server {
         limit_req zone=login burst=3 nodelay;
         proxy_pass http://$django_upstream$request_uri;
         proxy_set_header Host $proxy_host;
+        proxy_set_header X-Forwarded-Host $proxy_host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;
@@ -217,6 +225,7 @@ server {
     location / {
         proxy_pass http://$django_upstream$request_uri;
         proxy_set_header Host $proxy_host;
+        proxy_set_header X-Forwarded-Host $proxy_host;
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
         proxy_set_header X-Forwarded-Proto $scheme;

@@ -5,6 +5,7 @@ import logging
 from datetime import datetime
 from django.core.management.base import BaseCommand, CommandError
 from django.conf import settings
+import glob
 import gzip
 
 
@@ -40,7 +41,9 @@ class Command(BaseCommand):
 
         # Create output directory if it doesn't exist
         output_dir = options['output_dir']
-        os.makedirs(output_dir, exist_ok=True)
+        # The dump holds all member data: files 0600, the backup directory 0700.
+        os.makedirs(output_dir, mode=0o700, exist_ok=True)
+        self._protect(output_dir)
 
         # Check if output directory is writable
         if not os.access(output_dir, os.W_OK):
@@ -96,7 +99,8 @@ class Command(BaseCommand):
                 env=env,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
-                text=True
+                text=True,
+                umask=0o077,
             )
 
             if result.returncode != 0:
@@ -117,7 +121,8 @@ class Command(BaseCommand):
                 self.stdout.write(f'Compressing backup: {compressed_path}')
                 
                 with open(backup_path, 'rb') as f_in:
-                    with gzip.open(compressed_path, 'wb') as f_out:
+                    with open(compressed_path, 'wb', opener=self._private) as raw, \
+                            gzip.open(raw, 'wb') as f_out:
                         f_out.writelines(f_in)
                 
                 # Remove the uncompressed file
@@ -145,6 +150,25 @@ class Command(BaseCommand):
             logger.error(f'An error occurred during backup: {str(e)}')
             raise CommandError(f'An error occurred during backup: {str(e)}')
     
+    @staticmethod
+    def _private(path, flags):
+        return os.open(path, flags, 0o600)
+
+    @staticmethod
+    def _protect(output_dir):
+        """Close the configured backup directory and older dumps to others."""
+        configured = getattr(settings, 'BACKUP_DIR', './backups')
+        if os.path.realpath(output_dir) != os.path.realpath(configured):
+            return  # a directory given by hand may serve other purposes
+        paths = [(output_dir, 0o700)]
+        paths += [(path, 0o600) for path in glob.glob(os.path.join(output_dir, 'backup-*.sql*'))]
+        for path, mode in paths:
+            try:
+                if os.stat(path).st_uid == os.geteuid():
+                    os.chmod(path, mode)
+            except OSError as e:
+                logging.getLogger(__name__).warning(f'Could not restrict {path}: {e}')
+
     def _fix_file_ownership(self, file_path, directory_path):
         """
         Fix file ownership to match the directory owner.

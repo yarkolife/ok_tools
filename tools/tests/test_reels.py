@@ -600,8 +600,10 @@ def test_license_says_how_far_the_reel_is(broadcast, video, staff, folder):
 
 
 def test_plan_takes_no_length_from_a_reel(broadcast, config, staff, client):
+    from django.contrib.auth.models import Permission
     from planung.services.plan_service import enrich_plan_items
 
+    staff.user_permissions.add(Permission.objects.get(codename='view_tagesplan'))
     def length():
         return client.get(reverse('get_license_by_number', args=[19082])).json()['duration_seconds']
 

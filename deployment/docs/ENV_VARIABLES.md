@@ -25,6 +25,7 @@ This document provides comprehensive reference for all environment variables use
 - [Celery Beat Schedules](#celery-beat-schedules)
 - [Logging Configuration](#logging-configuration)
 - [Backup Configuration](#backup-configuration)
+- [Access Configuration](#access-configuration)
 - [Gunicorn Configuration](#gunicorn-configuration)
 - [System Configuration](#system-configuration)
 - [Backward Compatibility](#backward-compatibility)
@@ -891,7 +892,26 @@ All Celery Beat schedule variables use standard cron format: `minute hour day mo
 - **Required:** No
 - **Default:** `backups/`
 - **Example:** `BACKUP_DIR=/var/backups/oktools/`
-- **Notes:** Must be writable by the application
+- **Notes:** Must be writable by the application; the nightly dump sets it to 0700 and its files to 0600
+
+---
+
+## Access Configuration
+
+### WEB_BIND_ADDRESS
+- **Description:** Address of the server on which port 8010 is published (only `docker-compose.production.no-nginx.yml`)
+- **Type:** String
+- **Required:** No
+- **Default:** `0.0.0.0`
+- **Example:** `WEB_BIND_ADDRESS=127.0.0.1`
+- **Notes:** Recommended: `127.0.0.1` with a proxy on the same server, the LAN address with a proxy on another host (see "Without nginx" in `deployment/README.md`)
+
+### PROMETHEUS_TOKEN
+- **Description:** Token a Prometheus scraper sends as `Authorization: Bearer <token>` to `/prometheus/metrics`
+- **Type:** String
+- **Required:** No
+- **Default:** empty (only superusers see the metrics)
+- **Example:** `PROMETHEUS_TOKEN=` followed by the output of `openssl rand -hex 32`
 
 ---
 

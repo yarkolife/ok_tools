@@ -13,7 +13,7 @@ from licenses.services import signing
 import pytest
 
 
-SVG = '<svg xmlns="http://www.w3.org/2000/svg"><path d="M1 1 L2 2"/></svg>'
+SVG = '<svg xmlns="http://www.w3.org/2000/svg"><path d="M1 1 L2 2" /></svg>'
 PAYLOAD = {
     'signature_svg': SVG,
     'signature_points': '[{"points": [{"x": 1, "y": 1, "time": 1, "pressure": 0.3}]}]',

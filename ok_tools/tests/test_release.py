@@ -162,11 +162,39 @@ def test__release__only_tags_signed_by_a_release_key_pass(repo, tmp_path):
         _git(repo, '-c', 'gpg.format=ssh', '-c', f'user.signingkey={keys / key}',
              'tag', '-s', tag, '-m', tag)
 
-    sign('v1.0.1', 'release')
-    release.verify('v1.0.1')
+    sign('stable-v1.0.0', 'release')
+    release.verify('stable-v1.0.0')
 
     sign('v1.0.2', 'stranger')
     with pytest.raises(release.ReleaseError, match='not valid'):
         release.verify('v1.0.2')
     with pytest.raises(release.ReleaseError, match='not valid'):
         release.verify('v1.0.0')  # not signed at all
+
+
+@pytest.mark.skipif(not shutil.which('ssh-keygen'), reason='needs ssh-keygen')
+def test__release__signature_of_another_tag_or_version_is_refused(repo, tmp_path):
+    """A signed tag under another name would sell an old release as a new one."""
+    release = _release(repo)
+    key = tmp_path / 'release'
+    subprocess.run(['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-f', str(key)], check=True)
+    signers = repo / 'deployment' / 'release-keys'
+    signers.mkdir(parents=True)
+    (signers / 'allowed_signers').write_text(f'max@example.com {key.with_suffix(".pub").read_text()}')
+
+    def sign(tag):
+        _git(repo, '-c', 'gpg.format=ssh', '-c', f'user.signingkey={key}', 'tag', '-s', tag, '-m', tag)
+
+    version = _git(repo, 'show', 'HEAD:ok_tools/version.py').split("'")[1]
+    _git(repo, 'tag', '-d', f'v{version}') if f'v{version}' in _git(repo, 'tag').split() else None
+    sign(f'v{version}')
+    sign(f'stable-v{version}')
+    release.verify(f'v{version}')
+    release.verify(f'stable-v{version}')
+
+    _git(repo, 'update-ref', 'refs/tags/stable-v9.9.9', f'refs/tags/stable-v{version}')
+    with pytest.raises(release.ReleaseError, match='another tag'):
+        release.verify('stable-v9.9.9')
+    sign('v9.9.8')
+    with pytest.raises(release.ReleaseError, match='contains version'):
+        release.verify('v9.9.8')

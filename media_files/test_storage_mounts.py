@@ -410,3 +410,96 @@ def test__storage_agent_script__share_that_stopped_answering(tmp_path, monkeypat
     state = {}
     agent.reconcile([st], state, {})  # must not raise
     assert state['storages']['nas']['applied_version'] == 1
+
+
+@pytest.fixture
+def host(tmp_path, monkeypatch):
+    """The agent on a server where only <tmp>/mnt is allowed."""
+    agent = _agent()
+    for name in ('mnt', 'home', 'units', 'volumes'):
+        (tmp_path / name).mkdir()
+    monkeypatch.setattr(agent, 'DEFAULT_ROOTS', (str(tmp_path / 'mnt'),))
+    monkeypatch.setattr(agent, 'ROOTS_FILE', tmp_path / 'etc' / 'storage-roots')
+    monkeypatch.setattr(agent, 'UNIT_DIR', tmp_path / 'units')
+    monkeypatch.setattr(agent, 'VOLUMES', tmp_path / 'volumes')
+    monkeypatch.setattr(agent, 'CRED_DIR', tmp_path / 'cred')
+    monkeypatch.setattr(agent, 'LOG', tmp_path / 'agent.log')
+    agent.tmp = tmp_path
+    return agent
+
+
+def test__storage_agent_script__local_directory_only_below_allowed_roots(host):
+    disk = host.tmp / 'mnt' / 'disk'
+    disk.mkdir()
+    assert host.local_source(str(disk)) == str(disk)
+    (host.tmp / 'mnt' / 'link').symlink_to(host.tmp / 'home')
+    (host.tmp / 'mnt-other').mkdir()
+    for path in ('/', '/etc', str(host.tmp / 'home'), str(host.tmp / 'mnt' / 'link'),
+                 str(host.tmp / 'mnt' / '..' / 'home'), str(host.tmp / 'mnt-other'), str(host.VOLUMES)):
+        with pytest.raises(ValueError):
+            host.local_source(path)
+        with pytest.raises(ValueError):
+            host.render({'slug': 'x', 'kind': 'local', 'remote': path}, None, {})
+
+
+def test__storage_agent_script__more_roots_only_from_a_file_of_root(host):
+    home = str(host.tmp / 'home')
+    host.ROOTS_FILE.parent.mkdir()
+    host.ROOTS_FILE.write_text(f'# comment\n{home}\n/\nrelative\n')
+    host.ROOTS_FILE.chmod(0o666)
+    assert home not in host.allowed_roots()  # anybody could have written it
+    host.ROOTS_FILE.chmod(0o644)
+    import os
+    if os.geteuid() == 0:
+        assert home in host.allowed_roots()
+        assert host.local_source(home) == home
+        assert '/' not in host.allowed_roots()
+
+
+def test__storage_agent_script__update_keeps_directories_in_use(host):
+    home = str(host.tmp / 'home')
+    (host.UNIT_DIR / 'srv-a.mount').write_text(
+        f'{host.MARKER}\n[Mount]\nWhat={home}\nWhere={host.VOLUMES}/a\nType=none\nOptions=bind\n')
+    host.keep_existing_roots()
+    assert home in host.ROOTS_FILE.read_text().splitlines()
+    assert oct(host.ROOTS_FILE.stat().st_mode & 0o777) == '0o644'
+    host.ROOTS_FILE.write_text('# mine\n')
+    host.keep_existing_roots()  # never overwritten
+    assert host.ROOTS_FILE.read_text() == '# mine\n'
+
+
+def test__storage_agent_script__refused_directory_is_not_mounted_and_said(host, monkeypatch):
+    calls = []
+
+    def fake_run(cmd, timeout=60):
+        calls.append(cmd)
+        if cmd[0] == 'systemd-escape':
+            return 0, 'srv-oktools-volumes-' + Path(cmd[-1]).name + '.mount'
+        return (0, 'inactive') if cmd[:2] == ['systemctl', 'is-active'] else (0, '')
+
+    monkeypatch.setattr(host, 'run', fake_run)
+    state = {}
+    host.reconcile([{'id': 1, 'slug': 'etc', 'name': 'Etc', 'kind': 'local', 'remote': '/etc',
+                     'enabled': True, 'config_version': 1}], state, {})
+    assert not list(host.UNIT_DIR.iterdir())
+    assert not [c for c in calls if c[:2] == ['systemctl', 'restart']]
+    assert 'freigegeben' in state['storages']['etc']['config_error']
+
+
+@pytest.mark.django_db
+def test__storage_mounts__form_hints_at_directories_the_server_refuses():
+    from django.core.exceptions import ValidationError
+    from unittest.mock import patch
+
+    def clean(path):
+        storage_mounts.clean_mount(StorageLocation(
+            name='Platte', storage_type='CUSTOM', mount_kind='local', mount_location=path))
+
+    clean('/mnt/disk')
+    with pytest.raises(ValidationError, match='storage-roots'):
+        clean('/opt/disk')
+    with patch('media_files.storage_mounts.agent_report') as report:
+        report.return_value.report = {'local_roots': ['/data']}
+        clean('/data/disk')
+        with pytest.raises(ValidationError):
+            clean('/database')

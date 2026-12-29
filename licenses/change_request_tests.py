@@ -20,7 +20,7 @@ import pytest
 
 pytestmark = pytest.mark.django_db
 
-SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path d="M1 1L{} 8"/></svg>'
+SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 9 9"><path d="M1 1L{} 8" /></svg>'
 PNG = 'data:image/png;base64,iVBORw0KGgo='
 SIGNED = {
     'signature': PNG, 'signature_svg': SVG.format(8), 'signature_method': 'touch',

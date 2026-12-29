@@ -1,4 +1,5 @@
 from datetime import timedelta
+from django.contrib.auth.models import Permission
 from django.test import override_settings
 from django.urls import reverse
 from licenses.models import License
@@ -17,6 +18,7 @@ def staff_user(user):
     """Upgrade default user fixture to staff user for admin-protected endpoints."""
     user.is_staff = True
     user.save(update_fields=["is_staff"])
+    user.user_permissions.add(Permission.objects.get(codename="change_tagesplan"))
     return user
 
 

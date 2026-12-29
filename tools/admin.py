@@ -668,7 +668,7 @@ class ReelPostAdmin(InstagramOnlyMixin, ModelAdmin):
             self.message_user(request, _('Only reels published on Instagram and not on Facebook yet '
                                          'can be sent to Facebook.'), level=messages.WARNING)
 
-    @admin.action(description=_('Back to draft'))
+    @admin.action(permissions=['change'], description=_('Back to draft'))
     def back_to_draft_action(self, request, queryset):
         from .reel_posts import back_to_draft
         count = 0

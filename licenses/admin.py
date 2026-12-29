@@ -15,16 +15,19 @@ from .widgets import TagsInputWidget
 from django import forms
 from django.contrib import admin
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.db.models import Count
 from django.db.models import Q
 from django.http import HttpResponseRedirect
 from django.shortcuts import get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.decorators import method_decorator
 from django.utils.html import format_html
 from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext as _p
+from django.views.decorators.http import require_POST
 from import_export import resources
 from import_export.fields import Field
 from ok_tools.admin_base import ExportForm
@@ -834,6 +837,7 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
         extra_context = extra_context or {}
         from django.urls import reverse
         extra_context['import_json_url'] = reverse('admin:licenses_license_import_json')
+        extra_context['has_change_permission'] = self.has_change_permission(request)
         return super().changelist_view(request, extra_context=extra_context)
 
     search_fields = [
@@ -1030,8 +1034,10 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
                 search_url = reverse('admin:licenses_license_search_video', args=[obj.id])
                 return format_html(
                     '<span class="ok-muted"><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="16" height="16" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: text-bottom;"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg> {}</span><br>'
-                    '<a href="{}" class="ok-btn">'
-                    '<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="16" height="16" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: text-bottom;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg> {}</a>',
+                    # Posts with the form of licenses_change_form_edit.html, not
+                    # with the change form around it.
+                    '<button type="submit" form="ok-post-action" formaction="{}" class="ok-btn">'
+                    '<svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="16" height="16" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: text-bottom;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg> {}</button>',
                     _('No video file found'),
                     search_url,
                     _('Search for Video')
@@ -1053,8 +1059,8 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
             return format_html(
                 '<a href="{}" target="_blank" rel="noopener">{}</a><br>'
                 '<div class="ok-btn-row">'
-                '<a class="ok-btn ok-btn--secondary" href="{}">{}</a>'
-                '<a class="ok-btn ok-btn--secondary" href="{}">{}</a>'
+                '<button type="submit" form="ok-post-action" formaction="{}" class="ok-btn ok-btn--secondary">{}</button>'
+                '<button type="submit" form="ok-post-action" formaction="{}" class="ok-btn ok-btn--secondary">{}</button>'
                 '</div>',
                 obj.mediathek_url,
                 obj.mediathek_url,
@@ -1067,7 +1073,7 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
         return format_html(
             '<span class="ok-muted">{}</span><br>'
             '<div class="ok-btn-row">'
-            '<a class="ok-btn ok-btn--secondary" href="{}">{}</a>'
+            '<button type="submit" form="ok-post-action" formaction="{}" class="ok-btn ok-btn--secondary">{}</button>'
             '</div>',
             _('No mediathek URL set'),
             refresh_url,
@@ -1352,7 +1358,7 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
         """Set a custom filter name for created_at DateTimeRangeFilter."""
         return _('Created at')
 
-    @admin.action(description=_('Confirm selected Licenses'))
+    @admin.action(permissions=['change'], description=_('Confirm selected Licenses'))
     def confirm(self, request, queryset):
         """Confirm all selected profiles."""
         updated = self._set_confirmed(request, queryset, True)
@@ -1362,7 +1368,7 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
             updated
         ) % updated, messages.SUCCESS)
 
-    @admin.action(description=_('Unconfirm selected Licenses'))
+    @admin.action(permissions=['change'], description=_('Unconfirm selected Licenses'))
     def unconfirm(self, request, queryset):
         """Unconfirm all selected profiles."""
         updated = self._set_confirmed(request, queryset, False)
@@ -1372,7 +1378,7 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
             updated
         ) % updated, messages.SUCCESS)
 
-    @admin.action(description=_('Generate cover image (again)'))
+    @admin.action(permissions=['change'], description=_('Generate cover image (again)'))
     def generate_cover_action(self, request, queryset):
         """Generate cover images for the selected licenses."""
         from media_files.covers.config import get_cover_config
@@ -1453,7 +1459,7 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
         stamp = timezone.localtime().strftime('%Y%m%d_%H%M')
         return FileResponse(buffer, filename=f'Freistellungen_{stamp}.zip', as_attachment=True)
 
-    @admin.action(description=_('Create a copy of selected licenses'))
+    @admin.action(permissions=['add'], description=_('Create a copy of selected licenses'))
     def duplicate_license(self, request, queryset):
         """Create a copy of selected licenses."""
         from .models import License
@@ -1671,6 +1677,12 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
         ]
         return custom_urls + urls
 
+    @staticmethod
+    def _require(allowed):
+        """admin_view only checks for staff; the views here check the right."""
+        if not allowed:
+            raise PermissionDenied
+
     def cover_image_view(self, request, number, kind, idx):
         """Stream a candidate/frame image from disk (works outside MEDIA_ROOT)."""
         from django.http import FileResponse
@@ -1682,6 +1694,7 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
 
         if not self._cover_enabled():
             raise Http404
+        self._require(self.has_view_permission(request))
         output_dir = get_cover_config().output_dir
         if kind == 'frame':
             path = os.path.join(frames_dir(output_dir, number), f'f{idx}.jpg')
@@ -1713,6 +1726,7 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
 
         if not self._cover_enabled():
             raise Http404
+        self._require(self.has_view_permission(request))
         try:
             seconds = float(request.GET.get('t', 0))
         except (TypeError, ValueError):
@@ -1728,7 +1742,7 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
         image.save(response, format='JPEG', quality=80)
         return response
 
-    @admin.action(description=_('Generate and choose cover variants…'))
+    @admin.action(permissions=['change'], description=_('Generate and choose cover variants…'))
     def pick_cover_variant_action(self, request, queryset):
         """Generate overlay variants for one license, then open the gallery."""
         from django.shortcuts import redirect
@@ -1768,6 +1782,8 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
         import os
         import re
 
+        self._require(self.has_change_permission(request) if request.method == 'POST'
+                      else self.has_view_permission(request))
         if not self._cover_enabled():
             self.message_user(
                 request, _('Cover generation is switched off.'), messages.WARNING)
@@ -2004,12 +2020,14 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
                 {'success': False, 'error': str(_('Signing session is not active.'))}, status=400)
         return JsonResponse({'success': True})
 
+    @method_decorator(require_POST)
     def refresh_mediathek_view(self, request, license_id):
         """Queue mediathek URL refresh for one license from admin change view."""
         from .tasks import refresh_license_mediathek_url
         from django.shortcuts import redirect
 
         license_obj = get_object_or_404(License, pk=license_id)
+        self._require(self.has_change_permission(request, license_obj))
         refresh_license_mediathek_url.delay(
             int(license_obj.number),
             force=True,
@@ -2024,11 +2042,13 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
         )
         return redirect('admin:licenses_license_change', license_id)
 
+    @method_decorator(require_POST)
     def clear_mediathek_view(self, request, license_id):
         """Clear mediathek URL for one license from admin change view."""
         from django.shortcuts import redirect
 
         license_obj = get_object_or_404(License, pk=license_id)
+        self._require(self.has_change_permission(request, license_obj))
         license_obj.mediathek_url = None
         license_obj.mediathek_url_updated_at = timezone.now()
         license_obj.save(update_fields=['mediathek_url', 'mediathek_url_updated_at'])
@@ -2049,6 +2069,7 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
         from django.shortcuts import render
         from django.utils import timezone
 
+        self._require(self.has_change_permission(request))
         if request.method == 'POST':
             form = MediathekRescanPeriodForm(request.POST)
             if form.is_valid():
@@ -2086,6 +2107,7 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
         }
         return render(request, 'admin/licenses/rescan_mediathek.html', context)
     
+    @method_decorator(require_POST)
     def search_video_view(self, request, license_id):
         """Search for video matching this license number."""
         from django.contrib import messages
@@ -2093,7 +2115,8 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
         from django.shortcuts import redirect
         from io import StringIO
         from media_files.models import VideoFile
-        
+
+        self._require(self.has_change_permission(request))
         try:
             license_obj = License.objects.get(id=license_id)
             
@@ -2156,7 +2179,7 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
         
         return redirect('admin:licenses_license_change', license_id)
     
-    @admin.action(description=_('Search for videos in storage'))
+    @admin.action(permissions=['change'], description=_('Search for videos in storage'))
     def search_videos_for_licenses(self, request, queryset):
         """Search for videos matching selected licenses."""
         from django.core.management import call_command
@@ -2202,7 +2225,7 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
                 messages.ERROR
             )
 
-    @admin.action(description=_('Clear mediathek URL for selected licenses'))
+    @admin.action(permissions=['change'], description=_('Clear mediathek URL for selected licenses'))
     def clear_mediathek_url_action(self, request, queryset):
         """Admin action to clear mediathek URL for selected licenses."""
         updated = 0
@@ -2222,7 +2245,7 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
             messages.SUCCESS,
         )
 
-    @admin.action(description=_('Refresh mediathek URL for selected licenses'))
+    @admin.action(permissions=['change'], description=_('Refresh mediathek URL for selected licenses'))
     def refresh_mediathek_url_action(self, request, queryset):
         """Admin action to queue mediathek URL refresh for selected licenses."""
         from .tasks import refresh_license_mediathek_url
@@ -2260,6 +2283,7 @@ class LicenseAdmin(ExportMixin, ModelAdmin):
         from django.shortcuts import redirect
         from django.template.response import TemplateResponse
 
+        self._require(self.has_add_permission(request))
         # Handle duplicate confirmation
         if request.method == 'POST' and '_confirm_import' in request.POST:
             # Get license data from session
@@ -2724,14 +2748,23 @@ class NextcloudVideoFileAdmin(ModelAdmin):
             return '-'
         url = reverse('admin:licenses_nextcloudvideofile_download', args=[obj.pk])
         label = _('Download again') if obj.downloaded_at else _('Download')
-        return format_html('<a class="button" href="{}">{}</a>', url, label)
+        # The form is in admin/licenses/nextcloudvideofile/change_list.html.
+        return format_html(
+            '<button type="submit" form="ok-post-action" formaction="{}" class="button">{}</button>', url, label)
     download_to_storage_button.short_description = _('Download')
 
+    def has_download_permission(self, request):
+        """Fetching the file belongs to the work on the license."""
+        return self.has_change_permission(request) or request.user.has_perm('licenses.change_license')
+
+    @method_decorator(require_POST)
     def download_to_storage_view(self, request, video_id: int):
         """Enqueue download of a single Nextcloud video to local storage."""
         from .tasks import download_nextcloud_video_file_to_storage
         from django.contrib import messages
 
+        if not self.has_download_permission(request):
+            raise PermissionDenied
         video = get_object_or_404(NextcloudVideoFile, pk=video_id)
         if video.is_deleted:
             self.message_user(
@@ -2781,6 +2814,7 @@ class NextcloudVideoFileAdmin(ModelAdmin):
                 messages.WARNING
             )
     download_selected_videos_to_storage.short_description = _('Download selected to storage')
+    download_selected_videos_to_storage.allowed_permissions = ('download',)
 
 
 # Only register if Nextcloud is enabled

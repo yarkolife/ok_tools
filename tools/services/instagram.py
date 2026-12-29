@@ -11,6 +11,7 @@ Instagram Login tokens (graph.instagram.com) last 60 days and are renewed
 with ``GET /refresh_access_token`` once they are at least 24 hours old.
 """
 
+from .tokens import without_tokens
 import json
 import logging
 import requests
@@ -42,7 +43,7 @@ def _call(method: str, url: str, config, params=None) -> dict:
         else:
             response = requests.get(url, params=params, timeout=TIMEOUT)
     except requests.RequestException as exc:
-        raise InstagramError(f'Instagram is not reachable: {exc}') from exc
+        raise InstagramError(f'Instagram is not reachable: {without_tokens(exc)}') from None
     try:
         data = response.json()
     except ValueError:
@@ -54,6 +55,7 @@ def _call(method: str, url: str, config, params=None) -> dict:
             or response.text[:300] or f'HTTP {response.status_code}'
         )
         code = error.get('code')
+        message = without_tokens(message)
         raise InstagramError(f'{message} (code {code})' if code else message)
     return data
 

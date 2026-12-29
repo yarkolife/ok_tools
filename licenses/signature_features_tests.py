@@ -20,7 +20,7 @@ def test__licenses__SaveSignatureView__stores_svg_points_and_legacy(client, user
     client.force_login(user)
     url = reverse('licenses:save_signature', kwargs={'pk': license.pk})
     payload = {
-        'signature_svg': '<svg xmlns="http://www.w3.org/2000/svg"><path d="M1 1 L2 2"/></svg>',
+        'signature_svg': '<svg xmlns="http://www.w3.org/2000/svg"><path d="M1 1 L2 2" /></svg>',
         'signature_points': [
             {
                 'points': [
@@ -83,7 +83,7 @@ def test__licenses__SigningSession__create_submit_and_status(client, user, licen
 
     submit_url = reverse('licenses:sign_session_submit', kwargs={'token': token})
     submit_payload = {
-        'signature_svg': '<svg xmlns="http://www.w3.org/2000/svg"><path d="M1 1 L3 3"/></svg>',
+        'signature_svg': '<svg xmlns="http://www.w3.org/2000/svg"><path d="M1 1 L3 3" /></svg>',
         'signature_points': json.dumps([
             {
                 'points': [
@@ -129,7 +129,7 @@ def test__licenses__PreLicenseSigningSession__create_submit_and_status(client, u
 
     submit_url = reverse('licenses:sign_session_submit', kwargs={'token': token})
     submit_payload = {
-        'signature_svg': '<svg xmlns="http://www.w3.org/2000/svg"><path d="M1 1 L3 3"/></svg>',
+        'signature_svg': '<svg xmlns="http://www.w3.org/2000/svg"><path d="M1 1 L3 3" /></svg>',
         'signature_points': json.dumps([
             {
                 'points': [
@@ -166,7 +166,7 @@ def test__licenses__SigningSessionStatusView__consume_deletes_signed_session(cli
 
     submit_url = reverse('licenses:sign_session_submit', kwargs={'token': token})
     submit_payload = {
-        'signature_svg': '<svg xmlns="http://www.w3.org/2000/svg"><path d="M1 1 L2 2"/></svg>',
+        'signature_svg': '<svg xmlns="http://www.w3.org/2000/svg"><path d="M1 1 L2 2" /></svg>',
         'signature_points': json.dumps([
             {
                 'points': [
@@ -202,7 +202,7 @@ def test__licenses__SigningSessionStatusView__consume_returns_payload_before_del
         }
     ]
     signature_metadata = {'source': 'phone', 'screen': 'mobile'}
-    signature_svg = '<svg xmlns="http://www.w3.org/2000/svg"><path d="M5 7 L8 13"/></svg>'
+    signature_svg = '<svg xmlns="http://www.w3.org/2000/svg"><path d="M5 7 L8 13" /></svg>'
     submit_url = reverse('licenses:sign_session_submit', kwargs={'token': token})
     submit_response = client.post(submit_url, data={
         'signature_svg': signature_svg,
@@ -235,7 +235,7 @@ def test__licenses__SubmitSigningSessionView__rate_limit(client, user, license):
     submit_url = reverse('licenses:sign_session_submit', kwargs={'token': token})
 
     payload = {
-        'signature_svg': '<svg xmlns="http://www.w3.org/2000/svg"><path d="M1 1 L2 2"/></svg>',
+        'signature_svg': '<svg xmlns="http://www.w3.org/2000/svg"><path d="M1 1 L2 2" /></svg>',
         'signature_points': json.dumps([
             {
                 'points': [
@@ -270,3 +270,41 @@ def test__austausch__license_has_pdf_supports_svg_without_legacy_signature(licen
         local_pdf_fallback_path_2 = ''
 
     assert austausch_views._license_has_pdf(license, DummyConfig()) is True
+
+
+@pytest.mark.parametrize('svg', [
+    '<svg xmlns="http://www.w3.org/2000/svg"><path onbegin="x()" d="M1 1"/></svg>',
+    '<svg xmlns="http://www.w3.org/2000/svg"><image href="http://intern.example/"/></svg>',
+    '<!DOCTYPE svg [<!ENTITY a "b">]><svg xmlns="http://www.w3.org/2000/svg">&a;</svg>',
+])
+def test__licenses__signature_svg__refuses_what_a_pad_does_not_draw(svg):
+    from ok_tools.signature_svg import sanitize_signature_svg
+    with pytest.raises(ValueError):
+        sanitize_signature_svg(svg)
+
+
+def test__licenses__signature_svg__keeps_the_strokes_of_the_pad():
+    """The output of toSVG() of signature_pad, foreign attributes are left out."""
+    from ok_tools.signature_svg import sanitize_signature_svg
+    clean = sanitize_signature_svg(
+        '<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" '
+        'viewBox="0 0 300 150" width="300" height="150"><rect width="100%" height="100%" fill="#fff"/>'
+        '<path d="M 1,1 C 2,2 3,3 4,4" stroke-width="2.25" stroke="black" fill="none" '
+        'stroke-linecap="round" xlink:href="javascript:x()"/><circle r="1.5" cx="5" cy="6" fill="black"/></svg>')
+    for part in ('viewBox="0 0 300 150"', 'd="M 1,1 C 2,2 3,3 4,4"', 'stroke-linecap="round"', '<circle r="1.5"'):
+        assert part in clean
+    assert 'javascript' not in clean
+
+
+@pytest.mark.django_db
+def test__licenses__sign_limit_ignores_forged_addresses(client, user, license, monkeypatch):
+    """A made-up X-Forwarded-For neither resets the limit nor gets recorded."""
+    from licenses import views
+    monkeypatch.setattr(views, 'SIGN_SESSION_RATE_LIMIT_ATTEMPTS', 2)
+    client.force_login(user)
+    token = client.post(reverse('licenses:create_sign_session', kwargs={'pk': license.pk})).json()['token']
+    url = reverse('licenses:sign_session_submit', kwargs={'token': token})
+    codes = [client.post(url, data='{}', content_type='application/json',
+                         headers={'X-Forwarded-For': f'10.0.0.{i}, 203.0.113.9'}).status_code
+             for i in range(3)]
+    assert codes[2] == 429 and codes[0] != 429

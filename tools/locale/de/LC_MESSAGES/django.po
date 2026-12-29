@@ -6014,3 +6014,6 @@ msgstr "Unterstrichene Wörter sind unsicher."
 
 msgid "Understood differently when listened to again"
 msgstr "Beim zweiten Anhören anders verstanden"
+
+msgid "The file is not a video or audio file."
+msgstr "Die Datei ist keine Video- oder Audiodatei."

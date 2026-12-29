@@ -128,6 +128,27 @@ class NextcloudExchangeService:
         except Exception:
             return False
 
+    @staticmethod
+    def _run_curl(args: list, url: str, user: str, timeout: int):
+        """
+        Run curl; address and password go through stdin.
+
+        On the command line every user of the server could read them in the
+        list of processes. -S writes the reason of a failure to stderr; never
+        use -v here, it prints the Authorization header.
+        """
+        def quoted(value):
+            return '"%s"' % value.replace('\\', '\\\\').replace('"', '\\"')
+
+        return subprocess.run(
+            ['curl', '--config', '-', *args,
+             '-sS', '-w', '%{http_code}', '-o', '/dev/null'],
+            input=f'url = {quoted(url)}\nuser = {quoted(user)}\n',
+            capture_output=True,
+            text=True,
+            timeout=timeout,
+        )
+
     def _upload_via_public_share(self, local_path: str, filename: str, share_token: str) -> bool:
         """
         Upload file via public share WebDAV endpoint using curl.
@@ -137,15 +158,13 @@ class NextcloudExchangeService:
         - Avoids potential issues with Python requests' Expect: 100-continue handling
         - curl is battle-tested for WebDAV uploads
         """
-        import subprocess
-
         # NC32+ format: token in URL path, not in basic auth
         upload_url = f"{self.base_url}/public.php/dav/files/{share_token}/{quote(filename, safe='')}"
         file_size = os.path.getsize(local_path)
 
         logger.info(
-            "Starting curl upload: %s (%s bytes) -> %s",
-            local_path, file_size, upload_url
+            "Starting curl upload: %s (%s bytes) -> public share",
+            local_path, file_size
         )
 
         try:
@@ -156,25 +175,17 @@ class NextcloudExchangeService:
             # --max-time: maximum total time (1 hour per GB, minimum 10 min)
             max_time = max(600, int(file_size / (1024 * 1024) * 60))  # ~1 min per MB, min 10 min
 
-            cmd = [
-                'curl',
-                '-X', 'PUT',
-                '-T', local_path,
-                '-u', f'{share_token}:',  # NC32+ still accepts auth (backward compatible)
-                '-H', 'Expect:',  # Disable Expect: 100-continue
-                '-H', 'Content-Type: application/octet-stream',
-                '--connect-timeout', '30',
-                '--max-time', str(max_time),
-                '-s',  # Silent (no progress)
-                '-w', '%{http_code}',  # Output status code
-                '-o', '/dev/null',  # Discard response body
-                upload_url,
-            ]
-            
-            result = subprocess.run(
-                cmd,
-                capture_output=True,
-                text=True,
+            result = self._run_curl(
+                [
+                    '-X', 'PUT',
+                    '-T', local_path,
+                    '-H', 'Expect:',  # Disable Expect: 100-continue
+                    '-H', 'Content-Type: application/octet-stream',
+                    '--connect-timeout', '30',
+                    '--max-time', str(max_time),
+                ],
+                url=upload_url,
+                user=f'{share_token}:',  # NC32+ still accepts auth (backward compatible)
                 timeout=max_time + 60,  # subprocess timeout slightly longer
             )
             
@@ -184,26 +195,9 @@ class NextcloudExchangeService:
                 logger.info("Curl upload success: %s (%s bytes)", filename, file_size)
                 return True
             
-            # If curl failed, get more details
-            cmd_verbose = cmd.copy()
-            cmd_verbose.remove('-s')
-            cmd_verbose.remove('-o')
-            cmd_verbose.remove('/dev/null')
-            idx = cmd_verbose.index('-w')
-            cmd_verbose.pop(idx)  # remove -w
-            cmd_verbose.pop(idx)  # remove %{http_code}
-            cmd_verbose.extend(['-v', '-o', '/dev/null'])
-            
-            result_verbose = subprocess.run(
-                cmd_verbose,
-                capture_output=True,
-                text=True,
-                timeout=60,
-            )
-            
             logger.error(
                 "Curl upload failed %s: status=%s stderr=%s",
-                filename, status_code, result_verbose.stderr[:1000] if result_verbose.stderr else 'none',
+                filename, status_code, result.stderr[:1000] if result.stderr else 'none',
             )
             return False
             
@@ -240,7 +234,8 @@ class NextcloudExchangeService:
             logger.error("Requests upload failed %s: %s", filename, r.status_code)
             return False
         except Exception as e:
-            logger.error("Requests upload error: %s", e)
+            # The text of the error contains the address with the share token.
+            logger.error("Requests upload error: %s", type(e).__name__)
             return False
 
     def get_webdav_url_for_path(self, file_path: str) -> str:
@@ -983,27 +978,19 @@ class NextcloudExchangeService:
 
                 file_size = len(chunk_data)
                 max_time = max(600, int(file_size / (1024 * 1024) * 60))
-                cmd = [
-                    'curl',
-                    '-X', 'PUT',
-                    '-T', temp_path,
-                    '-u', f'{self.username}:{self.password}',
-                    '-H', f'Destination: {headers["Destination"]}',
-                    '-H', f'OC-Total-Length: {headers["OC-Total-Length"]}',
-                    '-H', 'Content-Type: application/octet-stream',
-                    '-H', 'Expect:',
-                    '--connect-timeout', '30',
-                    '--max-time', str(max_time),
-                    '-s',
-                    '-w', '%{http_code}',
-                    '-o', '/dev/null',
-                    chunk_url,
-                ]
-
-                result = subprocess.run(
-                    cmd,
-                    capture_output=True,
-                    text=True,
+                result = self._run_curl(
+                    [
+                        '-X', 'PUT',
+                        '-T', temp_path,
+                        '-H', f'Destination: {headers["Destination"]}',
+                        '-H', f'OC-Total-Length: {headers["OC-Total-Length"]}',
+                        '-H', 'Content-Type: application/octet-stream',
+                        '-H', 'Expect:',
+                        '--connect-timeout', '30',
+                        '--max-time', str(max_time),
+                    ],
+                    url=chunk_url,
+                    user=f'{self.username}:{self.password}',
                     timeout=max_time + 60,
                 )
 
@@ -1215,29 +1202,20 @@ class NextcloudExchangeService:
                 return False
 
             # Use curl for MOVE request to avoid issues with requests library
-            import subprocess
-            cmd = [
-                'curl',
-                '-X', 'MOVE',
-                '-u', f'{self.username}:{self.password}',
-                '-H', f'Destination: {destination_url}',
-                '-H', f'OC-Total-Length: {file_size}',
-                '-H', 'Overwrite: T',
-                '-H', 'Content-Length: 0',
-                '--connect-timeout', '30',
-                '--max-time', '300',
-                '-s',
-                '-w', '%{http_code}',
-                '-o', '/dev/null',
-                assemble_url,
-            ]
-
             move_retries = 3
             for attempt in range(1, move_retries + 1):
-                result = subprocess.run(
-                    cmd,
-                    capture_output=True,
-                    text=True,
+                result = self._run_curl(
+                    [
+                        '-X', 'MOVE',
+                        '-H', f'Destination: {destination_url}',
+                        '-H', f'OC-Total-Length: {file_size}',
+                        '-H', 'Overwrite: T',
+                        '-H', 'Content-Length: 0',
+                        '--connect-timeout', '30',
+                        '--max-time', '300',
+                    ],
+                    url=assemble_url,
+                    user=f'{self.username}:{self.password}',
                     timeout=310,
                 )
 
@@ -1251,29 +1229,10 @@ class NextcloudExchangeService:
                     result.stderr[:500] if result.stderr else 'none',
                 )
                 if status_code not in ('404', '423', '504') or attempt == move_retries:
-                    debug_cmd = cmd.copy()
-                    debug_cmd.remove('-s')
-                    debug_cmd.remove('-o')
-                    debug_cmd.remove('/dev/null')
-                    debug_idx = debug_cmd.index('-w')
-                    debug_cmd.pop(debug_idx)
-                    debug_cmd.pop(debug_idx)
-                    debug_cmd.extend(['-v', '--dump-header', '-'])
-
-                    debug_result = subprocess.run(
-                        debug_cmd,
-                        capture_output=True,
-                        text=True,
-                        timeout=310,
-                    )
-
                     logger.error(
-                        "Chunked upload MOVE failed: HTTP %s, stderr=%s, stdout=%s, debug_stderr=%s, debug_stdout=%s, assemble_url=%s, destination=%s",
+                        "Chunked upload MOVE failed: HTTP %s, stderr=%s, assemble_url=%s, destination=%s",
                         status_code,
                         result.stderr[:500] if result.stderr else 'none',
-                        result.stdout[:500] if result.stdout else 'none',
-                        debug_result.stderr[:4000] if debug_result.stderr else 'none',
-                        debug_result.stdout[:4000] if debug_result.stdout else 'none',
                         assemble_url,
                         destination_url,
                     )
@@ -1400,25 +1359,18 @@ class NextcloudExchangeService:
 
         try:
             # Use curl for reliable large file upload
-            import subprocess
             max_time = max(600, int(file_size / (1024 * 1024) * 60))  # ~1 min per MB, min 10 min
 
-            cmd = [
-                'curl', '-X', 'PUT',
-                '-T', local_path,
-                '-u', f'{self.username}:{self.password}',
-                '-H', 'Content-Type: application/octet-stream',
-                '--connect-timeout', '30',
-                '--max-time', str(max_time),
-                '-s', '-w', '%{http_code}',
-                '-o', '/dev/null',
-                url,
-            ]
-
-            result = subprocess.run(
-                cmd,
-                capture_output=True,
-                text=True,
+            result = self._run_curl(
+                [
+                    '-X', 'PUT',
+                    '-T', local_path,
+                    '-H', 'Content-Type: application/octet-stream',
+                    '--connect-timeout', '30',
+                    '--max-time', str(max_time),
+                ],
+                url=url,
+                user=f'{self.username}:{self.password}',
                 timeout=max_time + 60,
             )
 
