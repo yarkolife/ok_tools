@@ -922,6 +922,7 @@
     const CALENDAR_WEEKS = parseInt('{{ calendar_weeks|default:"18" }}', 10);
     const PLANNING_CSRF_TOKEN = '{{ csrf_token }}';
   </script>
+  <script src="{% static_v 'ok_tools/js/escape.js' %}"></script>
   <script src="{% static_v 'planung/js/calendar_weeks.js' %}"></script>
   <script src="{% static_v 'ok_tools/js/broadcast_check.js' %}"></script>
   <script src="{% static_v 'planung/js/period_send.js' %}"></script>

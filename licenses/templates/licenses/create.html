@@ -1068,7 +1068,7 @@
                 if (createSigningSessionTokenInput) {
                     createSigningSessionTokenInput.value = '';
                 }
-                createPreSessionStatus.innerHTML = `<span class="text-danger">${error.message}</span>`;
+                createPreSessionStatus.innerHTML = `<span class="text-danger">${escapeHtml(error.message)}</span>`;
             }
         }
 
@@ -1117,7 +1117,7 @@
                 if (createSigningSessionTokenInput) {
                     createSigningSessionTokenInput.value = '';
                 }
-                createPreSessionStatus.innerHTML = `<span class="text-danger">${error.message}</span>`;
+                createPreSessionStatus.innerHTML = `<span class="text-danger">${escapeHtml(error.message)}</span>`;
             } finally {
                 isCreatingCreateSession = false;
             }
@@ -1238,7 +1238,7 @@
                                         <i class="bi bi-info-circle me-2"></i>
                                         <strong>{% trans 'License was successfully created.' %}</strong>
                                         <div class="mt-2">
-                                            <a href="${data.pdf_url}" class="btn btn-primary btn-sm" target="_blank">
+                                            <a href="${escapeHtml(data.pdf_url)}" class="btn btn-primary btn-sm" target="_blank">
                                                 <i class="bi bi-file-earmark-pdf me-1"></i>
                                                 {% trans 'Open PDF' %}
                                             </a>
@@ -1648,7 +1648,7 @@
             statusDiv.className = 'alert alert-success';
             statusDiv.style.display = 'block';
             statusDiv.innerHTML = '<i class="bi bi-check-circle me-2"></i>' + 
-                (confirmData.message || currentUploadMode.success);
+                escapeHtml(confirmData.message || currentUploadMode.success);
             
             uploadButton.disabled = true;
             uploadButton.innerHTML = '<i class="bi bi-check me-2"></i>{% trans "Uploaded" %}';
@@ -1658,7 +1658,7 @@
             
             statusDiv.className = 'alert alert-danger';
             statusDiv.style.display = 'block';
-            statusDiv.innerHTML = '<i class="bi bi-exclamation-circle me-2"></i>' + error.message;
+            statusDiv.innerHTML = '<i class="bi bi-exclamation-circle me-2"></i>' + escapeHtml(error.message);
             
             uploadButton.disabled = false;
             progressBar.style.display = 'none';

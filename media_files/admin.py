@@ -14,6 +14,7 @@ from django.contrib import messages
 from django.db.models import Count
 from django.http import HttpResponse
 from django.shortcuts import render, redirect
+from django.templatetags.static import static
 from django.views.decorators.csrf import csrf_exempt
 from django.urls import path, reverse
 from django.utils import timezone
@@ -642,11 +643,11 @@ class StorageLocationAdmin(ModelAdmin):
         if count > 0:
             list_url = reverse('admin:media_files_videofile_changelist') + f'?storage_location__id__exact={obj.id}'
             return format_html(
-                '<a href="{}">{}</a> | <button type="button" onclick="openScanModal({}, \'{}\', \'{}\', \'{}\', {})" class="button" style="padding: 3px 10px; margin-left: 5px;"><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="16" height="16" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: text-bottom;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg> Scan</button>',
+                '<a href="{}">{}</a> | <button type="button" data-id="{}" data-name="{}" data-path="{}" data-type="{}" data-count="{}" onclick="openScanModal(this.dataset.id, this.dataset.name, this.dataset.path, this.dataset.type, this.dataset.count)" class="button" style="padding: 3px 10px; margin-left: 5px;"><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="16" height="16" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: text-bottom;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg> Scan</button>',
                 list_url, count, obj.id, obj.name, obj.path, obj.storage_type, obj.video_count
             )
         return format_html(
-            '{} | <button type="button" onclick="openScanModal({}, \'{}\', \'{}\', \'{}\', {})" class="button" style="padding: 3px 10px; margin-left: 5px;"><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="16" height="16" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: text-bottom;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg> Scan</button>',
+            '{} | <button type="button" data-id="{}" data-name="{}" data-path="{}" data-type="{}" data-count="{}" onclick="openScanModal(this.dataset.id, this.dataset.name, this.dataset.path, this.dataset.type, this.dataset.count)" class="button" style="padding: 3px 10px; margin-left: 5px;"><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="16" height="16" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: text-bottom;"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg> Scan</button>',
             count, obj.id, obj.name, obj.path, obj.storage_type, obj.video_count
         )
     video_count_display.short_description = _('Videos')
@@ -1928,7 +1929,7 @@ class VideoFileAdmin(ModelAdmin):
             player_text = _("Player")  # Get translated text beforehand
 
             return format_html(
-                '<a href="#" onclick="openVideoModal(\'{}\', \'{}\', \'{}\', \'{}\', \'{}\', \'{}\', \'{}\')" style="color: var(--ok-brand, #417690); text-decoration: none;"><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: text-bottom;"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect><line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="2" y1="7" x2="7" y2="7"></line><line x1="2" y1="17" x2="7" y2="17"></line><line x1="17" y1="17" x2="22" y2="17"></line><line x1="17" y1="7" x2="22" y2="7"></line></svg> {}</a>',
+                '<a href="#" data-url="{}" data-filename="{}" data-number="{}" data-storage="{}" data-duration="{}" data-size="{}" data-bitrate="{}" onclick="openVideoModal(this.dataset.url, this.dataset.filename, this.dataset.number, this.dataset.storage, this.dataset.duration, this.dataset.size, this.dataset.bitrate)" style="color: var(--ok-brand, #417690); text-decoration: none;"><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: text-bottom;"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect><line x1="7" y1="2" x2="7" y2="22"></line><line x1="17" y1="2" x2="17" y2="22"></line><line x1="2" y1="12" x2="22" y2="12"></line><line x1="2" y1="7" x2="7" y2="7"></line><line x1="2" y1="17" x2="7" y2="17"></line><line x1="17" y1="17" x2="22" y2="17"></line><line x1="17" y1="7" x2="22" y2="7"></line></svg> {}</a>',
                 stream_url,
                 obj.filename or '',
                 number,
@@ -1960,9 +1961,6 @@ class VideoFileAdmin(ModelAdmin):
             }
             mime_type = content_types.get(file_extension, 'video/mp4')
             
-            # Generate UNC path for VLC
-            vlc_path = self._get_vlc_path(obj)
-            
             # Get translated strings beforehand
             file_path_linux = _("File path (Linux)")
             file_path_windows = _("File path (Windows UNC)")
@@ -1974,7 +1972,7 @@ class VideoFileAdmin(ModelAdmin):
                 '''
                 <div style="max-width: 640px; margin: 10px 0;">
                     <!-- Plyr CSS -->
-                    <link rel="stylesheet" href="https://cdn.plyr.io/3.7.8/plyr.css" />
+                    <link rel="stylesheet" href="{}" />
                     
                     <!-- Plyr Player -->
                     <video
@@ -1991,7 +1989,7 @@ class VideoFileAdmin(ModelAdmin):
                     </video>
                     
                     <!-- Plyr JavaScript -->
-                    <script src="https://cdn.plyr.io/3.7.8/plyr.polyfilled.js"></script>
+                    <script src="{}"></script>
                     
                     <!-- Render Button -->
                     <div style="margin-top: 15px; text-align: center;" {}>
@@ -2021,7 +2019,8 @@ class VideoFileAdmin(ModelAdmin):
                                     settings: ['quality', 'speed'],
                                     speed: {{ selected: 1, options: [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2] }},
                                     quality: {{ default: 720, options: [1080, 720, 480, 360] }},
-                                    loadSprite: false,  // Disable sprite loading for faster init
+                                    iconUrl: '{}',  // the default is a foreign CDN
+                                    blankVideo: '',  // same here
                                     clickToPlay: true,  // Enable click to play
                                     hideControls: true, // Hide controls when not interacting
                                     resetOnEnd: false,  // Don't reset on end for better UX
@@ -2068,22 +2067,25 @@ class VideoFileAdmin(ModelAdmin):
                     </script>
                 </div>
                 ''',
+                static('vendor/plyr/plyr.css'),
                 obj.id,  # video player ID
                 stream_url,
                 mime_type,
                 stream_url,
+                static('vendor/plyr/plyr.polyfilled.min.js'),
                 '' if render_url else 'hidden',
                 render_url,  # Render button URL
                 render_label,  # Render button label
                 file_path_linux,  # Use pre-translated string
                 obj.full_path,
-                f'''
+                format_html('''
                     <div style="font-size: 12px; color: var(--ok-ink, #333); margin-top: 10px; margin-bottom: 5px;">
-                        <strong><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="16" height="16" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: text-bottom;"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg> {file_path_windows}:</strong>
+                        <strong><svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" width="16" height="16" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: text-bottom;"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg> {}:</strong>
                     </div>
-                    <code style="display: block; padding: 8px; background: var(--ok-surface, white); border-radius: 3px; word-break: break-all; font-size: 11px; color: var(--ok-ink-2, #495057); border: 1px solid var(--ok-line, #dee2e6);">{obj.unc_path}</code>
-                ''' if obj.unc_path else '',
-                obj.id  # video player ID for script
+                    <code style="display: block; padding: 8px; background: var(--ok-surface, white); border-radius: 3px; word-break: break-all; font-size: 11px; color: var(--ok-ink-2, #495057); border: 1px solid var(--ok-line, #dee2e6);">{}</code>
+                ''', file_path_windows, obj.unc_path) if obj.unc_path else '',
+                obj.id,  # video player ID for script
+                static('vendor/plyr/plyr.svg'),
             )
         return _('Video not available')
     

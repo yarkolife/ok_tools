@@ -83,6 +83,7 @@
       .calendar-cell.slot-busy { background-color: #f8d7da !important; border-color: #f5c6cb; }
       .calendar-cell.slot-free { background-color: #d4edda !important; border-color: #c3e6cb; }
     </style>
+    <script src="{% static_v 'ok_tools/js/escape.js' %}"></script>
     <script>
       document.addEventListener('DOMContentLoaded', function(){
         function fmt(d){ 
@@ -127,7 +128,7 @@
           const header = document.getElementById('invDayHeader');
           const body = document.getElementById('invDayBody');
           header.innerHTML = ''; body.innerHTML = '';
-          if(!data.success){ body.innerHTML = `<tr><td class='text-danger' colspan='10'>${data.error||'Error'}</td></tr>`; return; }
+          if(!data.success){ body.innerHTML = `<tr><td class='text-danger' colspan='10'>${escapeHtml(data.error||'Error')}</td></tr>`; return; }
           if(!data.items || data.items.length===0){ body.innerHTML = `<tr><td class='text-muted' colspan='10'>No rentable items found for selected filters</td></tr>`; return; }
           
           // Filter items by search
@@ -218,7 +219,7 @@
               };
 
               const periodHtml = (periodStart && periodEnd)
-                ? `<p><strong>${t('Period')}:</strong> ${periodStart} - ${periodEnd}</p>`
+                ? `<p><strong>${t('Period')}:</strong> ${escapeHtml(periodStart)} - ${escapeHtml(periodEnd)}</p>`
                 : '';
               
               // Show modal with details and link to rental process
@@ -241,11 +242,11 @@
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                       </div>
                       <div class="modal-body">
-                        <p><strong>${t('User')}:</strong> ${userName}</p>
-                        <p><strong>${t('Project')}:</strong> ${project}</p>
-                        <p><strong>${t('Status')}:</strong> ${status}</p>
-                        ${periodHtml || (periodStart ? `<p><strong>${t('Start')}:</strong> ${periodStart}</p>` : '')}
-                        ${(!periodHtml && periodEnd) ? `<p><strong>${t('End')}:</strong> ${periodEnd}</p>` : ''}
+                        <p><strong>${t('User')}:</strong> ${escapeHtml(userName)}</p>
+                        <p><strong>${t('Project')}:</strong> ${escapeHtml(project)}</p>
+                        <p><strong>${t('Status')}:</strong> ${escapeHtml(status)}</p>
+                        ${periodHtml || (periodStart ? `<p><strong>${t('Start')}:</strong> ${escapeHtml(periodStart)}</p>` : '')}
+                        ${(!periodHtml && periodEnd) ? `<p><strong>${t('End')}:</strong> ${escapeHtml(periodEnd)}</p>` : ''}
                       </div>
                       <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">${t('Close')}</button>
@@ -292,7 +293,7 @@
           const header = document.getElementById('invWeekHeader');
           const body = document.getElementById('invWeekBody');
           header.innerHTML=''; body.innerHTML='';
-          if(!data.success){ body.innerHTML = `<tr><td class='text-danger' colspan='8'>${data.error||'Error'}</td></tr>`; return; }
+          if(!data.success){ body.innerHTML = `<tr><td class='text-danger' colspan='8'>${escapeHtml(data.error||'Error')}</td></tr>`; return; }
           if(!data.items || data.items.length===0){ body.innerHTML = `<tr><td class='text-muted' colspan='8'>No rentable items found for selected filters</td></tr>`; return; }
           
           // Filter items by search
@@ -391,7 +392,7 @@
               };
               
               const periodHtml = (periodStart && periodEnd)
-                ? `<p><strong>${t('Period')}:</strong> ${periodStart} - ${periodEnd}</p>`
+                ? `<p><strong>${t('Period')}:</strong> ${escapeHtml(periodStart)} - ${escapeHtml(periodEnd)}</p>`
                 : '';
 
               // Show modal with details and link to rental process
@@ -414,9 +415,9 @@
                         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                       </div>
                       <div class="modal-body">
-                        <p><strong>${t('User')}:</strong> ${userName}</p>
-                        <p><strong>${t('Project')}:</strong> ${project}</p>
-                        <p><strong>${t('Status')}:</strong> ${status}</p>
+                        <p><strong>${t('User')}:</strong> ${escapeHtml(userName)}</p>
+                        <p><strong>${t('Project')}:</strong> ${escapeHtml(project)}</p>
+                        <p><strong>${t('Status')}:</strong> ${escapeHtml(status)}</p>
                         ${periodHtml}
                       </div>
                       <div class="modal-footer">
@@ -675,22 +676,22 @@
               if(userStatus === 'reserved'){
                 className = 'table-warning';
                 title = `${dayData.day_name}, ${new Date(dayData.date).toLocaleDateString('de-DE')}\n{% trans "Reserved" %}: ${userName}\n${occupiedHours}/${totalWorkingHours} {% trans "hours" %}`;
-                content = `<strong>R</strong><br><small>${initials || 'R'}</small><br><small>${occupiedHours}h</small>`;
+                content = `<strong>R</strong><br><small>${escapeHtml(initials || 'R')}</small><br><small>${occupiedHours}h</small>`;
               } else if(userStatus === 'issued'){
                 className = 'slot-busy';
                 title = `${dayData.day_name}, ${new Date(dayData.date).toLocaleDateString('de-DE')}\n{% trans "Issued" %}: ${userName}\n${occupiedHours}/${totalWorkingHours} {% trans "hours" %}`;
-                content = `<strong>A</strong><br><small>${initials || 'A'}</small><br><small>${occupiedHours}h</small>`;
+                content = `<strong>A</strong><br><small>${escapeHtml(initials || 'A')}</small><br><small>${occupiedHours}h</small>`;
               } else {
                 // Fallback if status is unclear
                 className = 'slot-busy';
                 title = `${dayData.day_name}, ${new Date(dayData.date).toLocaleDateString('de-DE')}\n{% trans "Occupied" %}: ${userName}\n${occupiedHours}/${totalWorkingHours} {% trans "hours" %}`;
-                content = `<strong>B</strong><br><small>${initials || 'B'}</small><br><small>${occupiedHours}h</small>`;
+                content = `<strong>B</strong><br><small>${escapeHtml(initials || 'B')}</small><br><small>${occupiedHours}h</small>`;
               }
             } else {
               content = `<small>Frei</small><br><small>${totalWorkingHours}h</small>`;
             }
             
-            html += `<div class="calendar-cell ${className}" title="${title}">${content}</div>`;
+            html += `<div class="calendar-cell ${className}" title="${escapeHtml(title)}">${content}</div>`;
           });
           
           grid.innerHTML = html;
@@ -765,11 +766,11 @@
                 if(firstOccupied.info.status === 'reserved'){
                   className = 'table-warning';
                   title = `${current.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}\n{% trans "Reserved" %}: ${userName}\n${occupiedHours}/${totalWorkingHours} {% trans "hours" %}`;
-                  content = `<div class="date">${dayNum}</div><div style="font-size: 10px;">${dayName}</div><small><strong>R</strong><br>${initials || 'R'}</small>`;
+                  content = `<div class="date">${dayNum}</div><div style="font-size: 10px;">${dayName}</div><small><strong>R</strong><br>${escapeHtml(initials || 'R')}</small>`;
                 } else if(firstOccupied.info.status === 'issued'){
                   className = 'slot-busy';
                   title = `${current.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' })}\n{% trans "Issued" %}: ${userName}\n${occupiedHours}/${totalWorkingHours} {% trans "hours" %}`;
-                  content = `<div class="date">${dayNum}</div><div style="font-size: 10px;">${dayName}</div><small><strong>A</strong><br>${initials || 'A'}</small>`;
+                  content = `<div class="date">${dayNum}</div><div style="font-size: 10px;">${dayName}</div><small><strong>A</strong><br>${escapeHtml(initials || 'A')}</small>`;
                 }
                 
                 if(occupiedHours < totalWorkingHours){
@@ -788,7 +789,7 @@
               }
             }
             
-            html += `<div class="calendar-cell ${className}" title="${title}">${content}</div>`;
+            html += `<div class="calendar-cell ${className}" title="${escapeHtml(title)}">${content}</div>`;
             current.setDate(current.getDate() + 1);
           }
           

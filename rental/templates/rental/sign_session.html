@@ -182,7 +182,7 @@
                 {% endif %}
             } catch (error) {
                 const errorMessage = error && error.message ? error.message : String(error);
-                submitStatus.innerHTML = `<div class="alert alert-danger">${errorMessage}</div>`;
+                submitStatus.innerHTML = `<div class="alert alert-danger">${escapeHtml(errorMessage)}</div>`;
                 submitButton.disabled = false;
             }
         });

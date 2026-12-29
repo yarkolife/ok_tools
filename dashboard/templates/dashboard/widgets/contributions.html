@@ -1348,7 +1348,7 @@ window.convertToCSV = function(data) {
 
     let csv = 'Label,Value\n';
     for (let i = 0; i < labels.length; i++) {
-        csv += `"${labels[i]}",${values[i]}\n`;
+        csv += `${csvCell(labels[i])},${values[i]}\n`;
     }
 
     return csv;
@@ -1431,10 +1431,10 @@ async function loadContributionDetailData(type, modalBody, page = 1) {
         if (data.success) {
             displayContributionDetailData(data.data, modalBody, type, page);
         } else {
-            modalBody.innerHTML = `<div class="alert alert-danger">{% trans "Error" %}: ${data.error}</div>`;
+            modalBody.innerHTML = `<div class="alert alert-danger">{% trans "Error" %}: ${escapeHtml(data.error)}</div>`;
         }
     } catch (error) {
-        modalBody.innerHTML = `<div class="alert alert-danger">{% trans "Error loading data" %}: ${error.message}</div>`;
+        modalBody.innerHTML = `<div class="alert alert-danger">{% trans "Error loading data" %}: ${escapeHtml(error.message)}</div>`;
     }
 }
 
@@ -1512,19 +1512,19 @@ function displayContributionDetailData(data, modalBody, type, currentPage) {
 
             html += `
                 <tr>
-                    <td>${contrib.license_number || ''}</td>
-                    <td>${contrib.license_title || ''}</td>
-                    <td>${contrib.license_subtitle || ''}</td>
-                    <td>${contrib.license_created_at || ''}</td>
+                    <td>${escapeHtml(contrib.license_number || '')}</td>
+                    <td>${escapeHtml(contrib.license_title || '')}</td>
+                    <td>${escapeHtml(contrib.license_subtitle || '')}</td>
+                    <td>${escapeHtml(contrib.license_created_at || '')}</td>
                     <td>${confirmedBadge}</td>
-                    <td>${contrib.name || ''}</td>
-                    <td>${contrib.category || ''}</td>
-                    <td>${contrib.broadcast_date || ''}</td>
+                    <td>${escapeHtml(contrib.name || '')}</td>
+                    <td>${escapeHtml(contrib.category || '')}</td>
+                    <td>${escapeHtml(contrib.broadcast_date || '')}</td>
                     <td>${typeBadge}</td>
-                    <td ${licenseDurationStyle}>${licenseDuration}</td>
-                    <td>${actualDuration}</td>
-                    <td>${contrib.media_authority || ''}</td>
-                    <td>${contrib.city || ''}</td>
+                    <td ${licenseDurationStyle}>${escapeHtml(licenseDuration)}</td>
+                    <td>${escapeHtml(actualDuration)}</td>
+                    <td>${escapeHtml(contrib.media_authority || '')}</td>
+                    <td>${escapeHtml(contrib.city || '')}</td>
                 </tr>
             `;
         });
@@ -1665,7 +1665,7 @@ function getTypeBadge(type) {
         case 'Recorded':
             return '<span class="badge bg-info">{% trans "Recorded" %}</span>';
         default:
-            return `<span class="badge bg-secondary">${type}</span>`;
+            return `<span class="badge bg-secondary">${escapeHtml(type)}</span>`;
     }
 }
 

@@ -432,10 +432,10 @@ function updateAlertsList(alerts) {
                 <div class="d-flex align-items-center">
                     <i class="bi bi-exclamation-triangle me-2"></i>
                     <div class="flex-grow-1">
-                        <h6 class="mb-1">${alert.threshold_name}</h6>
-                        <p class="mb-0">${alert.message}</p>
+                        <h6 class="mb-1">${escapeHtml(alert.threshold_name)}</h6>
+                        <p class="mb-0">${escapeHtml(alert.message)}</p>
                         <small class="text-muted">
-                            ${alert.stage} - {% trans "Current" %}: ${alert.current_value}, {% trans "Threshold" %}: ${alert.threshold_value}
+                            ${escapeHtml(alert.stage)} - {% trans "Current" %}: ${escapeHtml(alert.current_value)}, {% trans "Threshold" %}: ${escapeHtml(alert.threshold_value)}
                         </small>
                     </div>
                     <button type="button" class="btn btn-sm btn-outline-primary" onclick="resolveAlert(${alert.id})">
@@ -456,10 +456,10 @@ function updateThresholdsTable(thresholds) {
     if (thresholds && thresholds.length > 0) {
         tbody.innerHTML = thresholds.map(threshold => `
             <tr>
-                <td>${threshold.name}</td>
-                <td>${threshold.stage}</td>
-                <td>${threshold.metric_type}</td>
-                <td>${threshold.threshold_value} ${threshold.comparison_operator}</td>
+                <td>${escapeHtml(threshold.name)}</td>
+                <td>${escapeHtml(threshold.stage)}</td>
+                <td>${escapeHtml(threshold.metric_type)}</td>
+                <td>${escapeHtml(threshold.threshold_value)} ${escapeHtml(threshold.comparison_operator)}</td>
                 <td>
                     <span class="badge bg-${threshold.is_active ? 'success' : 'secondary'}">
                         ${threshold.is_active ? '{% trans "Active" %}' : '{% trans "Inactive" %}'}
@@ -816,7 +816,7 @@ function editThreshold(thresholdId) {
 
                             <div class="mb-3">
                                 <label for="thresholdName" class="form-label">{% trans "Name" %}</label>
-                                <input type="text" class="form-control" id="thresholdName" value="${threshold.name}" required>
+                                <input type="text" class="form-control" id="thresholdName" value="${escapeHtml(threshold.name)}" required>
                             </div>
 
                             <div class="mb-3">
@@ -840,7 +840,7 @@ function editThreshold(thresholdId) {
 
                             <div class="mb-3">
                                 <label for="thresholdValue" class="form-label">{% trans "Threshold Value" %}</label>
-                                <input type="number" class="form-control" id="thresholdValue" value="${threshold.threshold_value}" step="0.1" required>
+                                <input type="number" class="form-control" id="thresholdValue" value="${escapeHtml(threshold.threshold_value)}" step="0.1" required>
                             </div>
 
                             <div class="mb-3">
@@ -993,7 +993,7 @@ function showNotification(message, type) {
     notification.className = `alert ${alertClass} alert-dismissible fade show position-fixed`;
     notification.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
     notification.innerHTML = `
-        ${message}
+        ${escapeHtml(message)}
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     `;
 
@@ -1093,10 +1093,10 @@ async function loadFunnelDetailData(type, modalBody, page = 1) {
         if (data.success) {
             displayFunnelDetailData(data.data, modalBody, type);
         } else {
-            modalBody.innerHTML = `<div class="alert alert-danger">{% trans "Error" %}: ${data.error}</div>`;
+            modalBody.innerHTML = `<div class="alert alert-danger">{% trans "Error" %}: ${escapeHtml(data.error)}</div>`;
         }
     } catch (error) {
-        modalBody.innerHTML = `<div class="alert alert-danger">{% trans "Error loading data" %}: ${error.message}</div>`;
+        modalBody.innerHTML = `<div class="alert alert-danger">{% trans "Error loading data" %}: ${escapeHtml(error.message)}</div>`;
     }
 }
 
@@ -1144,15 +1144,15 @@ function displayFunnelDetailData(data, modalBody, type) {
             html += `
                 <tr>
                     <td>${profile.id}</td>
-                    <td>${profile.user_email}</td>
-                    <td>${profile.first_name} ${profile.last_name}</td>
-                    <td>${profile.gender}</td>
-                    <td>${profile.birthday}</td>
+                    <td>${escapeHtml(profile.user_email)}</td>
+                    <td>${escapeHtml(profile.first_name)} ${escapeHtml(profile.last_name)}</td>
+                    <td>${escapeHtml(profile.gender)}</td>
+                    <td>${escapeHtml(profile.birthday)}</td>
                     <td>${verifiedBadge}</td>
                     <td>${memberBadge}</td>
-                    <td>${profile.media_authority}</td>
-                    <td>${profile.city}</td>
-                    <td>${profile.created_at}</td>
+                    <td>${escapeHtml(profile.media_authority)}</td>
+                    <td>${escapeHtml(profile.city)}</td>
+                    <td>${escapeHtml(profile.created_at)}</td>
                 </tr>
             `;
         });
@@ -1191,15 +1191,15 @@ function displayFunnelDetailData(data, modalBody, type) {
             html += `
                 <tr>
                     <td>${profile.id}</td>
-                    <td>${profile.user_email}</td>
-                    <td>${profile.first_name} ${profile.last_name}</td>
-                    <td>${profile.gender}</td>
-                    <td>${profile.birthday}</td>
+                    <td>${escapeHtml(profile.user_email)}</td>
+                    <td>${escapeHtml(profile.first_name)} ${escapeHtml(profile.last_name)}</td>
+                    <td>${escapeHtml(profile.gender)}</td>
+                    <td>${escapeHtml(profile.birthday)}</td>
                     <td>${memberBadge}</td>
-                    <td>${profile.media_authority}</td>
-                    <td>${profile.city}</td>
-                    <td>${profile.created_at}</td>
-                    <td>${profile.verified_at}</td>
+                    <td>${escapeHtml(profile.media_authority)}</td>
+                    <td>${escapeHtml(profile.city)}</td>
+                    <td>${escapeHtml(profile.created_at)}</td>
+                    <td>${escapeHtml(profile.verified_at)}</td>
                 </tr>
             `;
         });
@@ -1269,16 +1269,16 @@ function displayFunnelDetailData(data, modalBody, type) {
 
             html += `
                 <tr>
-                    <td>${license.number}</td>
-                    <td>${license.title}</td>
-                    <td>${license.subtitle}</td>
-                    <td>${durationFormatted}</td>
-                    <td>${license.profile_name}</td>
-                    <td>${license.profile_email}</td>
-                    <td>${license.category}</td>
+                    <td>${escapeHtml(license.number)}</td>
+                    <td>${escapeHtml(license.title)}</td>
+                    <td>${escapeHtml(license.subtitle)}</td>
+                    <td>${escapeHtml(durationFormatted)}</td>
+                    <td>${escapeHtml(license.profile_name)}</td>
+                    <td>${escapeHtml(license.profile_email)}</td>
+                    <td>${escapeHtml(license.category)}</td>
                     <td>${confirmedBadge}</td>
-                    <td>${license.created_at}</td>
-                    <td>${license.media_authority}</td>
+                    <td>${escapeHtml(license.created_at)}</td>
+                    <td>${escapeHtml(license.media_authority)}</td>
                 </tr>
             `;
         });
@@ -1316,15 +1316,15 @@ function displayFunnelDetailData(data, modalBody, type) {
         data.contributions.forEach(contribution => {
             html += `
                 <tr>
-                    <td>${contribution.license_number}</td>
-                    <td>${contribution.title}</td>
-                    <td>${contribution.subtitle}</td>
-                    <td>${contribution.description}</td>
-                    <td>${contribution.profile_name}</td>
-                    <td>${contribution.profile_email}</td>
-                    <td>${contribution.category}</td>
-                    <td>${contribution.broadcast_date}</td>
-                    <td>${contribution.media_authority}</td>
+                    <td>${escapeHtml(contribution.license_number)}</td>
+                    <td>${escapeHtml(contribution.title)}</td>
+                    <td>${escapeHtml(contribution.subtitle)}</td>
+                    <td>${escapeHtml(contribution.description)}</td>
+                    <td>${escapeHtml(contribution.profile_name)}</td>
+                    <td>${escapeHtml(contribution.profile_email)}</td>
+                    <td>${escapeHtml(contribution.category)}</td>
+                    <td>${escapeHtml(contribution.broadcast_date)}</td>
+                    <td>${escapeHtml(contribution.media_authority)}</td>
                 </tr>
             `;
         });
@@ -1441,7 +1441,7 @@ function convertTableToCSV(rows) {
             let cellText = cols[j].textContent.trim();
             // Remove HTML tags and clean up
             cellText = cellText.replace(/<[^>]*>/g, '');
-            rowData.push('"' + cellText + '"');
+            rowData.push(csvCell(cellText));
         }
         csv += rowData.join(',') + '\n';
     }

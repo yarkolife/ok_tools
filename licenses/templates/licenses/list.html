@@ -663,7 +663,7 @@
             statusDiv.className = 'alert alert-success';
             statusDiv.style.display = 'block';
             statusDiv.innerHTML = '<i class="bi bi-check-circle me-2"></i>' + 
-                (confirmData.message || currentUploadMode.success);
+                escapeHtml(confirmData.message || currentUploadMode.success);
             
             // Close modal and reload after 1.5 seconds
             setTimeout(() => {
@@ -677,7 +677,7 @@
             
             statusDiv.className = 'alert alert-danger';
             statusDiv.style.display = 'block';
-            statusDiv.innerHTML = '<i class="bi bi-exclamation-circle me-2"></i>' + error.message;
+            statusDiv.innerHTML = '<i class="bi bi-exclamation-circle me-2"></i>' + escapeHtml(error.message);
             
             uploadButton.disabled = false;
             progressBar.style.display = 'none';

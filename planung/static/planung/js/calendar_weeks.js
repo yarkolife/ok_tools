@@ -725,7 +725,7 @@
         var $select = $('#templateSelect');
         $select.find('option:not(:first)').remove();
         (data.templates || []).forEach(function (tpl) {
-          $select.append('<option value="' + tpl.id + '">' + tpl.name + '</option>');
+          $select.append($('<option>').val(tpl.id).text(tpl.name));
         });
       });
     }
@@ -773,12 +773,12 @@
                     }
                     const startTimeDisplay = timeToDisplay(startTimeWithSeconds); // Show only HH:MM
                     const isLive = Boolean(item.is_live);
-                    const $row = $('<tr data-license-id="' + (licenseId || '') + '" data-license-number="' + item.number + '">' +
-                      '<td><input type="time" class="form-control input-sm start-time-input" value="' + startTimeDisplay + '" data-internal-time="' + startTimeWithSeconds + '"><small class="time-with-seconds" style="display: block; font-size: 11px; color: var(--plan-muted); font-weight: normal; margin-top: 2px;">' + startTimeWithSeconds + '</small></td>' +
+                    const $row = $('<tr data-license-id="' + (licenseId || '') + '" data-license-number="' + escapeHtml(item.number) + '">' +
+                      '<td><input type="time" class="form-control input-sm start-time-input" value="' + escapeHtml(startTimeDisplay) + '" data-internal-time="' + escapeHtml(startTimeWithSeconds) + '"><small class="time-with-seconds" style="display: block; font-size: 11px; color: var(--plan-muted); font-weight: normal; margin-top: 2px;">' + escapeHtml(startTimeWithSeconds) + '</small></td>' +
                       '<td class="end-time">' + endTime + '</td>' +
                       '<td class="license-number-cell">' + numberCellHtml(item.number, licenseId, isLive) + '</td>' +
-                      '<td>' + (item.title || '') + (item.subtitle ? ' – ' + item.subtitle : '') + '</td>' +
-                      '<td class="sender-responsible">' + senderResponsible + '</td>' +
+                      '<td>' + escapeHtml((item.title || '') + (item.subtitle ? ' – ' + item.subtitle : '')) + '</td>' +
+                      '<td class="sender-responsible">' + escapeHtml(senderResponsible) + '</td>' +
                       '<td>' + formatTime(durationSeconds) + '</td>' +
                       '<td class="plan-actions">' + actionsCellHtml(item.number, licenseId) + '</td>' +
                       '</tr>');
@@ -1142,8 +1142,8 @@
     // badge and the button that replaces the license in place.
     function numberCellHtml(number, licenseId, isLive) {
       const link = licenseId
-        ? '<a href="/admin/licenses/license/' + licenseId + '/change/" target="_blank">' + number + '</a>'
-        : String(number);
+        ? '<a href="/admin/licenses/license/' + licenseId + '/change/" target="_blank">' + escapeHtml(number) + '</a>'
+        : escapeHtml(number);
       const live = isLive
         ? '<span class="live-badge" style="margin-left: 4px;"><svg viewBox="0 0 24 24" fill="#dc3545" stroke="#dc3545" stroke-width="2" width="14" height="14" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4l3 3" fill="white" stroke="white" stroke-width="1.5"></path></svg></span>'
         : '';
@@ -1168,7 +1168,7 @@
     // Actions cell: contributions of the license, drag handle, remove.
     function actionsCellHtml(number, licenseId) {
       const contributions = licenseId
-        ? '<a class="plan-action plan-action--contrib" href="/admin/contributions/contribution/?q=' + number + '" target="_blank" title="' + gettext('View Contributions') + '" aria-label="' + gettext('View Contributions') + '">📺</a>'
+        ? '<a class="plan-action plan-action--contrib" href="/admin/contributions/contribution/?q=' + encodeURIComponent(number) + '" target="_blank" title="' + gettext('View Contributions') + '" aria-label="' + gettext('View Contributions') + '">📺</a>'
         : '';
       return contributions +
         '<span class="drag-handle" style="cursor:move;font-size:18px;margin-right:6px;">&#9776;</span>' +
@@ -1266,12 +1266,12 @@
         const startTimeWithSeconds = startTime;
         const startTimeDisplay = timeToDisplay(startTimeWithSeconds); // Show only HH:MM
         const isLive = Boolean(data.is_live);
-        const $row = $('<tr data-license-id="' + (licenseId || '') + '" data-license-number="' + data.number + '">' +
-          '<td><input type="time" class="form-control input-sm start-time-input" value="' + startTimeDisplay + '" data-internal-time="' + startTimeWithSeconds + '"><small class="time-with-seconds" style="display: block; font-size: 11px; color: var(--plan-muted); font-weight: normal; margin-top: 2px;">' + startTimeWithSeconds + '</small></td>' +
+        const $row = $('<tr data-license-id="' + (licenseId || '') + '" data-license-number="' + escapeHtml(data.number) + '">' +
+          '<td><input type="time" class="form-control input-sm start-time-input" value="' + escapeHtml(startTimeDisplay) + '" data-internal-time="' + escapeHtml(startTimeWithSeconds) + '"><small class="time-with-seconds" style="display: block; font-size: 11px; color: var(--plan-muted); font-weight: normal; margin-top: 2px;">' + escapeHtml(startTimeWithSeconds) + '</small></td>' +
           '<td class="end-time">' + endTime + '</td>' +
           '<td class="license-number-cell">' + numberCellHtml(data.number, licenseId, isLive) + '</td>' +
-          '<td>' + data.title + (data.subtitle ? ' – ' + data.subtitle : '') + '</td>' +
-          '<td class="sender-responsible">' + senderResponsible + '</td>' +
+          '<td>' + escapeHtml(data.title + (data.subtitle ? ' – ' + data.subtitle : '')) + '</td>' +
+          '<td class="sender-responsible">' + escapeHtml(senderResponsible) + '</td>' +
           '<td>' + formatTime(data.duration_seconds) + '</td>' +
           '<td class="plan-actions">' + actionsCellHtml(data.number, licenseId) + '</td>' +
           '</tr>');

@@ -1582,7 +1582,7 @@ window.convertToCSV = function(data) {
 
     let csv = 'Label,Value\n';
     for (let i = 0; i < labels.length; i++) {
-        csv += `"${labels[i]}",${values[i]}\n`;
+        csv += `${csvCell(labels[i])},${values[i]}\n`;
     }
 
     return csv;
@@ -1713,10 +1713,10 @@ async function loadProjectDetailData(type, modalBody, page = 1) {
         if (data.success) {
             displayProjectDetailData(data.data, modalBody, type);
         } else {
-            modalBody.innerHTML = `<div class="alert alert-danger">{% trans "Error" %}: ${data.error}</div>`;
+            modalBody.innerHTML = `<div class="alert alert-danger">{% trans "Error" %}: ${escapeHtml(data.error)}</div>`;
         }
     } catch (error) {
-        modalBody.innerHTML = `<div class="alert alert-danger">{% trans "Error loading data" %}: ${error.message}</div>`;
+        modalBody.innerHTML = `<div class="alert alert-danger">{% trans "Error loading data" %}: ${escapeHtml(error.message)}</div>`;
     }
 }
 
@@ -1789,12 +1789,12 @@ function displayProjectDetailData(data, modalBody, type) {
 
             html += `
                 <tr>
-                    <td>${project.title}</td>
-                    <td>${project.date}</td>
-                    <td>${project.category}</td>
-                    <td>${project.target_group}</td>
-                    <td>${project.project_leader}</td>
-                    <td>${project.total_participants}</td>
+                    <td>${escapeHtml(project.title)}</td>
+                    <td>${escapeHtml(project.date)}</td>
+                    <td>${escapeHtml(project.category)}</td>
+                    <td>${escapeHtml(project.target_group)}</td>
+                    <td>${escapeHtml(project.project_leader)}</td>
+                    <td>${escapeHtml(project.total_participants)}</td>
                     <td>${externalBadge}</td>
                     <td>${youthBadge}</td>
                     <td>${democracyBadge}</td>
@@ -1884,12 +1884,8 @@ window.convertTableToCSV = function(rows) {
         const cells = rows[i].querySelectorAll('td, th');
         const row = [];
         for (let j = 0; j < cells.length; j++) {
-            let cellText = cells[j].textContent.trim();
-            // Remove badge HTML and just get the text
-            cellText = cellText.replace(/^\s*/, '').replace(/\s*$/, '');
-            // Escape quotes
-            cellText = cellText.replace(/"/g, '""');
-            row.push('"' + cellText + '"');
+            const cellText = cells[j].textContent.trim();
+            row.push(csvCell(cellText));
         }
         csv += row.join(',') + '\n';
     }

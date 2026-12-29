@@ -772,7 +772,7 @@ function updateActiveFiltersDisplay() {
     if (filters.length > 0) {
         filtersDisplay.innerHTML = filters.map(filter => 
             `<span class="badge bg-primary">
-                <strong>${filter.label}:</strong> ${filter.value}
+                <strong>${escapeHtml(filter.label)}:</strong> ${escapeHtml(filter.value)}
             </span>`
         ).join('');
         filtersLegend.style.display = 'block';
@@ -813,7 +813,7 @@ function getChartInstance(chartId) {
 function convertToCSV(labels, data, valueLabel) {
     let csv = `${valueLabel},Count\n`;
     for (let i = 0; i < labels.length; i++) {
-        csv += `"${labels[i]}",${data[i]}\n`;
+        csv += `${csvCell(labels[i])},${data[i]}\n`;
     }
     return csv;
 }

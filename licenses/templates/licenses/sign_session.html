@@ -181,7 +181,7 @@
                 submitStatus.innerHTML = '<div class="alert alert-success"><strong>{% trans "Signature sent." %}</strong><br>{% trans "The main browser has been notified and will show the received signature automatically. You can close this page." %}</div>';
             } catch (error) {
                 const errorMessage = error && error.message ? error.message : String(error);
-                submitStatus.innerHTML = `<div class="alert alert-danger">${errorMessage}</div>`;
+                submitStatus.innerHTML = `<div class="alert alert-danger">${escapeHtml(errorMessage)}</div>`;
                 submitButton.disabled = false;
             }
         });

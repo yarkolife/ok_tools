@@ -87,11 +87,11 @@
         <div class="info-grid">
             <div class="info-item">
                 <div class="info-label">{% trans 'Measured (before)' %}</div>
-                <pre class="mono" style="white-space: pre-wrap;">{{ job.analysis_before|default:"-"|safe }}</pre>
+                <pre class="mono" style="white-space: pre-wrap;">{{ job.analysis_before|default:"-" }}</pre>
             </div>
             <div class="info-item">
                 <div class="info-label">{% trans 'Measured (after)' %}</div>
-                <pre class="mono" style="white-space: pre-wrap;">{{ job.analysis_after|default:"-"|safe }}</pre>
+                <pre class="mono" style="white-space: pre-wrap;">{{ job.analysis_after|default:"-" }}</pre>
             </div>
         </div>
         <div style="margin-top: 14px;">
