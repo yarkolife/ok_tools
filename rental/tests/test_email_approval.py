@@ -34,10 +34,27 @@ def test__rental__email_approval__approve_transitions_draft_to_reserved(settings
     url = reverse("rental:email_approval_action", kwargs={"rental_id": rr.id, "action": "approve", "token": token})
 
     c = Client()
+    # Opening the link changes nothing: mail scanners do that too.
     resp = c.get(url)
+    assert resp.status_code == 200
+    assert '<form method="post">' in resp.content.decode()
+    assert c.head(url).status_code == 200
+    rr.refresh_from_db()
+    assert rr.status == "draft"
+
+    resp = c.post(url)
     assert resp.status_code == 200
     rr.refresh_from_db()
     assert rr.status == "reserved"
+
+    # The used link neither offers nor does anything again.
+    rr.status = "issued"
+    rr.save()
+    for resp in (c.get(url), c.post(url)):
+        assert resp.status_code == 200
+        assert "<form" not in resp.content.decode()
+    rr.refresh_from_db()
+    assert rr.status == "issued"
 
 
 @pytest.mark.django_db
@@ -65,6 +82,11 @@ def test__rental__email_approval__deny_transitions_draft_to_cancelled(django_use
     resp = c.get(url)
     assert resp.status_code == 200
     rr.refresh_from_db()
+    assert rr.status == "draft"
+
+    resp = c.post(url)
+    assert resp.status_code == 200
+    rr.refresh_from_db()
     assert rr.status == "cancelled"
 
 
@@ -90,8 +112,10 @@ def test__rental__email_approval__token_mismatch_returns_400(django_user_model):
     url = reverse("rental:email_approval_action", kwargs={"rental_id": rr.id, "action": "deny", "token": token})
 
     c = Client()
-    resp = c.get(url)
-    assert resp.status_code == 400
+    assert c.get(url).status_code == 400
+    assert c.post(url).status_code == 400
+    rr.refresh_from_db()
+    assert rr.status == "draft"
 
 
 @pytest.mark.django_db

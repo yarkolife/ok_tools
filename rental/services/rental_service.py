@@ -19,6 +19,7 @@ from ..models import (
     RentalRequest, RentalItem, RentalTransaction, EquipmentSet,
     EquipmentSetItem, Room, RoomRental, EquipmentTemplate, EquipmentTemplateItem
 )
+from ..errors import error_text
 from ..working_hours import validate_working_hours_period
 from .inventory_service_interface import inventory_service
 
@@ -415,6 +416,9 @@ class RentalService:
                 from rental.config import get_rental_user_request_requires_approval
                 if get_rental_user_request_requires_approval():
                     action = 'draft'
+                # The booking page never sends "issued": staff hand things out.
+                if action == 'issued' and not created_by.is_staff:
+                    return {'success': False, 'error': _('Only staff can issue a rental.')}
             
             # For mixed rentals (rooms + equipment), if action is 'issued', 
             # create as 'reserved' first - equipment can be issued separately
@@ -599,10 +603,9 @@ class RentalService:
             }
             
         except Exception as e:
-            import traceback
             return {
                 'success': False,
-                'error': str(e)
+                'error': error_text(e)
             }
     
     @staticmethod
@@ -1093,7 +1096,7 @@ class RentalService:
         except Exception as e:
             return {
                 'success': False,
-                'error': str(e)
+                'error': error_text(e)
             }
     
     @staticmethod
@@ -1185,4 +1188,4 @@ class RentalService:
             
             return {'success': True}
         except Exception as e:
-            return {'success': False, 'error': str(e)}
+            return {'success': False, 'error': error_text(e)}
