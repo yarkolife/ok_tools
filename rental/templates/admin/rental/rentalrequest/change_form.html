@@ -1,7 +1,7 @@
 {% extends 'admin/change_form.html' %}
 
 {% load i18n %}
-{% load static %}
+{% load static ok_static %}
 
 {% block extrahead %}
 {{ block.super }}
@@ -11,6 +11,7 @@
 .icon-svg { vertical-align: text-bottom; }
 </style>
 <script src="{% static 'vendor/signature_pad/signature_pad.umd.min.js' %}"></script>
+<script src="{% static_v 'ok_tools/js/escape.js' %}"></script>
 <script>
 (function() {
     'use strict';
@@ -199,7 +200,7 @@
                     sessionPollTimer = null;
                 }
                 if (sessionStatus) {
-                    sessionStatus.innerHTML = '<span class="text-danger">' + error.message + '</span>';
+                    sessionStatus.innerHTML = '<span class="text-danger">' + escapeHtml(error.message) + '</span>';
                 }
             }
         }
@@ -268,7 +269,7 @@
                     pollSession(data.token);
                 } catch (error) {
                     if (sessionStatus) {
-                        sessionStatus.innerHTML = '<span class="text-danger">' + error.message + '</span>';
+                        sessionStatus.innerHTML = '<span class="text-danger">' + escapeHtml(error.message) + '</span>';
                     }
                 } finally {
                     createSessionButton.disabled = false;

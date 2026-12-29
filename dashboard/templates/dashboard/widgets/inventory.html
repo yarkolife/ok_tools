@@ -556,7 +556,7 @@ window.updateStatisticsCards = function(basicStats) {
     if (equipmentStats.popular_sets && equipmentStats.popular_sets.length > 0) {
         popularSetsList.innerHTML = equipmentStats.popular_sets.map(set =>
             `<div class="d-flex justify-content-between align-items-center mb-2">
-                <span>${set.name}</span>
+                <span>${escapeHtml(set.name)}</span>
                 <span class="badge bg-primary">${set.usage_count}</span>
             </div>`
         ).join('');
@@ -570,8 +570,8 @@ window.updateStatisticsCards = function(basicStats) {
         popularInventoryList.innerHTML = popularInventoryStats.popular_items.map(item =>
             `<div class="d-flex justify-content-between align-items-center mb-2">
                 <div>
-                    <div class="fw-bold">${item.name}</div>
-                    <small class="text-muted">${item.manufacturer || ''}</small>
+                    <div class="fw-bold">${escapeHtml(item.name)}</div>
+                    <small class="text-muted">${escapeHtml(item.manufacturer || '')}</small>
                 </div>
                 <div class="text-end">
                     <span class="badge bg-info">${item.rental_count}</span>
@@ -591,8 +591,8 @@ window.updateStatisticsCards = function(basicStats) {
         antiRatingList.innerHTML = userActivityAnalytics.anti_rating.map(user =>
             `<div class="d-flex justify-content-between align-items-center mb-2">
                 <div>
-                    <div class="fw-bold">${user.username}</div>
-                    <small class="text-muted">${user.gender || '{% trans "Unknown" %}'}</small>
+                    <div class="fw-bold">${escapeHtml(user.username)}</div>
+                    <small class="text-muted">${escapeHtml(user.gender || '{% trans "Unknown" %}')}</small>
                 </div>
                 <div class="text-end">
                     <span class="badge bg-warning">${user.rental_count}</span>
@@ -610,8 +610,8 @@ window.updateStatisticsCards = function(basicStats) {
         ratingList.innerHTML = userActivityAnalytics.rating.map(user =>
             `<div class="d-flex justify-content-between align-items-center mb-2">
                 <div>
-                    <div class="fw-bold">${user.username}</div>
-                    <small class="text-muted">${user.gender || '{% trans "Unknown" %}'}</small>
+                    <div class="fw-bold">${escapeHtml(user.username)}</div>
+                    <small class="text-muted">${escapeHtml(user.gender || '{% trans "Unknown" %}')}</small>
                 </div>
                 <div class="text-end">
                     <span class="badge bg-success">${user.license_count}</span>
@@ -1616,7 +1616,7 @@ window.initializeCharts = function() {
             if (rooms && rooms.length > 0) {
                 popularRoomsDiv.innerHTML = rooms.map(room =>
                     `<div class="d-flex justify-content-between align-items-center mb-2">
-                        <span>${room.room}</span>
+                        <span>${escapeHtml(room.room)}</span>
                         <span class="badge bg-primary">${room.count}</span>
                     </div>`
                 ).join('');
@@ -1805,10 +1805,10 @@ async function loadInventoryDetailData(type, modalBody, page = 1) {
         if (data.success) {
             displayInventoryDetailData(data.data, modalBody, type, page);
         } else {
-            modalBody.innerHTML = `<div class="alert alert-danger">{% trans "Error" %}: ${data.error}</div>`;
+            modalBody.innerHTML = `<div class="alert alert-danger">{% trans "Error" %}: ${escapeHtml(data.error)}</div>`;
         }
     } catch (error) {
-        modalBody.innerHTML = `<div class="alert alert-danger">{% trans "Error loading data" %}: ${error.message}</div>`;
+        modalBody.innerHTML = `<div class="alert alert-danger">{% trans "Error loading data" %}: ${escapeHtml(error.message)}</div>`;
     }
 }
 
@@ -1858,17 +1858,17 @@ function displayInventoryDetailData(data, modalBody, type, currentPage = 1) {
             const statusBadge = getRentalStatusBadge(rental.status);
             html += `
                 <tr>
-                    <td>${rental.user_name}</td>
-                    <td>${rental.user_email}</td>
-                    <td>${rental.inventory_number}</td>
-                    <td>${rental.item_description}</td>
-                    <td>${rental.manufacturer}</td>
-                    <td>${rental.category}</td>
+                    <td>${escapeHtml(rental.user_name)}</td>
+                    <td>${escapeHtml(rental.user_email)}</td>
+                    <td>${escapeHtml(rental.inventory_number)}</td>
+                    <td>${escapeHtml(rental.item_description)}</td>
+                    <td>${escapeHtml(rental.manufacturer)}</td>
+                    <td>${escapeHtml(rental.category)}</td>
                     <td>${rental.quantity}</td>
-                    <td>${rental.start_date}</td>
-                    <td>${rental.end_date}</td>
+                    <td>${escapeHtml(rental.start_date)}</td>
+                    <td>${escapeHtml(rental.end_date)}</td>
                     <td>${statusBadge}</td>
-                    <td>${rental.media_authority}</td>
+                    <td>${escapeHtml(rental.media_authority)}</td>
                 </tr>
             `;
         });
@@ -1902,15 +1902,15 @@ function displayInventoryDetailData(data, modalBody, type, currentPage = 1) {
             const availableBadge = item.available_for_rent ? `<span class="badge bg-success">{% trans "Yes" %}</span>` : `<span class="badge bg-danger">{% trans "No" %}</span>`;
             html += `
                 <tr>
-                    <td>${item.inventory_number}</td>
-                    <td>${item.description}</td>
-                    <td>${item.manufacturer}</td>
-                    <td>${item.category}</td>
-                    <td>${item.owner}</td>
+                    <td>${escapeHtml(item.inventory_number)}</td>
+                    <td>${escapeHtml(item.description)}</td>
+                    <td>${escapeHtml(item.manufacturer)}</td>
+                    <td>${escapeHtml(item.category)}</td>
+                    <td>${escapeHtml(item.owner)}</td>
                     <td>${availableBadge}</td>
-                    <td>${item.condition}</td>
-                    <td>${item.location}</td>
-                    <td>${item.created_at}</td>
+                    <td>${escapeHtml(item.condition)}</td>
+                    <td>${escapeHtml(item.location)}</td>
+                    <td>${escapeHtml(item.created_at)}</td>
                 </tr>
             `;
         });
@@ -2021,7 +2021,7 @@ function getRentalStatusBadge(status) {
         case 'Returned':
             return `<span class="badge bg-info">{% trans "Returned" %}</span>`;
         default:
-            return `<span class="badge bg-secondary">${status}</span>`;
+            return `<span class="badge bg-secondary">${escapeHtml(status)}</span>`;
     }
 }
 
@@ -2041,7 +2041,7 @@ window.convertTableToCSV = function(rows) {
     let csv = '';
     rows.forEach(row => {
         const cells = Array.from(row.querySelectorAll('th, td'));
-        const rowData = cells.map(cell => `"${cell.textContent.trim()}"`).join(',');
+        const rowData = cells.map(cell => csvCell(cell.textContent.trim())).join(',');
         csv += rowData + '\n';
     });
     return csv;
@@ -2125,26 +2125,26 @@ function getChartTitle(chartId) {
 
 // Export chart data to CSV
 function exportChartToCSV(data, title, chartId) {
-    let csv = `"${title}"\n\n`;
+    let csv = `${csvCell(title)}\n\n`;
 
     if (data.datasets.length === 1) {
         // Single dataset (pie, doughnut, single bar)
         csv += `"{% trans "Label" %}","{% trans "Value" %}"\n`;
         data.labels.forEach((label, index) => {
-            csv += `"${label}","${data.datasets[0].data[index]}"\n`;
+            csv += `${csvCell(label)},${csvCell(data.datasets[0].data[index])}\n`;
         });
     } else {
         // Multiple datasets (bar charts with multiple series)
         csv += `"{% trans "Label" %}"`;
         data.datasets.forEach(dataset => {
-            csv += `,"${dataset.label}"`;
+            csv += `,${csvCell(dataset.label)}`;
         });
         csv += '\n';
 
         data.labels.forEach((label, index) => {
-            csv += `"${label}"`;
+            csv += csvCell(label);
             data.datasets.forEach(dataset => {
-                csv += `,"${dataset.data[index] || 0}"`;
+                csv += `,${csvCell(dataset.data[index] || 0)}`;
             });
             csv += '\n';
         });
@@ -2189,7 +2189,7 @@ function createNotification(message, type) {
 
     notification.innerHTML = `
         <i class="bi bi-${type === 'success' ? 'check-circle' : 'exclamation-triangle'} me-2"></i>
-        ${message}
+        ${escapeHtml(message)}
         <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{% trans "Close" %}"></button>
     `;
 

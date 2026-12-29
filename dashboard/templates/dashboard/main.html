@@ -790,10 +790,10 @@ function updateRecentActivity() {
         const recentUsersHtml = recentUsers.activities.map(activity => `
             <div class="recent-item">
                 <div class="d-flex align-items-center">
-                    <i class="bi ${activity.icon} text-${activity.color} me-2"></i>
+                    <i class="bi ${escapeHtml(activity.icon)} text-${escapeHtml(activity.color)} me-2"></i>
                     <div class="flex-grow-1">
-                        <div class="item-title">${activity.title}</div>
-                        <div class="item-meta">${activity.time_ago}</div>
+                        <div class="item-title">${escapeHtml(activity.title)}</div>
+                        <div class="item-meta">${escapeHtml(activity.time_ago)}</div>
                     </div>
                 </div>
             </div>
@@ -826,10 +826,10 @@ function updateRecentActivity() {
         const recentLicensesHtml = recentLicenses.activities.map(activity => `
             <div class="recent-item">
                 <div class="d-flex align-items-center">
-                    <i class="bi ${activity.icon} text-${activity.color} me-2"></i>
+                    <i class="bi ${escapeHtml(activity.icon)} text-${escapeHtml(activity.color)} me-2"></i>
                     <div class="flex-grow-1">
-                        <div class="item-title">${activity.title}</div>
-                        <div class="item-meta">${activity.time_ago}</div>
+                        <div class="item-title">${escapeHtml(activity.title)}</div>
+                        <div class="item-meta">${escapeHtml(activity.time_ago)}</div>
                     </div>
                 </div>
             </div>

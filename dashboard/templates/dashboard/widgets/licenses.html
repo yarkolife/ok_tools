@@ -1976,7 +1976,7 @@ window.convertToCSV = function(data) {
 
     let csv = 'Label,Value\n';
     for (let i = 0; i < labels.length; i++) {
-        csv += `"${labels[i]}",${values[i]}\n`;
+        csv += `${csvCell(labels[i])},${values[i]}\n`;
     }
 
     return csv;
@@ -2063,10 +2063,10 @@ async function loadLicenseDetailData(type, modalBody, page = 1) {
         if (data.success) {
             displayLicenseDetailData(data.data, modalBody);
         } else {
-            modalBody.innerHTML = `<div class="alert alert-danger">{% trans "Error" %}: ${data.error}</div>`;
+            modalBody.innerHTML = `<div class="alert alert-danger">{% trans "Error" %}: ${escapeHtml(data.error)}</div>`;
         }
     } catch (error) {
-        modalBody.innerHTML = `<div class="alert alert-danger">{% trans "Error loading data" %}: ${error.message}</div>`;
+        modalBody.innerHTML = `<div class="alert alert-danger">{% trans "Error loading data" %}: ${escapeHtml(error.message)}</div>`;
     }
 }
 
@@ -2112,16 +2112,16 @@ function displayLicenseDetailData(data, modalBody) {
             const confirmedBadge = license.confirmed ? '<span class="badge bg-success">{% trans "Yes" %}</span>' : '<span class="badge bg-warning">{% trans "No" %}</span>';
             html += `
                 <tr>
-                    <td>${license.number}</td>
-                    <td>${license.title}</td>
-                    <td>${license.subtitle}</td>
-                    <td>${license.duration}</td>
-                    <td>${license.name}</td>
-                    <td>${license.category}</td>
-                    <td>${license.created_at}</td>
+                    <td>${escapeHtml(license.number)}</td>
+                    <td>${escapeHtml(license.title)}</td>
+                    <td>${escapeHtml(license.subtitle)}</td>
+                    <td>${escapeHtml(license.duration)}</td>
+                    <td>${escapeHtml(license.name)}</td>
+                    <td>${escapeHtml(license.category)}</td>
+                    <td>${escapeHtml(license.created_at)}</td>
                     <td>${confirmedBadge}</td>
-                    <td>${license.media_authority}</td>
-                    <td>${license.city}</td>
+                    <td>${escapeHtml(license.media_authority)}</td>
+                    <td>${escapeHtml(license.city)}</td>
                 </tr>
             `;
         });
@@ -2204,7 +2204,7 @@ function getStatusBadge(status) {
         case 'Pending':
             return '<span class="badge bg-warning">{% trans "Pending" %}</span>';
         default:
-            return `<span class="badge bg-secondary">${status}</span>`;
+            return `<span class="badge bg-secondary">${escapeHtml(status)}</span>`;
     }
 }
 

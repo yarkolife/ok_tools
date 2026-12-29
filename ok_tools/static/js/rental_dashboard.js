@@ -505,7 +505,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 const [active, cancelled] = await Promise.all([fetchGroup('active'), fetchGroup('cancelled')]);
                 const rentals = active.concat(cancelled);
                 if (!rentals.length) {
-                    container.innerHTML = `<div class="text-muted">${container.dataset.labelNoActive || gettext('No active rentals')}</div>`;
+                    container.innerHTML = `<div class="text-muted">${this.escapeHtml(container.dataset.labelNoActive || gettext('No active rentals'))}</div>`;
                     return;
                 }
 
@@ -522,18 +522,18 @@ document.addEventListener('DOMContentLoaded', function() {
                     const roomsCount = (rental.room_rentals || []).length;
                     const status = rental.status_display || rental.status || '';
                     return `
-                        <a href="${rental.detail_url}" class="user-request d-block border rounded p-2 mb-2 text-reset text-decoration-none">
+                        <a href="${this.escapeHtml(rental.detail_url)}" class="user-request d-block border rounded p-2 mb-2 text-reset text-decoration-none">
                             <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
-                                <span class="fw-semibold">${labelRequest} ${rental.id}: ${this.escapeHtml(rental.project_name || '')}</span>
+                                <span class="fw-semibold">${this.escapeHtml(labelRequest)} ${rental.id}: ${this.escapeHtml(rental.project_name || '')}</span>
                                 <span class="badge ${this.getStatusBadgeClass(rental.status)}">${this.escapeHtml(status)}</span>
                             </div>
-                            <div class="small text-muted">${labelPeriod}: ${when(rental.requested_start_date)} – ${when(rental.requested_end_date)}</div>
-                            <div class="small text-muted">${labelItems}: ${itemsCount} • ${labelRooms}: ${roomsCount}</div>
+                            <div class="small text-muted">${this.escapeHtml(labelPeriod)}: ${when(rental.requested_start_date)} – ${when(rental.requested_end_date)}</div>
+                            <div class="small text-muted">${this.escapeHtml(labelItems)}: ${itemsCount} • ${this.escapeHtml(labelRooms)}: ${roomsCount}</div>
                         </a>`;
                 }).join('');
             } catch (error) {
                 console.error('Error loading active requests:', error);
-                container.innerHTML = `<div class="text-muted">${container.dataset.labelNoActive || gettext('No active rentals')}</div>`;
+                container.innerHTML = `<div class="text-muted">${this.escapeHtml(container.dataset.labelNoActive || gettext('No active rentals'))}</div>`;
             }
         }
 
@@ -590,7 +590,7 @@ document.addEventListener('DOMContentLoaded', function() {
                                 <div class="alert alert-danger">
                                     <i class="bi bi-exclamation-triangle me-2"></i>
                                     <strong>${gettext('Error loading data')}:</strong><br>
-                                    ${error.message}
+                                    ${this.escapeHtml(error.message)}
                                 </div>
                                 <button class="btn btn-primary mt-3" onclick="location.reload()">
                                     <i class="bi bi-arrow-clockwise me-1"></i>${gettext('Retry')}
@@ -626,14 +626,14 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="rental-details-header">
                         <h5>${this.getTypeLabel(type)}</h5>
                         <div class="user-info">
-                            <strong>${gettext('User')}:</strong> ${user.name || user.email}
+                            <strong>${gettext('User')}:</strong> ${this.escapeHtml(user.name || user.email)}
                         </div>
                     </div>
                     <div class="rental-details-content">
                         <div class="empty-state">
                             <i class="bi bi-inbox"></i>
                             <h6>${gettext('No')} ${this.getTypeLabel(type)} ${gettext('found')}</h6>
-                            <p>${gettext('No')} ${this.getTypeLabel(type).toLowerCase()} ${gettext('found for')} ${user.name || user.email}.</p>
+                            <p>${gettext('No')} ${this.getTypeLabel(type).toLowerCase()} ${gettext('found for')} ${this.escapeHtml(user.name || user.email)}.</p>
                         </div>
                     </div>`;
                 return;
@@ -644,7 +644,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <div class="rental-details-header">
                     <h5>${this.getTypeLabel(type)}</h5>
                     <div class="user-info">
-                        <strong>${gettext('User')}:</strong> ${user.name || user.email}
+                        <strong>${gettext('User')}:</strong> ${this.escapeHtml(user.name || user.email)}
                     </div>
                 </div>
                 <div class="rental-details-content">`;
@@ -672,12 +672,12 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="rental-card">
                         <div class="rental-card-header d-flex justify-content-between align-items-center">
                             <div>
-                                <h6 class="mb-0">${rental.project_name}</h6>
+                                <h6 class="mb-0">${this.escapeHtml(rental.project_name)}</h6>
                                 <small class="text-muted">${gettext('ID')}: ${rental.id}</small>
                             </div>
                             <div class="d-flex align-items-center gap-2">
                                 <span class="badge ${this.getStatusBadgeClass(rental.status)}">${this.escapeHtml(rental.status_display || this.getStatusLabel(rental.status))}</span>
-                                ${rental.detail_url ? `<a href="${rental.detail_url}" class="btn btn-sm btn-outline-secondary">${gettext('Open')}</a>` : ''}
+                                ${rental.detail_url ? `<a href="${this.escapeHtml(rental.detail_url)}" class="btn btn-sm btn-outline-secondary">${gettext('Open')}</a>` : ''}
                                 ${type === 'overdue' && rental.days_overdue > 0 ?
                                     `<span class="badge bg-danger ms-1">${rental.days_overdue} ${gettext('days overdue')}</span>` : ''}
                             </div>
@@ -686,7 +686,7 @@ document.addEventListener('DOMContentLoaded', function() {
                             <div class="rental-info-row">
                                 <div class="rental-info-item">
                                     <div class="rental-info-label">${gettext('Purpose')}</div>
-                                    <div class="rental-info-value">${rental.purpose || rental.project_name || gettext('N/A')}</div>
+                                    <div class="rental-info-value">${this.escapeHtml(rental.purpose || rental.project_name || gettext('N/A'))}</div>
                                 </div>
                                 <div class="rental-info-item">
                                     <div class="rental-info-label">${gettext('Planned from')}</div>
@@ -732,8 +732,8 @@ document.addEventListener('DOMContentLoaded', function() {
                         html += `
                             <tr>
                                 <td>
-                                    <strong>${description}</strong><br>
-                                    <small class="text-muted">[${inventoryNumber}]</small>
+                                    <strong>${this.escapeHtml(description)}</strong><br>
+                                    <small class="text-muted">[${this.escapeHtml(inventoryNumber)}]</small>
                                 </td>
                                 <td>${item.quantity_requested}</td>
                                 <td>${item.quantity_issued || 0}</td>
@@ -774,12 +774,12 @@ document.addEventListener('DOMContentLoaded', function() {
                         html += `
                             <tr>
                                 <td>
-                                    <strong>${roomRental.room.name}</strong><br>
-                                    <small class="text-muted">[${roomRental.room.location}]</small>
+                                    <strong>${this.escapeHtml(roomRental.room.name)}</strong><br>
+                                    <small class="text-muted">[${this.escapeHtml(roomRental.room.location)}]</small>
                                 </td>
                                 <td>${roomRental.room.capacity} ${gettext('people')}</td>
                                 <td>${roomRental.people_count} ${gettext('people')}</td>
-                                <td>${roomRental.notes || gettext('-')}</td>
+                                <td>${this.escapeHtml(roomRental.notes || gettext('-'))}</td>
                             </tr>`;
                     });
 
@@ -878,7 +878,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         option.value = location.full_path;
 
                         const indent = '&nbsp;'.repeat(level * 4);
-                        option.innerHTML = indent + location.name;
+                        option.innerHTML = indent + this.escapeHtml(location.name);
                         option.dataset.level = level;
                         option.dataset.fullPath = location.full_path;
 
@@ -1202,7 +1202,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <div class="item-card p-3 w-100 h-100 d-flex flex-column border rounded" data-item-id="${item.id}" style="min-height: 150px;">
                     <div class="d-flex justify-content-between align-items-start mb-2">
                         <div class="d-flex align-items-center gap-2" style="min-width: 0;">
-                            ${item.thumbnail_url ? `<img src="${item.thumbnail_url}" alt="" loading="lazy" class="item-thumb" title="${gettext('Click to enlarge')}" style="width: 40px; height: 40px; object-fit: cover; border-radius: 6px; border: 1px solid var(--color-border, #dee2e6); flex-shrink: 0; cursor: zoom-in;">` : ''}
+                            ${item.thumbnail_url ? `<img src="${this.escapeHtml(item.thumbnail_url)}" alt="" loading="lazy" class="item-thumb" title="${gettext('Click to enlarge')}" style="width: 40px; height: 40px; object-fit: cover; border-radius: 6px; border: 1px solid var(--color-border, #dee2e6); flex-shrink: 0; cursor: zoom-in;">` : ''}
                             <h6 class="mb-1">${this.escapeHtml(item.description || item.inventory_number || gettext('Unknown'))}</h6>
                         </div>
                         <span class="badge bg-success status-badge">${gettext('Available')}</span>
@@ -1227,10 +1227,7 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         escapeHtml(text) {
-            if (!text) return '';
-            const div = document.createElement('div');
-            div.textContent = text;
-            return div.innerHTML;
+            return window.escapeHtml(text);
         }
 
         bindItemCardEvents(card, item) {
@@ -1321,10 +1318,10 @@ document.addEventListener('DOMContentLoaded', function() {
                         <div class="selected-item p-2 mb-1 border rounded bg-light" data-item-index="${index}">
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
-                                    <strong>${item.description}</strong>
-                                    <br><small class="text-muted">${item.inventory_number}</small>
-                                    <br><small class="text-muted"><i class="bi bi-geo-alt me-1"></i>${item.location}</small>
-                                    <br><small class="text-muted"><i class="bi bi-tag me-1"></i>${item.category}</small>
+                                    <strong>${this.escapeHtml(item.description)}</strong>
+                                    <br><small class="text-muted">${this.escapeHtml(item.inventory_number)}</small>
+                                    <br><small class="text-muted"><i class="bi bi-geo-alt me-1"></i>${this.escapeHtml(item.location)}</small>
+                                    <br><small class="text-muted"><i class="bi bi-tag me-1"></i>${this.escapeHtml(item.category)}</small>
                                 </div>
                                 <div class="text-end">
                                     <span class="badge bg-primary">${item.quantity}x</span>
@@ -1351,8 +1348,8 @@ document.addEventListener('DOMContentLoaded', function() {
                         <div class="selected-room p-2 mb-1 border rounded bg-light" data-room-index="${index}">
                             <div class="d-flex justify-content-between align-items-center">
                                 <div>
-                                    <strong>${room.room_name}</strong>
-                                    <br><small class="text-muted">${room.start_date} ${room.start_time} - ${room.end_date} ${room.end_time}</small>
+                                    <strong>${this.escapeHtml(room.room_name)}</strong>
+                                    <br><small class="text-muted">${this.escapeHtml(room.start_date)} ${this.escapeHtml(room.start_time)} - ${this.escapeHtml(room.end_date)} ${this.escapeHtml(room.end_time)}</small>
                                     <br><small class="text-info"><i class="bi bi-info-circle me-1"></i>${gettext('Auto-return after scheduled time')}</small>
                                 </div>
                                 <div class="text-end">
@@ -1470,8 +1467,8 @@ document.addEventListener('DOMContentLoaded', function() {
                 item.innerHTML = `
                     <div class="d-flex w-100 justify-content-between">
                         <div>
-                            <h6 class="mb-1">${set.name}</h6>
-                            <p class="mb-1 text-truncate" style="max-width: 200px;">${set.description || gettext('No description')}</p>
+                            <h6 class="mb-1">${this.escapeHtml(set.name)}</h6>
+                            <p class="mb-1 text-truncate" style="max-width: 200px;">${this.escapeHtml(set.description || gettext('No description'))}</p>
                             <small class="text-muted">${set.items_count} ${gettext('items')}</small>
                         </div>
                         <div class="text-end">
@@ -1517,8 +1514,8 @@ document.addEventListener('DOMContentLoaded', function() {
             if (!panel) return;
 
             let html = `
-                <h6>${set.name}</h6>
-                <p class="text-muted">${set.description || gettext('No description')}</p>`;
+                <h6>${this.escapeHtml(set.name)}</h6>
+                <p class="text-muted">${this.escapeHtml(set.description || gettext('No description'))}</p>`;
 
             if (set.items && set.items.length > 0) {
                 html += `
@@ -1540,8 +1537,8 @@ document.addEventListener('DOMContentLoaded', function() {
                     html += `
                         <tr class="${isAvailable ? '' : 'table-warning'}">
                             <td>
-                                <strong>${item.description || item.inventory_number}</strong><br>
-                                <small class="text-muted">${item.inventory_number}</small>
+                                <strong>${this.escapeHtml(item.description || item.inventory_number)}</strong><br>
+                                <small class="text-muted">${this.escapeHtml(item.inventory_number)}</small>
                             </td>
                             <td>${item.quantity_needed}</td>
                             <td>${item.quantity_available}</td>
@@ -1551,7 +1548,7 @@ document.addEventListener('DOMContentLoaded', function() {
                                 </span>
                             </td>
                             <td>
-                                <small class="text-muted">${item.location}</small>
+                                <small class="text-muted">${this.escapeHtml(item.location)}</small>
                             </td>
                         </tr>`;
                 });
@@ -1815,7 +1812,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <div class="text-center p-5">
                         <div class="alert alert-danger">
                             <i class="bi bi-exclamation-triangle me-2"></i>
-                            ${gettext('Error loading calendar')}: ${error.message}
+                            ${gettext('Error loading calendar')}: ${this.escapeHtml(error.message)}
                         </div>
                         <button class="btn btn-primary mt-3" id="retryCalendarBtn">
                             <i class="bi bi-arrow-clockwise me-1"></i>${gettext('Retry')}
@@ -1878,8 +1875,8 @@ document.addEventListener('DOMContentLoaded', function() {
         scheduleToUse.forEach(day => {
             const dayClass = day.is_today ? 'today' : day.is_weekend ? 'weekend' : '';
             html += `<div class="calendar-cell header ${dayClass}">`;
-            html += `<div class="day-name">${day.day_short}</div>`;
-            html += `<div class="day-number">${day.day_number}</div>`;
+            html += `<div class="day-name">${this.escapeHtml(day.day_short)}</div>`;
+            html += `<div class="day-number">${this.escapeHtml(day.day_number)}</div>`;
             html += '</div>';
         });
         html += '</div>';
@@ -1902,19 +1899,19 @@ document.addEventListener('DOMContentLoaded', function() {
                     const title = isAllRooms
                         ? (slot.status === 'occupied' && slot.rooms ? slot.rooms.join(', ') : '')
                         : this.getSlotTooltip(slot);
-                    html += `<div class="calendar-cell ${slotClass}" title="${title}">`;
+                    html += `<div class="calendar-cell ${slotClass}" title="${this.escapeHtml(title)}">`;
                     if (slot.status === 'occupied') {
                         if (!isAllRooms && slot.info) {
                             html += `<div class="slot-info">`;
-                            html += `<small class="d-block">${slot.info.user_name}</small>`;
-                            html += `<small class="d-block text-muted">${slot.info.project}</small>`;
-                            html += `<small class="badge bg-${this.getStatusColor(slot.info.status)} text-white">${this.getStatusText(slot.info.status)}</small>`;
+                            html += `<small class="d-block">${this.escapeHtml(slot.info.user_name)}</small>`;
+                            html += `<small class="d-block text-muted">${this.escapeHtml(slot.info.project)}</small>`;
+                            html += `<small class="badge bg-${this.getStatusColor(slot.info.status)} text-white">${this.escapeHtml(this.getStatusText(slot.info.status))}</small>`;
                             if (slot.info.people_count > 1) {
                                 html += `<small class="d-block text-muted"><i class="bi bi-people me-1"></i>${slot.info.people_count} ${gettext('people')}</small>`;
                             }
                             html += `</div>`;
                         } else if (isAllRooms && slot.rooms && slot.rooms.length) {
-                            html += `<div class="slot-info"><small>${slot.rooms.join(', ')}</small></div>`;
+                            html += `<div class="slot-info"><small>${this.escapeHtml(slot.rooms.join(', '))}</small></div>`;
                         }
                     }
                     html += '</div>';
@@ -2010,16 +2007,16 @@ document.addEventListener('DOMContentLoaded', function() {
                         <div class="d-flex justify-content-between align-items-start">
                             <div>
                                 <h6 class="mb-1">
-                                    ${room.name}
+                                    ${this.escapeHtml(room.name)}
                                     <i class="bi ${availabilityIcon} ms-2" title="${availabilityText}"></i>
                                 </h6>
                             </div>
                             <span class="badge bg-primary">${room.capacity} ${gettext('people')}</span>
                         </div>
                         <small class="text-muted d-block mt-1">
-                            <i class="bi bi-geo-alt me-1"></i>${room.location || gettext('Location not specified')}
+                            <i class="bi bi-geo-alt me-1"></i>${this.escapeHtml(room.location || gettext('Location not specified'))}
                         </small>
-                        ${!room.is_available ? `<small class="text-danger d-block mt-1"><i class="bi bi-info-circle me-1"></i>${room.availability_info}</small>` : ''}
+                        ${!room.is_available ? `<small class="text-danger d-block mt-1"><i class="bi bi-info-circle me-1"></i>${this.escapeHtml(room.availability_info)}</small>` : ''}
                     </div>`;
             });
 
@@ -2072,8 +2069,8 @@ document.addEventListener('DOMContentLoaded', function() {
             const minDate = new Date().toISOString().split('T')[0];
 
             let html = `
-                <h6>${room.name}</h6>
-                <p class="text-muted">${room.description || gettext('No description')}</p>
+                <h6>${this.escapeHtml(room.name)}</h6>
+                <p class="text-muted">${this.escapeHtml(room.description || gettext('No description'))}</p>
                 <div class="row mb-3">
                     <div class="col-6">
                         <strong>${gettext('Capacity')}:</strong><br>
@@ -2081,7 +2078,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     </div>
                     <div class="col-6">
                         <strong>${gettext('Location')}:</strong><br>
-                        <small class="text-muted">${room.location || gettext('Not specified')}</small>
+                        <small class="text-muted">${this.escapeHtml(room.location || gettext('Not specified'))}</small>
                     </div>
                 </div>
                 <hr>
@@ -2144,7 +2141,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     const showInvalidSelection = (message) => {
                         availabilityStatus.innerHTML = `
                             <div class="alert alert-warning">
-                                <i class="bi bi-exclamation-triangle me-2"></i>${message}
+                                <i class="bi bi-exclamation-triangle me-2"></i>${this.escapeHtml(message)}
                             </div>
                         `;
                         setAddRoomEnabled(false);
@@ -2262,9 +2259,9 @@ document.addEventListener('DOMContentLoaded', function() {
                         statusElement.innerHTML = `
                             <div class="alert alert-danger">
                                 <i class="bi bi-x-circle me-2"></i>
-                                ${unavailableMessage}
+                                ${this.escapeHtml(unavailableMessage)}
                                 ${data.conflicts && data.conflicts.length > 0 ?
-                                    `<br><small class="mt-2"><strong>${gettext('Conflicts:')}</strong><br>${data.conflicts.join('<br>')}</small>` : ''}
+                                    `<br><small class="mt-2"><strong>${gettext('Conflicts:')}</strong><br>${data.conflicts.map(conflict => this.escapeHtml(conflict)).join('<br>')}</small>` : ''}
                             </div>
                         `;
                         // Disable Add Room button
@@ -2278,7 +2275,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     statusElement.innerHTML = `
                         <div class="alert alert-warning">
                             <i class="bi bi-exclamation-triangle me-2"></i>
-                            ${interpolate(gettext('Error checking room availability: %(message)s'), { message: data.error }, true)}
+                            ${this.escapeHtml(interpolate(gettext('Error checking room availability: %(message)s'), { message: data.error }, true))}
                         </div>
                     `;
                     // Disable Add Room button on error
@@ -2293,7 +2290,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 statusElement.innerHTML = `
                     <div class="alert alert-danger">
                         <i class="bi bi-exclamation-triangle me-2"></i>
-                        ${interpolate(gettext('Error checking room availability: %(message)s'), { message: error.message }, true)}
+                        ${this.escapeHtml(interpolate(gettext('Error checking room availability: %(message)s'), { message: error.message }, true))}
                     </div>
                 `;
                 // Disable Add Room button on error
@@ -2608,12 +2605,12 @@ document.addEventListener('DOMContentLoaded', function() {
             if (!path) return '';
 
             const parts = path.split(' -> ');
-            if (parts.length === 1) return parts[0];
+            if (parts.length === 1) return this.escapeHtml(parts[0]);
 
             return parts.map((part, index) => {
                 const indent = '&nbsp;'.repeat(index * 2);
                 const separator = index < parts.length - 1 ? ' → ' : '';
-                return `${indent}${part}${separator}`;
+                return `${indent}${this.escapeHtml(part)}${separator}`;
             }).join('');
         }
 

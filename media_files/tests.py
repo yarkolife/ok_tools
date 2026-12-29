@@ -1,5 +1,6 @@
 """Tests for media files module."""
 
+from .admin import StorageLocationAdmin
 from .admin import VideoFileAdmin
 from .models import FileOperation
 from .models import StorageLocation
@@ -11,6 +12,7 @@ from .utils import scan_directory
 from datetime import timedelta
 from django.contrib.admin.sites import AdminSite
 from django.contrib.auth import get_user_model
+from django.contrib.staticfiles import finders
 from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
@@ -18,6 +20,7 @@ from django.utils import timezone
 from pathlib import Path
 from types import SimpleNamespace
 import os
+import re
 import tempfile
 
 
@@ -360,6 +363,30 @@ class VideoFileAdminDisplayTests(TestCase):
         rendered = self.admin.all_versions_display(self.video)
 
         self.assertIn('99901_admin_display', str(rendered))
+
+    def test_file_names_are_not_part_of_scripts(self):
+        self.video.filename = "x');alert(1);('.mp4"
+
+        rendered = str(self.admin.player_link(self.video))
+        self.assertIn('data-filename="x&#x27;);alert(1);(&#x27;.mp4"', rendered)
+        self.assertNotIn('alert', re.search('onclick="([^"]*)"', rendered)[1])
+
+        self.storage.name = "x');alert(1);('"
+        rendered = str(StorageLocationAdmin(StorageLocation, AdminSite()).video_count_display(self.storage))
+        self.assertNotIn('alert', re.search('onclick="([^"]*)"', rendered)[1])
+
+    def test_video_player_loads_only_own_files(self):
+        self.storage.unc_path = '\\\\server\\<b>share'
+
+        rendered = str(self.admin.video_player(self.video))
+
+        self.assertNotIn('//cdn.', rendered)
+        self.assertNotIn('&lt;code', rendered)  # the block with the UNC path is markup ...
+        self.assertIn('\\\\server\\&lt;b&gt;share', rendered)  # ... the path itself is not
+        self.assertEqual(rendered.count('vendor/plyr/'), 3)
+        for name in ('plyr.css', 'plyr.polyfilled.min.js', 'plyr.svg'):
+            self.assertIn(f'vendor/plyr/{name}', rendered)
+            self.assertTrue(finders.find(f'vendor/plyr/{name}'))
 
     def test_changelist_handles_missing_fps(self):
         user = get_user_model().objects.create_superuser(

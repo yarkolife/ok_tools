@@ -1,7 +1,7 @@
 {% extends 'admin/change_form.html' %}
 
 {% load i18n %}
-{% load static %}
+{% load static ok_static %}
 
 {% block extrahead %}
 {{ block.super }}
@@ -15,6 +15,7 @@
     }
 </style>
 <script src="{% static 'vendor/signature_pad/signature_pad.umd.min.js' %}"></script>
+<script src="{% static_v 'ok_tools/js/escape.js' %}"></script>
 {% endif %}
 {% endblock %}
 
@@ -200,7 +201,7 @@
 
         })
         .catch(function(error) {
-            statusDiv.innerHTML = '<span class="text-danger">' + error.message + '</span>';
+            statusDiv.innerHTML = '<span class="text-danger">' + escapeHtml(error.message) + '</span>';
             createBtn.disabled = false;
         });
     }

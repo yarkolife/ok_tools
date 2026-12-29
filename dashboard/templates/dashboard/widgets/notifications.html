@@ -317,12 +317,12 @@ function updateActiveNotifications(notifications) {
         container.innerHTML = notifications.map(notification => `
             <div class="alert alert-${getBootstrapAlertClass(notification.notification_type)} alert-dismissible fade show" role="alert">
                 <div class="d-flex align-items-center">
-                    <i class="bi bi-${notification.icon} me-2"></i>
+                    <i class="bi bi-${escapeHtml(notification.icon)} me-2"></i>
                     <div class="flex-grow-1">
-                        <h6 class="mb-1">${notification.title}</h6>
-                        <p class="mb-0">${notification.message}</p>
+                        <h6 class="mb-1">${escapeHtml(notification.title)}</h6>
+                        <p class="mb-0">${escapeHtml(notification.message)}</p>
                         <small class="text-muted">
-                            Priority: ${notification.priority} |
+                            Priority: ${escapeHtml(notification.priority)} |
                             Created: ${new Date(notification.created_at).toLocaleDateString()}
                             ${notification.end_date ? ` | Ends: ${new Date(notification.end_date).toLocaleDateString()}` : ''}
                         </small>
@@ -342,15 +342,15 @@ function updateManagementTable(notifications) {
     if (notifications && notifications.length > 0) {
         tbody.innerHTML = notifications.map(notification => `
             <tr>
-                <td>${notification.title}</td>
+                <td>${escapeHtml(notification.title)}</td>
                 <td>
                     <span class="badge bg-${getBootstrapBadgeClass(notification.notification_type)}">
-                        ${notification.notification_type}
+                        ${escapeHtml(notification.notification_type)}
                     </span>
                 </td>
                 <td>
                     <span class="badge bg-${getPriorityBadgeClass(notification.priority)}">
-                        ${notification.priority}
+                        ${escapeHtml(notification.priority)}
                     </span>
                 </td>
                 <td>
@@ -360,7 +360,7 @@ function updateManagementTable(notifications) {
                 </td>
                 <td>${new Date(notification.start_date).toLocaleDateString()}</td>
                 <td>${notification.end_date ? new Date(notification.end_date).toLocaleDateString() : '-'}</td>
-                <td>${notification.created_by || '-'}</td>
+                <td>${escapeHtml(notification.created_by || '-')}</td>
                 <td>
                     <button class="btn btn-sm btn-outline-primary" onclick="editNotification(${notification.id})">
                         <i class="bi bi-pencil"></i>
@@ -715,7 +715,7 @@ function showNotification(message, type) {
     notification.className = `alert ${alertClass} alert-dismissible fade show position-fixed`;
     notification.style.cssText = 'top: 20px; right: 20px; z-index: 9999; min-width: 300px;';
     notification.innerHTML = `
-        ${message}
+        ${escapeHtml(message)}
         <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
     `;
 
@@ -810,10 +810,10 @@ async function loadNotificationDetailData(type, modalBody, page = 1) {
         if (data.success) {
             displayNotificationDetailData(data.data, modalBody, type, page);
         } else {
-            modalBody.innerHTML = `<div class="alert alert-danger">{% trans "Error:" %} ${data.error}</div>`;
+            modalBody.innerHTML = `<div class="alert alert-danger">{% trans "Error:" %} ${escapeHtml(data.error)}</div>`;
         }
     } catch (error) {
-        modalBody.innerHTML = `<div class="alert alert-danger">{% trans "Error loading data:" %} ${error.message}</div>`;
+        modalBody.innerHTML = `<div class="alert alert-danger">{% trans "Error loading data:" %} ${escapeHtml(error.message)}</div>`;
     }
 }
 
@@ -865,15 +865,15 @@ function displayNotificationDetailData(data, modalBody, type, currentPage) {
 
             html += `
                 <tr>
-                    <td>${notification.title || ''}</td>
-                    <td>${notification.message ? (notification.message.length > 100 ? notification.message.substring(0, 100) + '...' : notification.message) : ''}</td>
+                    <td>${escapeHtml(notification.title || '')}</td>
+                    <td>${notification.message ? escapeHtml(notification.message.length > 100 ? notification.message.substring(0, 100) + '...' : notification.message) : ''}</td>
                     <td>${typeBadge}</td>
                     <td>${priorityBadge}</td>
                     <td>${statusBadge}</td>
-                    <td>${notification.start_date || ''}</td>
-                    <td>${notification.end_date || ''}</td>
-                    <td>${notification.created_by || ''}</td>
-                    <td>${notification.created_at || ''}</td>
+                    <td>${escapeHtml(notification.start_date || '')}</td>
+                    <td>${escapeHtml(notification.end_date || '')}</td>
+                    <td>${escapeHtml(notification.created_by || '')}</td>
+                    <td>${escapeHtml(notification.created_at || '')}</td>
                     <td>${notification.days_remaining !== null ? notification.days_remaining : ''}</td>
                 </tr>
             `;
@@ -999,7 +999,7 @@ function getNotificationTypeBadge(type) {
         'danger': 'bg-danger'
     };
     const badgeClass = typeClasses[type] || 'bg-secondary';
-    return `<span class="badge ${badgeClass}">${type}</span>`;
+    return `<span class="badge ${badgeClass}">${escapeHtml(type)}</span>`;
 }
 
 // Export notification detail data
@@ -1018,7 +1018,7 @@ window.convertTableToCSV = function(rows) {
     let csv = '';
     rows.forEach(row => {
         const cells = Array.from(row.querySelectorAll('th, td'));
-        const rowData = cells.map(cell => `"${cell.textContent.trim()}"`).join(',');
+        const rowData = cells.map(cell => csvCell(cell.textContent.trim())).join(',');
         csv += rowData + '\n';
     });
     return csv;

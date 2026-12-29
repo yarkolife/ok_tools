@@ -54,7 +54,8 @@ function initializeTagsInput(input) {
                 tagElement.classList.add('over-limit');
             }
             
-            tagElement.innerHTML = tag + '<span class="tag-remove" onclick="removeTag(this)">&times;</span>';
+            tagElement.append(tag);
+            tagElement.insertAdjacentHTML('beforeend', '<span class="tag-remove" onclick="removeTag(this)">&times;</span>');
             preview.appendChild(tagElement);
         });
         
@@ -120,7 +121,8 @@ function removeTag(element) {
     newTags.forEach((tag, index) => {
         const tagElement = document.createElement('span');
         tagElement.className = 'tag-item';
-        tagElement.innerHTML = tag + '<span class="tag-remove" onclick="removeTag(this)">&times;</span>';
+        tagElement.append(tag);
+        tagElement.insertAdjacentHTML('beforeend', '<span class="tag-remove" onclick="removeTag(this)">&times;</span>');
         preview.appendChild(tagElement);
     });
 }

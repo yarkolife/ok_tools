@@ -1579,7 +1579,7 @@ window.convertToCSV = function(data) {
 
     let csv = 'Label,Value\n';
     for (let i = 0; i < labels.length; i++) {
-        csv += `"${labels[i]}",${values[i]}\n`;
+        csv += `${csvCell(labels[i])},${values[i]}\n`;
     }
 
     return csv;
@@ -1590,7 +1590,7 @@ window.convertTableToCSV = function(rows) {
     let csv = '';
     rows.forEach(row => {
         const cells = Array.from(row.querySelectorAll('th, td'));
-        const rowData = cells.map(cell => `"${cell.textContent.trim()}"`).join(',');
+        const rowData = cells.map(cell => csvCell(cell.textContent.trim())).join(',');
         csv += rowData + '\n';
     });
     return csv;
@@ -1690,10 +1690,10 @@ async function loadDetailData(type, modalBody, page = 1) {
         if (data.success) {
             displayDetailData(data.data, modalBody);
         } else {
-            modalBody.innerHTML = `<div class="alert alert-danger">{% trans "Error:" %} ${data.error}</div>`;
+            modalBody.innerHTML = `<div class="alert alert-danger">{% trans "Error:" %} ${escapeHtml(data.error)}</div>`;
         }
     } catch (error) {
-        modalBody.innerHTML = `<div class="alert alert-danger">{% trans "Error loading data:" %} ${error.message}</div>`;
+        modalBody.innerHTML = `<div class="alert alert-danger">{% trans "Error loading data:" %} ${escapeHtml(error.message)}</div>`;
     }
 }
 
@@ -1750,15 +1750,15 @@ function displayDetailData(data, modalBody) {
         users.forEach(user => {
             html += `
                 <tr>
-                    <td>${user.name}</td>
-                    <td>${user.email}</td>
-                    <td>${user.gender}</td>
-                    <td>${user.age}</td>
+                    <td>${escapeHtml(user.name)}</td>
+                    <td>${escapeHtml(user.email)}</td>
+                    <td>${escapeHtml(user.gender)}</td>
+                    <td>${escapeHtml(user.age)}</td>
                     <td>${user.verified ? '<span class="badge bg-success">{% trans "Yes" %}</span>' : '<span class="badge bg-secondary">{% trans "No" %}</span>'}</td>
                     <td>${user.member ? '<span class="badge bg-primary">{% trans "Yes" %}</span>' : '<span class="badge bg-secondary">{% trans "No" %}</span>'}</td>
-                    <td>${user.media_authority}</td>
-                    <td>${user.city}</td>
-                    <td>${user.created_at}</td>
+                    <td>${escapeHtml(user.media_authority)}</td>
+                    <td>${escapeHtml(user.city)}</td>
+                    <td>${escapeHtml(user.created_at)}</td>
                 </tr>
             `;
         });

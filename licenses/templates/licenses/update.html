@@ -989,7 +989,7 @@
                     sessionPollTimer = null;
                 }
                 activeSignSessionToken = null;
-                sessionStatus.innerHTML = `<span class="text-danger">${error.message}</span>`;
+                sessionStatus.innerHTML = `<span class="text-danger">${escapeHtml(error.message)}</span>`;
             }
         }
 
@@ -1037,7 +1037,7 @@
                 pollSignSession(data.token);
             } catch (error) {
                 activeSignSessionToken = null;
-                sessionStatus.innerHTML = `<span class="text-danger">${error.message}</span>`;
+                sessionStatus.innerHTML = `<span class="text-danger">${escapeHtml(error.message)}</span>`;
             } finally {
                 isCreatingSignSession = false;
             }
@@ -1341,7 +1341,7 @@
                     }
 
                     // Show file info
-                    uploadStatus.innerHTML = `<small class="text-muted">${file.name} (${formatBytes(file.size)})</small>`;
+                    uploadStatus.innerHTML = `<small class="text-muted">${escapeHtml(file.name)} (${formatBytes(file.size)})</small>`;
                 } else {
                     uploadStatus.textContent = '';
                 }
@@ -1460,7 +1460,7 @@ const file = videoFileInput.files[0];
                     }
 
                     // Success!
-                    uploadStatus.innerHTML = '<small class="text-success"><i class="bi bi-check-circle me-1"></i>' + (confirmData.message || '{% trans "Video uploaded successfully!" %}') + '</small>';
+                    uploadStatus.innerHTML = '<small class="text-success"><i class="bi bi-check-circle me-1"></i>' + escapeHtml(confirmData.message || '{% trans "Video uploaded successfully!" %}') + '</small>';
                     videoFileInput.value = '';
 
                     // Reload page after 1 second to show the uploaded video
@@ -1470,7 +1470,7 @@ const file = videoFileInput.files[0];
 
                 } catch (error) {
                     console.error('Upload error:', error);
-                    uploadStatus.innerHTML = `<small class="text-danger"><i class="bi bi-exclamation-circle me-1"></i>${error.message}</small>`;
+                    uploadStatus.innerHTML = `<small class="text-danger"><i class="bi bi-exclamation-circle me-1"></i>${escapeHtml(error.message)}</small>`;
                     uploadVideoButton.disabled = false;
                     uploadVideoButton.innerHTML = originalText;
                 }
