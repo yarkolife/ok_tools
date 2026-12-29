@@ -26,9 +26,9 @@ from django.utils.safestring import mark_safe
 from django.utils.translation import gettext_lazy as _
 from django.utils.translation import ngettext as _p
 from import_export import resources
-from import_export.admin import ExportMixin
 from import_export.fields import Field
 from ok_tools.admin_base import ExportForm
+from ok_tools.admin_base import ExportMixin
 from ok_tools.admin_base import ModelAdmin
 from ok_tools.admin_base import NUMERIC_RANGE_FILTER_TEMPLATE
 from ok_tools.admin_base import TabularInline
@@ -3044,6 +3044,7 @@ class MediathekVideoAdmin(ModelAdmin):
         """All films of the period as CSV, for reports."""
         import csv
         from django.http import HttpResponse
+        from ok_tools.spreadsheet import safe_cell
 
         response = HttpResponse(content_type='text/csv; charset=utf-8')
         response['Content-Disposition'] = (
@@ -3053,10 +3054,11 @@ class MediathekVideoAdmin(ModelAdmin):
         writer.writerow([_('Number'), _('Title'), _('Author'), _('Viewers'), _('Hours watched'),
                          _('Watched on average (%)'), _('To the end (%)'), _('Views so far'), _('Link')])
         for video in self.get_queryset(request):
-            writer.writerow([video.license.number, video.license.title, self.author(video),
-                             video.viewers_in, round(video.seconds_in / 3600, 1),
-                             self.watched_share(video), self.end_percent(video), video.views_total,
-                             video.license.mediathek_url])
+            writer.writerow([safe_cell(value) for value in (
+                video.license.number, video.license.title, self.author(video),
+                video.viewers_in, round(video.seconds_in / 3600, 1),
+                self.watched_share(video), self.end_percent(video), video.views_total,
+                video.license.mediathek_url)])
         return response
 
     @admin.display(description=_('Number'), ordering='license__number')

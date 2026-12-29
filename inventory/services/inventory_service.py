@@ -16,6 +16,7 @@ from django.core.files.temp import NamedTemporaryFile
 from django.forms import ValidationError
 from django.contrib import messages
 from django.utils.translation import gettext as _
+from ok_tools.spreadsheet import append_as_text, safe_dataset
 from openpyxl import Workbook, load_workbook
 import logging
 import csv
@@ -763,7 +764,7 @@ class InventoryService:
         from ..admin import InventoryResource
 
         resource = InventoryResource()
-        return resource.export()
+        return safe_dataset(resource.export())
     
     @staticmethod
     def _check_inventory_number(inventory_number: str) -> bool:
@@ -1038,7 +1039,7 @@ class InventoryService:
 
                 # Error data
                 for error_row in error_details:
-                    ws.append(error_row)
+                    append_as_text(ws, error_row)
 
                 # Save to temporary file
                 with NamedTemporaryFile(suffix='.xlsx', delete=False) as tmp:
@@ -1291,7 +1292,7 @@ class InventoryService:
                     ws.title = _("Import Errors")
                     ws.append([_('Row'), _('Error')] + header_row)
                     for error_row_entry in error_details:
-                        ws.append(error_row_entry)
+                        append_as_text(ws, error_row_entry)
                     with NamedTemporaryFile(suffix='.xlsx', delete=False) as tmp:
                         error_wb.save(tmp.name)
                         timestamp = datetime.now().strftime('%Y%m%d_%H%M%S')

@@ -6597,7 +6597,7 @@ msgstr ""
 
 #: ok_tools/admin_celery.py:64 ok_tools/admin_celery.py:171
 #, python-format
-msgid "Error running task \"%(task_name)s\": %(error)s"
+msgid "Task \"%(task_name)s\" could not be started. Details are in the log."
 msgstr ""
 
 #: ok_tools/admin_celery.py:72

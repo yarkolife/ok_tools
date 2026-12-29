@@ -1,6 +1,7 @@
+from .accounts import find_all
+from .accounts import masked
 from django.contrib.auth import get_user_model
 from django.contrib.auth.backends import ModelBackend
-from django.db.models import Q
 import logging
 
 
@@ -12,12 +13,16 @@ class EmailBackend(ModelBackend):
 
     def authenticate(self, request, username=None, password=None, **kwargs):
         """Authenticate a user by his/her email address."""
-        user_model = get_user_model()
-        try:
-            user = user_model.objects.get(Q(email__iexact=username))
-        except user_model.DoesNotExist:
-            logger.error(f'User with E-Mail {username} does not exist.')
+        if username is None or password is None:
+            return
+        users = find_all(username)
+        if not users:
+            # As slow as for a known address, so the time tells nothing.
+            get_user_model()().set_password(password)
+            logger.warning('Login with unknown address %s.', masked(username))
             return
 
-        if user.check_password(password) and self.user_can_authenticate(user):
-            return user
+        # Two old accounts may differ only in upper and lower case.
+        for user in users:
+            if user.check_password(password) and self.user_can_authenticate(user):
+                return user

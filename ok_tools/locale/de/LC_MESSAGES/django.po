@@ -2169,8 +2169,8 @@ msgstr "Aufgabe \"%(task_name)s\" gestartet. Aufgaben-ID: %(task_id)s"
 
 #: ok_tools/admin_celery.py:530 ok_tools/admin_celery.py:650
 #, python-format
-msgid "Error running task \"%(task_name)s\": %(error)s"
-msgstr "Fehler beim Ausführen der Aufgabe \"%(task_name)s\": %(error)s"
+msgid "Task \"%(task_name)s\" could not be started. Details are in the log."
+msgstr "Aufgabe \"%(task_name)s\" konnte nicht gestartet werden. Details stehen im Protokoll."
 
 #: ok_tools/admin_celery.py:538
 #, python-format
@@ -7290,3 +7290,35 @@ msgstr "Änderungsantrag angenommen: %(about)s"
 #, python-format
 msgid "Change request declined: %(about)s"
 msgstr "Änderungsantrag abgelehnt: %(about)s"
+
+#: ok_tools
+msgid "Current password"
+msgstr "Aktuelles Passwort"
+
+#: ok_tools
+msgid "Only needed for a new e-mail address."
+msgstr "Nur für eine neue E-Mail-Adresse nötig."
+
+#: ok_tools
+msgid "Please enter your current password to change the e-mail address."
+msgstr "Bitte gib dein aktuelles Passwort ein, um die E-Mail-Adresse zu ändern."
+
+#: ok_tools
+msgid "Too many attempts. Please try again later."
+msgstr "Zu viele Versuche. Bitte versuche es später noch einmal."
+
+#: ok_tools
+msgid "The file could not be read."
+msgstr "Die Datei konnte nicht gelesen werden."
+
+#: ok_tools
+msgid "Invalid date or time."
+msgstr "Ungültiges Datum oder ungültige Uhrzeit."
+
+#: ok_tools
+msgid "The programme could not be loaded."
+msgstr "Das Programm konnte nicht geladen werden."
+
+#: ok_tools
+msgid "Only an administrator can change the e-mail address of staff accounts."
+msgstr "Nur ein Administrator kann die E-Mail-Adresse von Mitarbeiterkonten ändern."

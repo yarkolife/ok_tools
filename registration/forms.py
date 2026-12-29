@@ -1,3 +1,4 @@
+from . import accounts
 from .models import Profile
 from crispy_forms.bootstrap import FormActions
 from crispy_forms.helper import FormHelper
@@ -10,7 +11,6 @@ from django.conf import settings
 from django.contrib.auth import forms as auth_forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import _unicode_ci_compare
-from django.db.models import Q
 from django.urls import reverse_lazy
 from django.utils.translation import gettext_lazy as _
 import logging
@@ -76,6 +76,10 @@ class UserDataForm(forms.ModelForm):
             'email_data_sharing_allowed',  # Admin-only field
         )
 
+    def clean_email(self):
+        """New addresses are stored in lower case."""
+        return self.cleaned_data['email'].lower()
+
     def clean_phone_number(self):
         """Validate phone number format."""
         value = self.cleaned_data.get('phone_number')
@@ -129,6 +133,30 @@ class UserDataForm(forms.ModelForm):
         )
 
 
+class OwnDataForm(UserDataForm):
+    """The own data; a new e-mail address needs the password."""
+
+    current_password = forms.CharField(
+        label=_('Current password'), required=False, strip=False,
+        help_text=_('Only needed for a new e-mail address.'),
+        widget=forms.PasswordInput(attrs={'autocomplete': 'current-password'})
+    )
+
+    def __init__(self, *args, user, **kwargs):
+        """Remember whose data these are."""
+        super().__init__(*args, **kwargs)
+        self.user = user
+
+    def clean(self):
+        """Whoever finds an open browser must not take over the account."""
+        data = super().clean()
+        if ('email' in self.changed_data and 'email' not in self.errors
+                and not self.user.check_password(data.get('current_password', ''))):
+            self.add_error('current_password', _(
+                'Please enter your current password to change the e-mail address.'))
+        return data
+
+
 class ProfileChangeForm(UserDataForm):
     """What the owner of a verified profile may ask the staff to change."""
 
@@ -176,6 +204,10 @@ class ProfileForm(forms.ModelForm):
         fields = ('first_name', 'last_name', 'gender', 'phone_number',
                   'mobile_number', 'street', 'house_number',
                   'zipcode', 'city')
+
+    def clean_email(self):
+        """New addresses are stored in lower case."""
+        return self.cleaned_data['email'].lower()
 
     def clean_phone_number(self):
         """Validate phone number format."""
@@ -255,17 +287,11 @@ class PasswordResetForm(auth_forms.PasswordResetForm):
         html_email_template_name=None,
     ):
         """Send the mail including the first name of the user."""
-        UserModel = get_user_model()
-
+        user = context['user']
         try:
-            user = UserModel.objects.get(Q(email__iexact=to_email))
-            profile = Profile.objects.get(okuser=user)
-            first_name = profile.first_name
-        except UserModel.DoesNotExist:
-            logger.error(f'User with E-Mail {to_email} does not exist.')
-            raise
+            first_name = Profile.objects.get(okuser=user).first_name
         except Profile.DoesNotExist:
-            logger.warning(f'Profile for user {to_email} does not exist.')
+            logger.warning('Profile for user %s does not exist.', user.pk)
             first_name = None
 
         context['first_name'] = ' '+first_name if first_name else ''
@@ -286,17 +312,14 @@ class PasswordResetForm(auth_forms.PasswordResetForm):
         This allows subclasses to more easily customize the default policies
         that prevent inactive users and users with unusable passwords from
         resetting their password.
+
+        Of two accounts that differ only in upper and lower case the best
+        match gets the mail.
         """
         UserModel = get_user_model()
         email_field_name = UserModel.get_email_field_name()
-        active_users = UserModel._default_manager.filter(
-            **{
-                "%s__iexact" % email_field_name: email,
-                "is_active": True,
-            }
-        )
-        return (
+        return [
             u
-            for u in active_users
+            for u in accounts.find_all(email, is_active=True)
             if _unicode_ci_compare(email, getattr(u, email_field_name))
-        )
+        ][:1]

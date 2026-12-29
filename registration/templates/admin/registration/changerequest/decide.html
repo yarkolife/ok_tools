@@ -55,7 +55,7 @@
   </section>
 
   {% if change.is_open and not may_decide %}
-  <div class="ok-alert ok-alert--warning" role="status"><div class="ok-alert__body"><p>{% translate "This is your own request. A colleague has to decide about it." %}</p></div></div>
+  <div class="ok-alert ok-alert--warning" role="status"><div class="ok-alert__body"><p>{% if is_own %}{% translate "This is your own request. A colleague has to decide about it." %}{% else %}{% translate "Only an administrator can change the e-mail address of staff accounts." %}{% endif %}</p></div></div>
   {% elif change.is_open %}
   <form method="post" class="ok-card">
     {% csrf_token %}

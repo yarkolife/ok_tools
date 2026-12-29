@@ -1,9 +1,9 @@
+from . import accounts
 from .models import Profile
 from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.contrib.auth.tokens import default_token_generator
 from django.core.mail import EmailMultiAlternatives
-from django.db.models import Q
 from django.template import loader
 from django.utils.encoding import force_bytes
 from django.utils.http import urlsafe_base64_encode
@@ -58,14 +58,16 @@ def send_auth_mail(
     extra_email_context=None,
 ):
     """Generate link for setting password and send it to the user."""
+    user = accounts.find(email)
+    if user is None:
+        logger.error('User with E-Mail %s does not exist.', accounts.masked(email))
+        raise UserModel.DoesNotExist
+    # The mail goes to the address of the account, not to what was typed.
+    email = user.email
     try:
-        user = UserModel.objects.get(Q(email__iexact=email))
         profile = Profile.objects.get(okuser=user)
-    except UserModel.DoesNotExist:
-        logger.error(f'User with E-Mail {email} does not exist.')
-        raise
     except Profile.DoesNotExist:
-        logger.error(f'Profile for user {email} does not exist.')
+        logger.error('Profile for user %s does not exist.', user.pk)
         raise
 
     # explicit if/else for branch coverage

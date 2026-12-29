@@ -3,6 +3,8 @@ from ok_tools.admin_celery import PeriodicTaskAdmin
 from ok_tools.admin_celery import ReadablePeriodicTaskNameFilter
 from ok_tools.admin_celery import TaskResultAdmin
 from ok_tools.admin_celery import _get_periodic_task_display_name
+from ok_tools.admin_celery import run_periodic_tasks_now
+from unittest import mock
 
 
 class CeleryAdminDisplayTests(SimpleTestCase):
@@ -55,3 +57,18 @@ class CeleryTaskRouteTests(SimpleTestCase):
             settings.CELERY_TASK_ROUTES['planung.tasks.poll_anchor_render_job']['queue'],
             'anchor_render',
         )
+
+
+class StartTaskTests(SimpleTestCase):
+    def test_broker_errors_stay_in_the_log(self):
+        """Their text can contain the address and the password of the broker."""
+        task = mock.Mock(task='x', kwargs='{}')
+        task.name = 'backup'
+        broken = mock.Mock(side_effect=OSError('redis://:secret@redis:6379'))
+        with mock.patch('ok_tools.admin_celery.current_app') as app, \
+                mock.patch('ok_tools.admin_celery.messages') as messages:
+            app.tasks.get.return_value.apply_async = broken
+            run_periodic_tasks_now(None, None, [task])
+        text = str(messages.error.call_args.args[1])
+        self.assertIn('backup', text)
+        self.assertNotIn('secret', text)

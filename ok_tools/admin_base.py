@@ -8,6 +8,8 @@ so the admin can move to Unfold one app at a time while the flag is off.
 """
 
 from django.conf import settings
+from import_export.admin import ExportMixin as _ExportMixin
+from ok_tools.spreadsheet import safe_dataset
 
 
 UNFOLD = bool(getattr(settings, "ADMIN_UNFOLD_ENABLED", False))
@@ -60,6 +62,7 @@ if UNFOLD:
     from unfold.contrib.import_export.forms import ExportForm  # noqa: F401
     from unfold.contrib.import_export.forms import ImportForm  # noqa: F401
     from unfold.forms import AdminPasswordChangeForm  # noqa: F401
+    from unfold.forms import UserChangeForm  # noqa: F401
     from unfold.widgets import INPUT_CLASSES
     from django.db.models import DateTimeField
 
@@ -118,11 +121,24 @@ else:
     from django.contrib.admin import StackedInline  # noqa: F401
     from django.contrib.admin import TabularInline  # noqa: F401
     from django.contrib.auth.forms import AdminPasswordChangeForm  # noqa: F401
+    from django.contrib.auth.forms import UserChangeForm  # noqa: F401
     from import_export.forms import ExportForm  # noqa: F401
     from import_export.forms import ImportForm  # noqa: F401
 
     FILTER_INPUT_CLASS = ""
     NUMERIC_RANGE_FILTER_TEMPLATE = "admin/filter_numeric_range.html"
+
+
+class ExportMixin(_ExportMixin):
+    """Export without formulas from texts of users.
+
+    IMPORT_EXPORT_ESCAPE_FORMULAE_ON_EXPORT knows only "=" and turns every
+    value into text, empty ones into "None".
+    """
+
+    def get_data_for_export(self, request, queryset, **kwargs):
+        """Mark texts an office program would calculate."""
+        return safe_dataset(super().get_data_for_export(request, queryset, **kwargs))
 
 
 def autocomplete_filter(title, field_path):

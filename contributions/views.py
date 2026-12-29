@@ -112,9 +112,9 @@ def extract_dates_from_file(request):
             'dates': dates_formatted,
             'count': len(dates)
         })
-    except Exception as e:
-        logger.error(f'Error extracting dates from file: {e}')
-        return JsonResponse({'error': str(e)}, status=500)
+    except Exception:
+        logger.exception('Error extracting dates from file')
+        return JsonResponse({'error': _('The file could not be read.')}, status=500)
 
 
 @staff_member_required
@@ -141,8 +141,8 @@ def extract_dates_from_saved_file(request, pk):
         })
     except DisaImport.DoesNotExist:
         return JsonResponse({'error': 'DisaImport not found'}, status=404)
-    except Exception as e:
-        logger.error(f'Error extracting dates from saved file: {e}')
-        return JsonResponse({'error': str(e)}, status=500)
+    except Exception:
+        logger.exception('Error extracting dates from saved file')
+        return JsonResponse({'error': _('The file could not be read.')}, status=500)
 
 

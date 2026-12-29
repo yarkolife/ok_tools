@@ -5,6 +5,20 @@ from django.http import HttpResponse
 from django.shortcuts import redirect
 from django.shortcuts import render
 from django.utils.translation import gettext_lazy as _
+from ok_tools.client_ip import client_ip
+from ok_tools.rate_limit import exceeded
+from registration.organization_config import get_organization_email
+import logging
+
+
+logger = logging.getLogger('django')
+
+MESSAGES_PER_IP = 20
+
+
+def _recipient() -> str:
+    """Address of the office."""
+    return get_organization_email() or settings.OK_EMAIL or settings.EMAIL_HOST_USER
 
 
 def accessibility_statement(request):
@@ -28,6 +42,10 @@ def accessibility_feedback(request):
             messages.error(request, _('Please fill in all required fields.'))
             return render(request, 'accessibility_feedback.html')
 
+        if exceeded('accessibility', client_ip(request), MESSAGES_PER_IP):
+            messages.error(request, _('Too many attempts. Please try again later.'))
+            return render(request, 'accessibility_feedback.html', status=429)
+
         # Send email
         subject = _('Accessibility barrier reported: {barrier_type}').format(barrier_type=barrier_type)
         message = f"""
@@ -42,16 +60,20 @@ def accessibility_feedback(request):
         """
 
         try:
+            recipient = _recipient()
+            if not recipient:
+                raise ValueError('No e-mail address of the organization is configured.')
             send_mail(
                 subject,
                 message,
                 settings.DEFAULT_FROM_EMAIL,
-                ['accessibility@example.com'],
+                [recipient],
                 fail_silently=False,
             )
             messages.success(request, _('Thank you for your message. We will contact you within 2 weeks.'))
             return redirect('accessibility_feedback')
-        except Exception as e:
+        except Exception:
+            logger.exception('Accessibility feedback was not sent.')
             messages.error(request, _('There was an error sending your message. Please try again later.'))
 
     return render(request, 'accessibility_feedback.html')

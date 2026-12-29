@@ -51,13 +51,16 @@ def test__registration__views__RegisterView__1(browser, user_dict):
     assert browser.url == USER_CREATED_URL
 
 
-def test__registration__views__RegisterView__2(browser, user_dict):
-    """It is not possible to register with an used email address."""
+def test__registration__views__RegisterView__2(browser, user_dict, mail_outbox):
+    """A used email address gets the same page and no second account."""
     User(email=user_dict['email']).save()
 
     _register_user(browser, user_dict)
-    assert f'address {user_dict["email"]} already exists' in browser.contents
-    assert browser.url == REGISTER_URL
+    assert _success_string(user_dict['email']) in browser.contents
+    assert browser.url == USER_CREATED_URL
+    assert User.objects.filter(email=user_dict['email']).count() == 1
+    assert not Profile.objects.exists()
+    assert [mail.to for mail in mail_outbox] == [[user_dict['email']]]
 
 
 def test__registration__views__RegisterView__3(browser, user_dict):
@@ -474,6 +477,7 @@ def test__registration__views__EditProfileView__5(browser, user):
 
     browser.open(USER_EDIT_URL)
     browser.getControl(name='email').value = used_email
+    browser.getControl(name='current_password').value = PWD
     browser.getControl(name='submit').click()
 
     assert browser.url == USER_EDIT_URL
@@ -493,6 +497,7 @@ def test__registration__views__EditProfileView__7(browser, user):
 
     browser.open(USER_EDIT_URL)
     browser.getControl(name='email').value = new_email
+    browser.getControl(name='current_password').value = PWD
     browser.getControl(name='submit').click()
 
     assert 'successfully updated' in browser.contents

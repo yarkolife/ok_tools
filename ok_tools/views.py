@@ -70,8 +70,8 @@ def dashboard(request):
         # Total rentals
         total_rentals = user_rental_requests.count()
 
-    except Exception as e:
-        print(f"Error calculating rental stats: {e}")
+    except Exception:
+        logger.exception('Dashboard: rental numbers not available')
         active_rentals = 0
         returned_rentals = 0
         overdue_rentals = 0
@@ -91,8 +91,6 @@ def dashboard(request):
     # Get recent activities for current user
     recent_activities = get_recent_activities(request)
     context['recent_activities'] = recent_activities
-    # Debug: print recent activities to console
-    print(f"Recent activities for user {request.user.username}: {recent_activities}")
 
     # Get notifications for current user
     context['notifications'] = get_notifications(request)
@@ -203,8 +201,8 @@ def get_recent_activities(request):
                     'status_color': 'success' if contribution.live else 'secondary'
                 })
 
-    except Exception as e:
-        print(f"Error getting recent activities: {e}")
+    except Exception:
+        logger.exception('Dashboard: recent activities not available')
         # Return empty list if there's an error
         return []
 
@@ -233,8 +231,8 @@ def get_notifications(request):
                 'message': notification.message
             })
 
-    except Exception as e:
-        print(f"Error getting system notifications: {e}")
+    except Exception:
+        logger.exception('Dashboard: system notifications not available')
 
     # Check for user's unconfirmed licenses
     if License:
@@ -327,8 +325,8 @@ def get_monthly_statistics(request):
                 requested_start_date__gte=month_start,
                 requested_start_date__lte=month_end
             ).count()
-        except Exception as e:
-            print(f"Error counting rentals for month {month_label}: {e}")
+        except Exception:
+            logger.exception('Dashboard: rentals of a month not available')
             month_rentals = 0
         stats['rentals'].append(month_rentals)
 
@@ -343,8 +341,6 @@ def get_monthly_statistics(request):
             month_contributions = 0
         stats['contributions'].append(month_contributions)
 
-    # Debug: print stats to console
-    print(f"Monthly stats generated: {stats}")
     return stats
 
 def home(request):
@@ -410,8 +406,8 @@ class RentalDashboardView(LoginRequiredMixin, TemplateView):
             from rental.user_rentals import user_rental_counts
             context.update(user_rental_counts(self.request.user))
 
-        except Exception as e:
-            print(f"Error calculating rental stats for dashboard: {e}")
+        except Exception:
+            logger.exception('Rental page: rental numbers not available')
             context['active_rentals'] = 0
             context['returned_rentals'] = 0
             context['overdue_rentals'] = 0
