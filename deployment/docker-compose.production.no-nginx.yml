@@ -1,6 +1,6 @@
 services:
   db:
-    image: postgres:15
+    image: postgres:15-trixie
     container_name: oktools_db
     environment:
       POSTGRES_DB: ${POSTGRES_DB}

@@ -72,7 +72,7 @@ zope.event==6.2
 zope.interface==8.5
 zope.schema==8.1
 zope.testbrowser==8.0
-psycopg2-binary==2.9.12
+psycopg2-binary==2.9.13
 djangorestframework==3.18.3
 django-filter==25.2
 pymediainfo==7.0.1

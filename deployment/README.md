@@ -142,6 +142,22 @@ Recommended rollout for several installations: update all servers with the flag 
 
 **For complete reference:** See [Environment Variables Reference](docs/ENV_VARIABLES.md)
 
+### PostgreSQL
+
+The database runs PostgreSQL 15 (`postgres:15-trixie`). An update of OK-Tools
+does not touch it: pull its minor releases (15.x) by hand, a few times a year.
+
+1. Read the notes at <https://www.postgresql.org/docs/release/>, some releases
+   ask for a `REINDEX`.
+2. `docker compose pull db`, make sure no task is running, take a dump.
+3. Stop `web` and the `celery_*` services, then `docker compose stop -t 60 db`
+   and `docker compose up -d`. It takes about a minute.
+
+Keep the `-trixie` part: another Debian release sorts text differently and
+needs all text indexes rebuilt. A server whose database was created on another
+Debian release (`postgres:15` before) has to check that before it changes the
+line. A new major version (16, 17 …) needs a dump and a restore.
+
 ### Without nginx
 
 `docker-compose.production.no-nginx.yml` publishes the application as plain
