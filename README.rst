@@ -4,8 +4,8 @@ ok_tools
 
 A universal set of tools to support administrative tasks for community media organizations. Originally developed for the Offener Kanal system of Medienanstalt Sachsen-Anhalt, now configurable for any organization.
 
-**Current Version**: 4.128.1
-**Last Updated**: 30 December 2026
+**Current Version**: 4.129.0
+**Last Updated**: 2 January 2027
 
 Features
 ========
@@ -269,6 +269,7 @@ Features
   - Equipment rental requests with status workflow (draft, reserved, issued, returned, cancelled)
   - Room rental support with capacity tracking
   - Configurable working hours for room and equipment bookings, including closed days
+  - Closed dates (e.g. company holidays) and the public holidays of a German state
   - Equipment sets and templates for predefined configurations
   - Rental transactions (reserve, issue, return, cancel) with audit trail
   - Pick-list printing and per-item checklist notes for issue preparation

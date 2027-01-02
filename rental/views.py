@@ -373,6 +373,7 @@ def _i18n_bundle():
         'wiz.availability': _('availability'),
         'wiz.need_dates': _('Please select start and end dates'),
         'wiz.warn.closed': _('The selected day is closed.'),
+        'wiz.warn.closed_return': _('The selected return day is closed.'),
         'wiz.warn.hours': _('Outside configured working hours.'),
         'wiz.warn.reversed': _('End date must be after start date.'),
         'wiz.warn.staff_ok': _('Staff can still book outside working hours.'),
@@ -4546,12 +4547,12 @@ def api_inventory_calendar(request):
         result = []
 
         if mode == 'week':
-            days = [start_date + timedelta(days=i) for i in range(7)]
+            days = [(d, *get_day_working_window(d))
+                    for d in (start_date + timedelta(days=i) for i in range(7))]
             for it in items_list:
                 day_statuses = []
                 conflicts = item_id_to_rentals.get(it['id'], [])
-                for d in days:
-                    d_start, d_end = get_day_working_window(d)
+                for d, d_start, d_end in days:
                     status = 'available'
                     has_reserved = False
                     selected_user = None
@@ -4618,10 +4619,11 @@ def api_inventory_calendar(request):
                     'week': day_statuses,
                 })
         else:
+            time_slots = _iter_time_slots(day, 60)
             for it in items_list:
                 hour_slots = []
                 conflicts = item_id_to_rentals.get(it['id'], [])
-                for slot_start, slot_end in _iter_time_slots(day, 60):
+                for slot_start, slot_end in time_slots:
                     status = 'available'
                     info = None
                     for ri in conflicts:

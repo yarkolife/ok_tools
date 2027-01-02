@@ -7322,3 +7322,6 @@ msgstr "Das Programm konnte nicht geladen werden."
 #: ok_tools
 msgid "Only an administrator can change the e-mail address of staff accounts."
 msgstr "Nur ein Administrator kann die E-Mail-Adresse von Mitarbeiterkonten ändern."
+
+msgid "The rental is closed:"
+msgstr "Die Ausleihe ist geschlossen:"

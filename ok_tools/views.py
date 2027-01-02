@@ -388,13 +388,17 @@ class RentalDashboardView(LoginRequiredMixin, TemplateView):
 
         # Add user ID for JavaScript API calls
         context['user_id'] = self.request.user.id
+        from rental.config import get_rental_upcoming_closures
         from rental.config import get_rental_user_request_requires_approval
         from rental.config import get_rental_working_hours
         from rental.config import get_rental_working_hours_summary_text
         from rental.working_hours import can_bypass_working_hours
 
         context['rental_requires_approval'] = get_rental_user_request_requires_approval()
-        context['rental_working_hours_json'] = json.dumps(get_rental_working_hours())
+        # Inside a <script>: the reasons of closed dates are free text.
+        context['rental_working_hours_json'] = json.dumps(
+            get_rental_working_hours()).replace('<', '\\u003c')
+        context['rental_upcoming_closures'] = get_rental_upcoming_closures()
         context['rental_working_hours_summary'] = get_rental_working_hours_summary_text()
         context['rental_can_bypass_working_hours'] = can_bypass_working_hours(self.request.user)
 

@@ -133,7 +133,8 @@ rot unter dem Namen (*Fehlendes Material*) – gleich ansprechen.
 ### Schritt 2 – Zeitraum {#ausleihe-zeitraum}
 
 **Abholung** und **Rückgabe bis** eintragen oder eine **Schnellauswahl** nehmen (*Heute/Morgen, Nachmittag,
-Wochenende, Nächste 7 Tage*). Es gelten die Öffnungszeiten; Mitarbeitende können auch außerhalb buchen.
+Wochenende, Nächste 7 Tage*). Es gelten die Öffnungszeiten und
+Schließtage; Mitarbeitende können auch außerhalb buchen und sehen dann einen Hinweis.
 
 ![Schritt 2 Zeitraum](bilder/b02-zeitraum.jpg)
 

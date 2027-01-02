@@ -1,3 +1,17 @@
+2027-01-02 (Version 4.129.0)
+============================
+
+Unterbrechung: Web-Oberfläche ~1 Min
+Datenbank: Migration
+
+* **Rental: closed dates and public holidays**
+  * Rental settings, "Closed dates" (Schließtage): first and last closed day with a reason, e.g. company holidays. On these days users can neither pick up nor return equipment or book rooms; the working hours stay as they are. A rental may span closed dates.
+  * "Closed on public holidays of" (An Feiertagen geschlossen in): choose a German state and the rental is closed on its public holidays, every year, without an internet connection. Empty by default, so nothing changes after the update. Holidays of single towns are entered as closed dates.
+  * The booking page announces the closures of the next 30 days; the date fields, the room calendar and the error messages name the date and the reason.
+  * Staff may still book on closed dates, as outside the working hours, and get a warning. It now covers the return day too.
+  * Saving new closed dates lists the rentals that already start or end on one; they stay as they are.
+* For operators: new installations use PostgreSQL 15 on a fixed Debian base (postgres:15-trixie). See "PostgreSQL" in deployment/README.md before changing the image of an existing server.
+
 2026-12-30 (Version 4.128.1)
 ============================
 

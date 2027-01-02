@@ -79,6 +79,12 @@
 
     <!-- Main: the booking, step by step -->
     <div class="col-lg-9 order-1">
+        {% if rental_upcoming_closures %}
+        <div class="alert alert-warning" id="rentalClosures">
+            <i class="bi bi-calendar-x me-1"></i><strong>{% trans "The rental is closed:" %}</strong>
+            {{ rental_upcoming_closures|join:", " }}
+        </div>
+        {% endif %}
         <!-- Step 1 -->
         <div class="dashboard-card booking-step mb-4" id="bookingStep1">
             <div class="card-header">

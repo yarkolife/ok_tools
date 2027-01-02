@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from .closed_days import closed_label
 from datetime import date
 from datetime import datetime
 from datetime import time
@@ -98,6 +99,8 @@ def get_day_working_hours(target_date: date) -> Dict[str, Optional[str]]:
     config = get_rental_working_hours_config()
     weekday = target_date.weekday()
     hours = config.get_weekday_hours(weekday)
+    if hours['enabled'] and closed_label(target_date):
+        hours = {'enabled': False, 'start': None, 'end': None}
 
     return {
         'weekday': WEEKDAY_NAMES[weekday],
@@ -113,7 +116,7 @@ def get_day_working_window(target_date: date) -> Tuple[Optional[datetime], Optio
     config = get_rental_working_hours_config()
     hours = config.get_weekday_hours(target_date.weekday())
 
-    if not hours['enabled']:
+    if not hours['enabled'] or closed_label(target_date):
         return None, None
 
     tz = timezone.get_current_timezone()
@@ -137,6 +140,11 @@ def validate_working_hours_period(
 
     if can_bypass_working_hours(user):
         return True, None
+
+    for day in (start_at.date(), end_at.date()):
+        label = closed_label(day)
+        if label:
+            return False, _('The rental is closed on {day}.').format(day=label)
 
     start_window, start_close = get_day_working_window(start_at.date())
     end_window, end_close = get_day_working_window(end_at.date())

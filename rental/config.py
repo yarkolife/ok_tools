@@ -4,6 +4,8 @@ import os
 from django.conf import settings
 from typing import List
 
+from .closed_days import closed_days_for_pages
+from .closed_days import upcoming_closures
 from .working_hours import get_working_hours_by_weekday
 from .working_hours import get_working_hours_summary
 
@@ -114,10 +116,18 @@ def get_rental_approval_token_max_age_seconds():
 
 
 def get_rental_working_hours():
+    """Hours by weekday ("0" = Monday) and the closed dates ("2027-01-06")."""
     try:
-        return get_working_hours_by_weekday()
+        return {**get_working_hours_by_weekday(), **closed_days_for_pages()}
     except Exception:
         return {}
+
+
+def get_rental_upcoming_closures():
+    try:
+        return upcoming_closures()
+    except Exception:
+        return []
 
 
 def get_rental_working_hours_summary_text():

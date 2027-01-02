@@ -272,12 +272,14 @@ document.addEventListener('DOMContentLoaded', function() {
         }
 
         // Working hours of the day of a "YYYY-MM-DD" string, keyed like
-        // RENTAL_WORKING_HOURS (0 = Monday). Null if unknown.
+        // RENTAL_WORKING_HOURS (0 = Monday; closed dates have their own key).
+        // Null if unknown.
         getDayWorkingHours(datePart) {
             if (!datePart || typeof RENTAL_WORKING_HOURS === 'undefined') return null;
             const date = new Date(`${datePart.slice(0, 10)}T00:00:00`);
             if (Number.isNaN(date.getTime())) return null;
-            return RENTAL_WORKING_HOURS[String((date.getDay() + 6) % 7)] || null;
+            return RENTAL_WORKING_HOURS[datePart.slice(0, 10)]
+                || RENTAL_WORKING_HOURS[String((date.getDay() + 6) % 7)] || null;
         }
 
         getTodayDateString() {

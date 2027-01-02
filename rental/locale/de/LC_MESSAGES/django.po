@@ -206,10 +206,6 @@ msgstr "Artikel- und Raumfotos auf den Ausleih-Frontend-Seiten anzeigen."
 msgid "Working hours"
 msgstr "Arbeitszeiten"
 
-#: rental/admin.py:552
-msgid "Leave both fields empty to mark a day as closed."
-msgstr "Beide Felder leer lassen, wenn an diesem Tag geschlossen ist."
-
 #: rental/admin.py:554
 msgid "Organization Access"
 msgstr "Organisationszugriff"
@@ -5132,3 +5128,156 @@ msgstr "Anfrage genehmigen"
 
 msgid "Decline request"
 msgstr "Anfrage ablehnen"
+
+msgid "Baden-Württemberg"
+msgstr "Baden-Württemberg"
+
+msgid "Bavaria"
+msgstr "Bayern"
+
+msgid "Berlin"
+msgstr "Berlin"
+
+msgid "Brandenburg"
+msgstr "Brandenburg"
+
+msgid "Bremen"
+msgstr "Bremen"
+
+msgid "Hamburg"
+msgstr "Hamburg"
+
+msgid "Hesse"
+msgstr "Hessen"
+
+msgid "Mecklenburg-Western Pomerania"
+msgstr "Mecklenburg-Vorpommern"
+
+msgid "Lower Saxony"
+msgstr "Niedersachsen"
+
+msgid "North Rhine-Westphalia"
+msgstr "Nordrhein-Westfalen"
+
+msgid "Rhineland-Palatinate"
+msgstr "Rheinland-Pfalz"
+
+msgid "Saarland"
+msgstr "Saarland"
+
+msgid "Saxony"
+msgstr "Sachsen"
+
+msgid "Saxony-Anhalt"
+msgstr "Sachsen-Anhalt"
+
+msgid "Schleswig-Holstein"
+msgstr "Schleswig-Holstein"
+
+msgid "Thuringia"
+msgstr "Thüringen"
+
+msgid "New Year's Day"
+msgstr "Neujahr"
+
+msgid "Good Friday"
+msgstr "Karfreitag"
+
+msgid "Easter Monday"
+msgstr "Ostermontag"
+
+msgid "Labour Day"
+msgstr "Tag der Arbeit"
+
+msgid "Ascension Day"
+msgstr "Christi Himmelfahrt"
+
+msgid "Whit Monday"
+msgstr "Pfingstmontag"
+
+msgid "German Unity Day"
+msgstr "Tag der Deutschen Einheit"
+
+msgid "Christmas Day"
+msgstr "1. Weihnachtstag"
+
+msgid "Boxing Day"
+msgstr "2. Weihnachtstag"
+
+msgid "Epiphany"
+msgstr "Heilige Drei Könige"
+
+msgid "International Women's Day"
+msgstr "Internationaler Frauentag"
+
+msgid "Easter Sunday"
+msgstr "Ostersonntag"
+
+msgid "Whit Sunday"
+msgstr "Pfingstsonntag"
+
+msgid "Corpus Christi"
+msgstr "Fronleichnam"
+
+msgid "Assumption Day"
+msgstr "Mariä Himmelfahrt"
+
+msgid "World Children's Day"
+msgstr "Weltkindertag"
+
+msgid "Reformation Day"
+msgstr "Reformationstag"
+
+msgid "All Saints' Day"
+msgstr "Allerheiligen"
+
+msgid "Day of Repentance and Prayer"
+msgstr "Buß- und Bettag"
+
+msgid "75 years of the uprising of 17 June 1953"
+msgstr "75. Jahrestag des Volksaufstands vom 17. Juni 1953"
+
+#, python-brace-format
+msgid "{start} to {end}"
+msgstr "{start} bis {end}"
+
+#, python-brace-format
+msgid "The rental is closed on {day}."
+msgstr "Die Ausleihe ist am {day} geschlossen."
+
+msgid "Closed on public holidays of"
+msgstr "An Feiertagen geschlossen in"
+
+msgid "The rental is closed on the public holidays of this state, every year. Leave empty to ignore public holidays. Holidays of single towns are entered as closed dates."
+msgstr "An den gesetzlichen Feiertagen dieses Bundeslandes ist die Ausleihe jedes Jahr geschlossen. Leer lassen, um Feiertage nicht zu berücksichtigen. Feiertage einzelner Orte als Schließtage eintragen."
+
+msgid "Closed from"
+msgstr "Geschlossen von"
+
+msgid "Closed until"
+msgstr "Geschlossen bis"
+
+msgid "Last closed day."
+msgstr "Letzter geschlossener Tag."
+
+msgid "Reason"
+msgstr "Grund"
+
+msgid "Shown to users, e.g. company holidays."
+msgstr "Wird Nutzenden angezeigt, z. B. Betriebsferien."
+
+msgid "Closed dates"
+msgstr "Schließtage"
+
+msgid "The last closed day must not be before the first."
+msgstr "Der letzte geschlossene Tag darf nicht vor dem ersten liegen."
+
+msgid "Leave both fields empty to mark a day as closed. Single dates are entered below under \"Closed dates\"."
+msgstr "Beide Felder leer lassen, wenn an diesem Tag geschlossen ist. Einzelne Tage unten unter „Schließtage“ eintragen."
+
+#, python-brace-format
+msgid "These rentals start or end on a closed date and stay as they are: {numbers}"
+msgstr "Diese Ausleihen beginnen oder enden an einem Schließtag und bleiben unverändert: {numbers}"
+
+msgid "The selected return day is closed."
+msgstr "Der gewählte Rückgabetag ist geschlossen."

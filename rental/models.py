@@ -1,4 +1,5 @@
 from . import label_layout
+from .public_holidays import STATES
 from datetime import date
 from datetime import datetime
 from datetime import time
@@ -1141,6 +1142,17 @@ class RentalConfig(models.Model):
                     '0 disables the reminder.'),
     )
 
+    holiday_state = models.CharField(
+        max_length=2,
+        choices=STATES,
+        blank=True,
+        default='',
+        verbose_name=_('Closed on public holidays of'),
+        help_text=_('The rental is closed on the public holidays of this state, '
+                    'every year. Leave empty to ignore public holidays. '
+                    'Holidays of single towns are entered as closed dates.'),
+    )
+
     monday_start_time = models.TimeField(
         default=time(hour=10, minute=0),
         null=True,
@@ -1391,6 +1403,48 @@ class RentalConfig(models.Model):
             'start': start_time if enabled else None,
             'end': end_time if enabled else None,
         }
+
+
+class ClosedPeriod(models.Model):
+    """Dates on which the rental is closed, both included."""
+
+    config = models.ForeignKey(
+        RentalConfig,
+        on_delete=models.CASCADE,
+        default=1,
+        related_name='closed_periods',
+    )
+    start_date = models.DateField(verbose_name=_('Closed from'))
+    end_date = models.DateField(
+        verbose_name=_('Closed until'),
+        help_text=_('Last closed day.'),
+    )
+    reason = models.CharField(
+        max_length=100,
+        blank=True,
+        verbose_name=_('Reason'),
+        help_text=_('Shown to users, e.g. company holidays.'),
+    )
+
+    class Meta:
+        verbose_name = _('Closed dates')
+        verbose_name_plural = _('Closed dates')
+        ordering = ['start_date', 'pk']
+
+    def __str__(self):
+        from django.utils.formats import date_format
+
+        return ' – '.join(date_format(day, 'SHORT_DATE_FORMAT')
+                          for day in (self.start_date, self.end_date))
+
+    def clean(self):
+        super().clean()
+        from django.core.exceptions import ValidationError
+
+        if self.start_date and self.end_date and self.end_date < self.start_date:
+            raise ValidationError({
+                'end_date': _('The last closed day must not be before the first.'),
+            })
 
 
 class LabelFormat(models.Model):

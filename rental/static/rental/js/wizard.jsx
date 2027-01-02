@@ -38,14 +38,15 @@ function _fmtDT(d) {
 // Get working-hours config for a specific date (null if closed/missing)
 function _whForDate(date, wh) {
   const dayIdx = date.getDay() === 0 ? 6 : date.getDay() - 1;
-  return wh?.[String(dayIdx)] || null;
+  // A closed date has its own entry, which wins over the weekday.
+  return wh?.[_fmtDT(date).slice(0, 10)] || wh?.[String(dayIdx)] || null;
 }
 
 // Snap a date forward to the next valid working-hours slot.
 // Returns a new Date (never mutates the input).
 function snapToWorkingHours(date, workingHours) {
   const d = new Date(date);
-  for (let attempt = 0; attempt < 14; attempt++) {
+  for (let attempt = 0; attempt < 366; attempt++) {
     const dayHours = _whForDate(d, workingHours);
     if (!dayHours || !dayHours.enabled) {
       d.setDate(d.getDate() + 1);
@@ -1079,10 +1080,9 @@ function StepTime({ initial, period, setPeriod, cart }) {
   // Check against configured working hours
   const wh = initial.working_hours || {};
   if (period.from) {
-    const dayKey = String(from.getDay() === 0 ? 6 : from.getDay() - 1); // JS getDay: 0=Sun, config: 0=Mon
-    const dayHours = wh[dayKey];
+    const dayHours = _whForDate(from, wh);
     if (dayHours && !dayHours.enabled) {
-      warnings.push(t('wiz.warn.closed', 'Selected day is closed.'));
+      warnings.push(`${t('wiz.warn.closed', 'Selected day is closed.')} ${dayHours.label || ''}`.trim());
     } else if (dayHours && dayHours.enabled) {
       const h = from.getHours();
       const m = from.getMinutes();
@@ -1095,6 +1095,11 @@ function StepTime({ initial, period, setPeriod, cart }) {
         warnings.push(t('wiz.warn.hours', 'Pickup is outside working hours ({start} – {end}).').replace('{start}', dayHours.start).replace('{end}', dayHours.end));
       }
     }
+  }
+  // The return day was never checked; a closed date is easy to miss there.
+  const toHours = period.to ? _whForDate(to, wh) : null;
+  if (toHours && !toHours.enabled) {
+    warnings.push(`${t('wiz.warn.closed_return', 'Return day is closed.')} ${toHours.label || ''}`.trim());
   }
   if (warnings.length > (period.from && period.to && from >= to ? 1 : 0)) {
     warnings.push(t('wiz.warn.staff_ok', 'Staff can still book outside working hours.'));

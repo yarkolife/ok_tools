@@ -1,6 +1,8 @@
 from .forms import RentalIssueForm
 from .forms import RentalRequestAdminForm
 from .forms import RentalTransactionForm
+from .closed_days import bookings_on_closed_days
+from .models import ClosedPeriod
 from .models import EquipmentSet
 from .models import EquipmentSetItem
 from .models import LabelFormat
@@ -18,6 +20,7 @@ from .models import RoomRental
 from .working_hours import validate_working_hours_period
 from django import forms
 from django.contrib import admin
+from django.contrib import messages
 from django.contrib.admin import AdminSite
 from django.http import HttpResponseRedirect
 from django.shortcuts import redirect
@@ -629,9 +632,34 @@ class RentalConsumableAdmin(ModelAdmin):
     raw_id_fields = ("rental_request", "created_by", "resolved_by")
 
 
+class ClosedPeriodInline(TabularInline):
+    """Closed dates; whoever may change the rental settings may change them."""
+
+    model = ClosedPeriod
+    extra = 0
+    fields = ('start_date', 'end_date', 'reason')
+    # Newest first: old entries stay below.
+    ordering = ('-start_date', '-pk')
+
+    def has_view_permission(self, request, obj=None):
+        return request.user.has_perm('rental.view_rentalconfig') \
+            or request.user.has_perm('rental.change_rentalconfig')
+
+    def has_add_permission(self, request, obj=None):
+        return request.user.has_perm('rental.change_rentalconfig')
+
+    def has_change_permission(self, request, obj=None):
+        return request.user.has_perm('rental.change_rentalconfig')
+
+    def has_delete_permission(self, request, obj=None):
+        return request.user.has_perm('rental.change_rentalconfig')
+
+
 @admin.register(RentalConfig)
 class RentalConfigAdmin(ModelAdmin):
     """Admin interface for RentalConfig model."""
+
+    inlines = [ClosedPeriodInline]
 
     filter_horizontal = ['user_organizations', 'member_organizations',
                          'employee_organizations', 'rental_only_organizations']
@@ -690,8 +718,10 @@ class RentalConfigAdmin(ModelAdmin):
                 ('friday_start_time', 'friday_end_time'),
                 ('saturday_start_time', 'saturday_end_time'),
                 ('sunday_start_time', 'sunday_end_time'),
+                'holiday_state',
             ),
-            'description': _('Leave both fields empty to mark a day as closed.'),
+            'description': _('Leave both fields empty to mark a day as closed. '
+                             'Single dates are entered below under "Closed dates".'),
         }),
         (_('Organization Access'), {
             'fields': ('user_organizations', 'member_organizations',
@@ -700,6 +730,22 @@ class RentalConfigAdmin(ModelAdmin):
                              'organizations for that user type.'),
         }),
     )
+
+    def save_related(self, request, form, formsets, change):
+        """Point out bookings that the new closed dates concern."""
+        super().save_related(request, form, formsets, change)
+        if 'holiday_state' not in form.changed_data \
+                and not any(formset.has_changed() for formset in formsets):
+            return
+        concerned = bookings_on_closed_days()
+        if concerned:
+            self.message_user(
+                request,
+                _('These rentals start or end on a closed date and stay as '
+                  'they are: {numbers}').format(
+                      numbers=', '.join(f'#{rental.pk}' for rental in concerned)),
+                level=messages.WARNING,
+            )
 
     def formfield_for_manytomany(self, db_field, request, **kwargs):
         formfield = super().formfield_for_manytomany(db_field, request, **kwargs)

@@ -131,6 +131,18 @@ Die Etikettengrößen selbst stehen unter *Etikettenformate*
 Rückgabe einer Ausleihe müssen in diese Zeiten fallen. Beide Felder eines Tages leer lassen, wenn
 an diesem Tag geschlossen ist.
 
+**Schließtage** (unten im Formular): erster und letzter geschlossener Tag und ein Grund, z. B.
+*Betriebsferien*. Für einen einzelnen Tag zweimal dasselbe Datum eintragen. An diesen Tagen können
+Nutzende nichts abholen, zurückgeben oder Räume buchen; eine Ausleihe darf aber über sie hinweg
+laufen. Die Arbeitszeiten bleiben unverändert. Mitarbeitende können trotzdem buchen.
+Die Buchungsseite kündigt Schließungen 30 Tage vorher mit dem Grund an. Beginnt oder endet an
+einem neuen Schließtag schon eine Ausleihe, nennt das System nach dem Speichern ihre Nummer.
+Sie bleibt bestehen; bitte mit der Person klären.
+
+**An Feiertagen geschlossen in:** Bundesland wählen, dann gelten dessen gesetzliche Feiertage jedes
+Jahr von selbst als Schließtage. Leer: Feiertage werden nicht berücksichtigt. Heiligabend, Silvester
+und Feiertage einzelner Orte gehören nicht dazu und werden als Schließtage eingetragen.
+
 **Organisationszugriff:** Technik welcher Eigentümer (Organisationen im
 Inventar) jede Nutzerart ausleihen kann: Nutzende, Mitglieder, Mitarbeitende
 und „Nur-Ausleihe“. Eine leere Liste bedeutet: Es gelten die Standardorganisationen

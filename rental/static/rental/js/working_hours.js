@@ -36,7 +36,8 @@
     if (!dateValue) return null;
     const date = new Date(`${dateValue}T00:00:00`);
     if (Number.isNaN(date.getTime())) return null;
-    return config[String((date.getDay() + 6) % 7)] || null;
+    // A closed date has its own entry, which wins over the weekday.
+    return config[dateValue] || config[String((date.getDay() + 6) % 7)] || null;
   };
 
   const isClosed = (dateValue) => {
@@ -47,7 +48,7 @@
   const getFirstOpenDate = (fromDate) => {
     const current = new Date(fromDate);
     current.setHours(0, 0, 0, 0);
-    for (let index = 0; index < 30; index += 1) {
+    for (let index = 0; index < 366; index += 1) {
       const dateString = toDateString(current);
       if (!isClosed(dateString)) {
         return dateString;
